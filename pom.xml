@@ -4,17 +4,17 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>it.pose</groupId>
-    <artifactId>pose-plugins</artifactId>
+    <groupId>it.bamboo</groupId>
+    <artifactId>bamboo-plugins</artifactId>
     <version>1.0.0</version>
     <packaging>pom</packaging>
 
-    <name>Pose Plugins</name>
-    <description>Parent build for the Pose plugin ecosystem (PoseCore + plugins)</description>
+    <name>Bamboo Plugins</name>
+    <description>Parent build for the Bamboo plugin ecosystem (bbCore + plugins)</description>
 
     <modules>
-        <module>pose-core</module>
-        <module>pose-spawners</module>
+        <module>bamboo-core</module>
+        <module>bamboo-spawners</module>
     </modules>
 
     <properties>
@@ -74,8 +74,8 @@
                 <scope>test</scope>
             </dependency>
             <dependency>
-                <groupId>it.pose</groupId>
-                <artifactId>pose-core</artifactId>
+                <groupId>it.bamboo</groupId>
+                <artifactId>bamboo-core</artifactId>
                 <version>${project.version}</version>
                 <scope>provided</scope>
             </dependency>

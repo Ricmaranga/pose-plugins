@@ -1,15 +1,15 @@
-# System architecture notes (read before changing the Pose plugins)
+# System architecture notes (read before changing the Bamboo plugins)
 
 ## Ecosystem
-- **PoseCore** is a plugin, not a shaded lib. Every Pose plugin: `depend: [PoseCore]`, main class extends `PosePlugin`
-  (implements `onPoseEnable/onPoseDisable`). `PoseCore.API_VERSION` + `PosePlugin#requiredCoreApi()` guard version
-  mismatches; compare with `PoseCore.apiVersion()` (a method: constants get inlined into dependents).
-- bStats is shaded once, in PoseCore, relocated to `it.pose.core.libs.bstats`. Plugins pass `bStatsId()`.
-- Disable order is reverse load order, so dependents disable before PoseCore and can still use its writer thread.
+- **bbCore** is a plugin, not a shaded lib. Every Bamboo plugin: `depend: [bbCore]`, main class extends `BambooPlugin`
+  (implements `onBambooEnable/onBambooDisable`). `BambooCore.API_VERSION` + `BambooPlugin#requiredCoreApi()` guard version
+  mismatches; compare with `BambooCore.apiVersion()` (a method: constants get inlined into dependents).
+- bStats is shaded once, in bbCore, relocated to `it.bamboo.core.libs.bstats`. Plugins pass `bStatsId()`.
+- Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
 
 ## GUI rules (core `gui` package)
-- `PoseGui<P extends Plugin>`; one shared `GuiListener` for all Pose plugins.
-- All clicks/drags touching a PoseGui are cancelled (NORMAL) and re-cancelled at HIGHEST. Bottom-inventory clicks are
+- `BambooGui<P extends Plugin>`; one shared `GuiListener` for all Bamboo plugins.
+- All clicks/drags touching a BambooGui are cancelled (NORMAL) and re-cancelled at HIGHEST. Bottom-inventory clicks are
   cancelled unless `allowPlayerInventoryClicks()`; even then MOVE_TO_OTHER_INVENTORY / COLLECT_TO_CURSOR are blocked.
 - `open()`/`close()` called while a click handler runs are deferred one tick (`GuiManager.isDispatching()`).
   Use `navigate(() -> new X(...))` to switch menus.
@@ -25,7 +25,7 @@
 - `Transactions.purchase`: check all, withdraw all (refund partial on failure), run action, refund if action fails.
 - `PriceEditorGui` (core) edits any Price in game; reuse it in every plugin.
 
-## PoseSpawners data model
+## bbSpawners data model
 - Source of truth: in-memory `SpawnerRegistry` (by pos / chunk / owner) + SQLite (`spawners.db`: spawners, storage,
   unlocks). NOT block PDC (global queries needed). Dirty spawners are flushed in one transaction every
   `storage.autosave-seconds` and synchronously on disable. Unlock changes are written immediately.
@@ -38,7 +38,7 @@
   every level (>=2), both features and every shop entry. `AccessService.purchase` order: check → consume credits →
   pay → mutate; rollback in reverse.
 - Unlock ids: `level-<n>`, `virtual-storage`, `chest-link`, `shop-<entry>`; `UnlockRules` maps ids back to rules.
-  `posespawners.unlock.<id>` also unlocks (and never consumes credits).
+  `bbspawners.unlock.<id>` also unlocks (and never consumes credits).
 - Levels: `LevelTrack` per mob (default + overrides). Stored levels above the max are clamped at read time, never
   rewritten. Costs are multiplied by stack size (configurable separately for levels and features).
 
@@ -51,7 +51,7 @@
 
 ## Admin editor
 - Edits mutate in-memory config objects immediately; `scheduleUpgradesSave/scheduleShopSave/saveSettings` debounce
-  the disk write + re-apply by 1 s. Pending saves are flushed in `onPoseDisable`.
+  the disk write + re-apply by 1 s. Pending saves are flushed in `onBambooDisable`.
 
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by

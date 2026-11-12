@@ -1,0 +1,37 @@
+# bbCore messages. Shared keys (command.*, economy.*, chat-input.*) are used by every Bamboo plugin
+# unless that plugin's own messages.yml overrides them. Set any message to "" to disable it.
+prefix: "&8[&dBamboo&8] &r"
+
+command:
+  no-permission: "{prefix}&cYou don't have permission to do that."
+  player-only: "{prefix}&cOnly players can use this command."
+  usage: "{prefix}&cUsage: &f{usage}"
+  unknown: "{prefix}&cUnknown sub-command. Try &f/{label} help&c."
+  error: "{prefix}&cSomething went wrong. Check the console."
+  invalid-number: "{prefix}&c'{input}' is not a valid number."
+  player-not-found: "{prefix}&cPlayer '{input}' was not found."
+  help-header: "&8&m          &r &d{plugin} &7commands &8&m          "
+  help-line: "&f/{label} {command} {usage} &8- &7{description}"
+
+chat-input:
+  footer: "&7(Type &ccancel &7to abort)"
+  timeout: "{prefix}&cInput timed out."
+  cancelled: "{prefix}&eInput cancelled."
+
+economy:
+  free: "&aFree"
+  currency-unavailable: "{prefix}&cThe currency '&f{currency}&c' is not available right now. Please tell an admin."
+  insufficient: "{prefix}&cYou can't afford this: it costs {amount}&c (you have {balance}&c)."
+  failed: "{prefix}&cThe payment failed. Nothing was charged."
+
+price-editor:
+  enter-amount: "{prefix}&eType the amount of &f{currency}&e (0 removes it). Shortcuts: 1.5k, 2M."
+  invalid-amount: "{prefix}&c'{input}' is not a valid amount."
+
+core:
+  version: "{prefix}&7bbCore &f{version} &7(API &f{api}&7) on server &f{server}"
+  modules-header: "{prefix}&7Bamboo plugins loaded: &f{count}"
+  modules-line: "&8 - &f{name} &7v{version}"
+  currencies-header: "{prefix}&7Currencies: &f{count}"
+  currencies-line: "&8 - &f{id} &7({name}) {status}"
+  reloaded: "{prefix}&abbCore reloaded."

@@ -1,22 +1,22 @@
 # Task checklist (plan v2)
 
-## Phase 1: PoseCore
+## Phase 1: bbCore
 - [x] Parent POM (Java 21, Spigot API 1.20.6, Vault API, bStats, JUnit)
-- [x] Plugin layer: PoseCore, PosePlugin, ModuleRegistry
-- [x] GUI: PoseGui, GuiButton, PaginatedGui, ConfirmGui, GuiListener, GuiManager, ItemTemplate
+- [x] Plugin layer: bbCore, BambooPlugin, ModuleRegistry
+- [x] GUI: BambooGui, GuiButton, PaginatedGui, ConfirmGui, GuiListener, GuiManager, ItemTemplate
 - [x] ChatInput
 - [x] Text, Messages, ConfigUpdater, YamlFile
 - [x] Economy: Currency, CurrencyRegistry, Cost, Price, Transactions, Vault/XP/Item/PlayerPoints currencies
 - [x] Price editor GUI + currency picker GUI
 - [x] HologramService
 - [x] SqlDatabase, Tasks
-- [x] Commands: PoseCommand, SubCommand, CommandContext
+- [x] Commands: BambooCommand, SubCommand, CommandContext
 - [x] Compat: ServerVersion, ClientVersion
 - [x] Utils: BlockPos, ChunkPos, Numbers, Durations, Cooldowns, Players
 - [x] UpdateChecker, ItemBuilder, Skulls
 - [x] Resources: plugin.yml, config.yml, messages.yml
 
-## Phase 2-4: PoseSpawners
+## Phase 2-4: bbSpawners
 - [x] Model: SpawnerData, SpawnerLevel, LevelTrack, VirtualStorage, Availability, AccessRule, UnlockScope
 - [x] Config: SpawnersConfig, UpgradeConfig, ShopCatalog, LootTables, SellPrices, GuiConfig
 - [x] Storage: SpawnerRepository (SQLite), UnlockRepository

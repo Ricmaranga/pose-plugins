@@ -1,0 +1,120 @@
+# ===========================================================
+#  Upgrades: levels, features, availability and costs.
+#  Everything here is editable in game with /spawners admin.
+# ===========================================================
+#
+# RULES (used by every level from 2 up, every feature and every shop entry)
+#   enabled:       false = nobody can get it
+#   availability:  EVERYONE   -> anyone who can pay the costs
+#                  PERMISSION -> needs "permission"
+#                  LOCKED     -> must be unlocked first, e.g. by your store (Tebex) running:
+#                                  spawners unlock {username} <id> [amount]
+#                                or with the permission bbspawners.unlock.<id>
+#   unlock-scope:  PLAYER -> one unlock = permanent, for all of the player's spawners
+#                  CREDIT -> one unlock = one use on one spawner
+#   costs:         in-game costs, charged even after an unlock. Any currency, any number of them:
+#                    - currency: vault        (money, via Vault)
+#                    - currency: exp_levels   (XP levels)
+#                    - currency: exp_points
+#                    - currency: playerpoints (if PlayerPoints is installed)
+#                    - currency: item:diamond (item currencies from bbCore's config.yml)
+#                  [] = free. Run /bbcore currencies for the full list.
+#
+# Unlock ids: level-<n>, virtual-storage, chest-link, shop-<entry id>
+#
+# The numbers below are only EXAMPLES. Change, add or remove levels freely.
+
+cost-scales-with-stack:
+  # Upgrading a stack of 10 costs 10x (otherwise stacking would make upgrades nearly free).
+  levels: true
+  # Virtual storage / chest link are bought once per block.
+  features: false
+
+tracks:
+  # Used by every mob. Add a track named after a mob (e.g. BLAZE) to give it its own levels.
+  default:
+    '1':
+      # Vanilla values. Delays are in ticks (20 ticks = 1 second).
+      min-delay: 200
+      max-delay: 800
+      spawn-count: 4
+      max-nearby: 6
+      player-range: 16
+      spawn-range: 4
+      storage-slots: 9
+    '2':
+      min-delay: 180
+      max-delay: 640
+      spawn-count: 5
+      max-nearby: 8
+      player-range: 20
+      spawn-range: 4
+      storage-slots: 18
+      enabled: true
+      availability: EVERYONE
+      permission: ''
+      unlock-scope: PLAYER
+      costs:
+        - currency: vault
+          amount: 5000
+    '3':
+      min-delay: 150
+      max-delay: 500
+      spawn-count: 6
+      max-nearby: 10
+      player-range: 24
+      spawn-range: 4
+      storage-slots: 27
+      enabled: true
+      availability: EVERYONE
+      permission: ''
+      unlock-scope: PLAYER
+      costs:
+        - currency: vault
+          amount: 15000
+    '4':
+      min-delay: 120
+      max-delay: 400
+      spawn-count: 7
+      max-nearby: 12
+      player-range: 28
+      spawn-range: 4
+      storage-slots: 36
+      enabled: true
+      availability: EVERYONE
+      permission: ''
+      unlock-scope: PLAYER
+      costs:
+        - currency: vault
+          amount: 40000
+        - currency: exp_levels
+          amount: 10
+    '5':
+      min-delay: 100
+      max-delay: 300
+      spawn-count: 8
+      max-nearby: 16
+      player-range: 32
+      spawn-range: 4
+      storage-slots: 54
+      enabled: true
+      # Example of a store-only level: players need "spawners unlock <player> level-5" first.
+      availability: LOCKED
+      permission: ''
+      unlock-scope: PLAYER
+      costs: []
+
+features:
+  virtual-storage:
+    enabled: true
+    # Example: sold on your store as a one-spawner credit, free in game once unlocked.
+    availability: LOCKED
+    permission: ''
+    unlock-scope: CREDIT
+    costs: []
+  chest-link:
+    enabled: true
+    availability: LOCKED
+    permission: ''
+    unlock-scope: CREDIT
+    costs: []

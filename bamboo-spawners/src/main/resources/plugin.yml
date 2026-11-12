@@ -1,0 +1,75 @@
+name: bbSpawners
+version: '${project.version}'
+main: it.bamboo.spawners.BambooSpawners
+api-version: '1.20'
+description: Upgradable, stackable spawners with a GUI shop, virtual loot storage and chest output
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+# Protection plugins load first, so their listeners decide before ours.
+softdepend: [ WorldGuard, GriefPrevention, Lands, Towny, PlaceholderAPI ]
+
+commands:
+  spawners:
+    description: Spawner shop, info and admin tools
+    usage: /spawners help
+    aliases: [ spawner, pspawners ]
+
+permissions:
+  bbspawners.player:
+    description: Everything a normal player needs
+    default: true
+    children:
+      bbspawners.shop: true
+      bbspawners.info: true
+      bbspawners.use: true
+      bbspawners.place: true
+      bbspawners.mine: true
+      bbspawners.mine.natural: true
+      bbspawners.stack: true
+      bbspawners.limit.check: true
+      bbspawners.list: true
+  bbspawners.shop:
+    description: Open the spawner shop
+    default: true
+  bbspawners.info:
+    description: /spawners info
+    default: true
+  bbspawners.use:
+    description: Open the spawner menu (right-click)
+    default: true
+  bbspawners.place:
+    description: Place spawners
+    default: true
+  bbspawners.mine:
+    description: Mine player-placed spawners
+    default: true
+  bbspawners.mine.natural:
+    description: Mine dungeon spawners
+    default: true
+  bbspawners.stack:
+    description: Stack spawners
+    default: true
+  bbspawners.limit.check:
+    description: See your own limit
+    default: true
+  bbspawners.limit.check.others:
+    description: See other players' limits
+    default: op
+  bbspawners.list:
+    description: List your spawners
+    default: true
+  bbspawners.list.others:
+    description: List other players' spawners
+    default: op
+  bbspawners.limit.unlimited:
+    description: No spawner limit
+    default: op
+  bbspawners.eggchange:
+    description: Change a spawner's mob with a spawn egg (also needs spawn-eggs.allow-type-change)
+    default: op
+  bbspawners.bypass.owner:
+    description: Open, upgrade and break other players' spawners
+    default: op
+  bbspawners.admin:
+    description: Admin commands and the in-game editor
+    default: op

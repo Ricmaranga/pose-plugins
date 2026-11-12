@@ -1,0 +1,19 @@
+name: bbCore
+version: '${project.version}'
+main: it.bamboo.core.BambooCore
+api-version: '1.20'
+description: Shared library for every Bamboo plugin (GUIs, currencies, holograms, text, storage)
+authors: [ Ricmaranga ]
+# Loaded before these so their APIs (economy, placeholders, client versions, points) are ready for the hooks.
+softdepend: [ Vault, VaultUnlocked, PlaceholderAPI, ViaVersion, PlayerPoints ]
+
+commands:
+  bbcore:
+    description: bbCore information and reload
+    usage: /bbcore <version|modules|currencies|reload>
+    aliases: [ pcore ]
+
+permissions:
+  bbcore.admin:
+    description: Use /bbcore
+    default: op

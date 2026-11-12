@@ -1,0 +1,131 @@
+package it.bamboo.spawners.service;
+
+import it.bamboo.core.BambooCore;
+import it.bamboo.core.hologram.Hologram;
+import it.bamboo.core.text.Text;
+import it.bamboo.core.util.Numbers;
+import it.bamboo.spawners.BambooSpawners;
+import it.bamboo.spawners.gui.SpawnerView;
+import it.bamboo.spawners.model.SpawnerData;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Keeps holograms and open spawner menus in sync with the data, at most once per second per spawner.
+ * <p>
+ * Why throttled: a virtual spawner can change every second; updating text displays and menus on each change would
+ * cost packets and interrupt players clicking in the storage GUI.
+ */
+public final class ViewUpdater {
+
+    private final BambooSpawners plugin;
+    private final Set<SpawnerData> pending = new LinkedHashSet<>();
+    private BukkitTask task;
+
+    public ViewUpdater(BambooSpawners plugin) {
+        this.plugin = plugin;
+    }
+
+    public void start() {
+        stop();
+        task = plugin.tasks().timer(this::flush, 20L, 20L);
+    }
+
+    public void stop() {
+        if (task != null) task.cancel();
+        task = null;
+    }
+
+    /** Schedules an update for the next flush (cheap; call it after any change). */
+    public void request(SpawnerData d) {
+        pending.add(d);
+    }
+
+    /** Updates hologram and menus right now (after player actions, for instant feedback). */
+    public void now(SpawnerData d) {
+        pending.remove(d);
+        update(d);
+    }
+
+    private void flush() {
+        if (pending.isEmpty()) return;
+        List<SpawnerData> batch = new ArrayList<>(pending);
+        pending.clear();
+        for (SpawnerData d : batch) update(d);
+    }
+
+    private void update(SpawnerData d) {
+        if (!plugin.registry().isLive(d)) {
+            hide(d);
+            return;
+        }
+        updateHologram(d);
+        for (SpawnerView view : BambooCore.get().guis().openOfType(SpawnerView.class)) {
+            if (view.data() == d) view.refreshView();
+        }
+    }
+
+    // ------------------------------------------------------------------ holograms
+
+    public void show(SpawnerData d) {
+        if (!plugin.settings().hologramsEnabled || !d.pos().isLoaded()) return;
+        if (d.hologram() != null && !d.hologram().isDeleted()) {
+            d.hologram().setLines(lines(d));
+            return;
+        }
+        Location loc = hologramLocation(d);
+        if (loc == null) return;
+        d.setHologram(BambooCore.get().holograms().create(plugin, loc, lines(d)));
+    }
+
+    public void hide(SpawnerData d) {
+        Hologram h = d.hologram();
+        if (h != null) h.delete();
+        d.setHologram(null);
+    }
+
+    private void updateHologram(SpawnerData d) {
+        if (!plugin.settings().hologramsEnabled) {
+            hide(d);
+            return;
+        }
+        if (d.hologram() == null || d.hologram().isDeleted()) show(d);
+        else d.hologram().setLines(lines(d));
+    }
+
+    /** Re-creates every loaded hologram (after a settings change). */
+    public void rebuildAll() {
+        for (SpawnerData d : new ArrayList<>(plugin.registry().all())) {
+            hide(d);
+            if (d.pos().isLoaded()) show(d);
+        }
+    }
+
+    private Location hologramLocation(SpawnerData d) {
+        World w = d.pos().bukkitWorld();
+        if (w == null) return null;
+        return new Location(w, d.pos().x() + 0.5, d.pos().y() + plugin.settings().hologramHeight, d.pos().z() + 0.5);
+    }
+
+    private List<String> lines(SpawnerData d) {
+        int max = plugin.upgrades().track(d.type()).maxLevel();
+        Object[] ph = {
+                "type", plugin.names().entity(d.type()),
+                "level", Math.min(d.level(), max),
+                "max_level", max,
+                "stack", d.stack(),
+                "storage_used", d.storage().usedSlots(),
+                "storage_max", d.storage().capacity(),
+                "xp", Numbers.compact(d.storage().xp())
+        };
+        List<String> out = new ArrayList<>(Text.applyLines(plugin.settings().hologramLines, ph));
+        if (d.hasVirtualStorage()) out.addAll(Text.applyLines(plugin.settings().hologramVirtualLines, ph));
+        return out;
+    }
+}
