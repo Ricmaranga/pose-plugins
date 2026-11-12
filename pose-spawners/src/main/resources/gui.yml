@@ -185,16 +185,17 @@ spawner-menu:
 storage-menu:
   title: "&8{type} storage"
   rows: 6
-  # Applied to every stored item. {item} {amount} {value}
+  # Every stored item is shown as stacks, like in a chest (200 bones = 64, 64, 64, 8).
+  # {item} {amount} (total stored of this item) {stack_amount} (this stack) {value} (value of the total)
   item:
     name: "&f{item}"
     lore:
-      - "&7Stored: &f{amount}"
-      - "&7Value: {value}"
+      - "&7Total stored: &f{amount}"
+      - "&7Total value: {value}"
       - ""
-      - "&eLeft-click &7take a stack"
+      - "&eLeft-click &7take this stack"
       - "&eShift-left &7take all that fits"
-      - "&6Right-click &7sell all of this"
+      - "&6Right-click &7sell all {item}"
   back:
     slot: 45
     material: ARROW

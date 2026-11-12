@@ -24,7 +24,7 @@ import java.util.Map;
  * Virtual storage of one spawner. The icons only <i>display</i> the storage model: taking or selling changes the
  * model first and then the menu redraws, so nothing can be duplicated by fast clicks, closing, or two viewers.
  */
-public final class StorageMenu extends PaginatedGui<PoseSpawners, Map.Entry<Material, Long>> implements SpawnerView {
+public final class StorageMenu extends PaginatedGui<PoseSpawners, StorageMenu.Stack> implements SpawnerView {
 
     private static final String MENU = "storage-menu";
     private final SpawnerData data;
@@ -50,28 +50,44 @@ public final class StorageMenu extends PaginatedGui<PoseSpawners, Map.Entry<Mate
         close();
     }
 
+    /** One icon: {@code amount} items of {@code material}, out of {@code total} stored. */
+    record Stack(Material material, int amount, long total) {
+    }
+
+    /**
+     * Every stored item split into stacks as a chest would hold them: full stacks first, the remainder last.
+     * The icon count equals {@link it.pose.spawners.model.VirtualStorage#usedSlots()}, so it is bounded by capacity.
+     */
     @Override
-    protected List<Map.Entry<Material, Long>> entries() {
+    protected List<Stack> entries() {
         if (!plugin.registry().isLive(data) || !data.hasVirtualStorage()) {
             abort(plugin.messages().get("spawner.gone"));
             return List.of();
         }
-        return new ArrayList<>(data.storage().snapshot().entrySet());
+        List<Stack> stacks = new ArrayList<>(data.storage().usedSlots());
+        for (Map.Entry<Material, Long> e : data.storage().snapshot().entrySet()) {
+            Material m = e.getKey();
+            long total = e.getValue();
+            int max = Math.max(1, m.getMaxStackSize());
+            for (long left = total; left > 0; left -= max) stacks.add(new Stack(m, (int) Math.min(max, left), total));
+        }
+        return stacks;
     }
 
     @Override
-    protected GuiButton entryButton(Map.Entry<Material, Long> entry, int slot) {
-        Material m = entry.getKey();
-        long amount = entry.getValue();
+    protected GuiButton entryButton(Stack stack, int slot) {
+        Material m = stack.material();
         GuiConfig g = plugin.guiConfig();
         Ph ph = Ph.of()
                 .put("item", plugin.names().material(m))
-                .put("amount", Numbers.format(amount))
-                .put("value", sellValue(m, amount));
+                .put("amount", Numbers.format(stack.total()))
+                .put("stack_amount", stack.amount())
+                .put("value", sellValue(m, stack.total()));
         ItemTemplate t = g.template(MENU + ".item", ItemTemplate.of(slot, m, "&f{item}", "&7Stored: &f{amount}"));
         return t.withMaterial(m).withSlot(slot).toBuilder(ph.array())
-                .amount((int) Math.max(1, Math.min(m.getMaxStackSize(), amount)))
-                .onLeft(e -> take(m, m.getMaxStackSize()))
+                .amount(stack.amount())
+                // Takes what this icon shows; the model is per material, so any stack of it is the same stack.
+                .onLeft(e -> take(m, stack.amount()))
                 .onShiftLeft(e -> take(m, Long.MAX_VALUE))
                 .onRight(e -> {
                     SellService.Result r = plugin.sellService().sellOne(viewer, data, m);
