@@ -306,7 +306,7 @@ A second feature (requires virtual storage). Click **Chest link**, then open a c
 - **Limits:** each player may own 50 spawners by default (a stack of 5 counts as 5). `bbspawners.limit.<n>` raises it, `bbspawners.limit.unlimited` removes it. Check with `/spawners limit`.
 - **Explosions:** spawners survive explosions by default (`PROTECT`); can also drop or be destroyed.
 - **Spawn eggs:** changing a spawner's mob with an egg is off by default (it would turn a cheap spawner into an expensive one).
-- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage and XP.
+- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage, XP and what the stored items would sell for.
 - **Mobs without AI:** optional (`spawned-mobs.no-ai`) for mobs from normal bbSpawners spawners.
 
 ### 4.2 Commands
@@ -439,8 +439,9 @@ Purchases run in a safe order: check access → use credits → take payment →
 | `protect-natural` | `false` | Also protect unadopted dungeon spawners |
 | **`holograms`** | | |
 | `enabled` · `height` | `true` · `1.6` | Height above the block |
-| `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp}` |
+| `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}` |
 | `virtual-lines` | 1 line | Added for spawners with virtual storage |
+| `value-lines` | `&6Value &f{value}` | Added after `virtual-lines` for spawners with virtual storage, only while selling is enabled in `prices.yml` and its currency is available; `[]` hides it. `{value}` is the sell value of everything stored at the `prices.yml` prices, **without** `bbspawners.sell.multiplier.*` (every player sees the same hologram), rounded down for whole-number currencies; `-` while selling is off |
 | **`virtual-storage`** | | |
 | `tick-interval` | `20` | How often (ticks) the loot timer runs |
 | `require-player-nearby` | `true` | Only produce with a player within the activation range |

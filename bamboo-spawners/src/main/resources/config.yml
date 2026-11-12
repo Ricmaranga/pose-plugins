@@ -106,13 +106,19 @@ holograms:
   enabled: true
   # Height above the spawner block.
   height: 1.6
-  # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp}
+  # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}
+  # {value} = sell value of the stored items at the prices.yml prices, without permission multipliers
+  # (everyone sees the same hologram).
   lines:
     - "&e{type} Spawner"
     - "&7Level &f{level}&7/&f{max_level} &8| &7x&f{stack}"
   # Added for spawners with virtual storage.
   virtual-lines:
     - "&dStorage &f{storage_used}&7/&f{storage_max} &8| &aXP &f{xp}"
+  # Added after virtual-lines for spawners with virtual storage, only while selling is enabled in prices.yml
+  # and its currency is available. Set to [] to hide it.
+  value-lines:
+    - "&6Value &f{value}"
 
 virtual-storage:
   # How often (ticks) the loot timer runs. 20 = once per second.

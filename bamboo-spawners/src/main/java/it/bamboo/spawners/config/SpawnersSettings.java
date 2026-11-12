@@ -73,6 +73,7 @@ public final class SpawnersSettings {
     public final double hologramHeight;
     public final List<String> hologramLines;
     public final List<String> hologramVirtualLines;
+    public final List<String> hologramValueLines;
     // virtual storage
     public final int tickInterval;
     public final boolean requirePlayerNearby;
@@ -144,6 +145,7 @@ public final class SpawnersSettings {
         hologramHeight = c.getDouble("holograms.height", 1.6);
         hologramLines = c.getStringList("holograms.lines");
         hologramVirtualLines = c.getStringList("holograms.virtual-lines");
+        hologramValueLines = c.getStringList("holograms.value-lines");
 
         tickInterval = Math.max(1, c.getInt("virtual-storage.tick-interval", 20));
         requirePlayerNearby = c.getBoolean("virtual-storage.require-player-nearby", true);

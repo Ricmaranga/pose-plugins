@@ -32,6 +32,17 @@ public final class SellService {
         return cfg.price(material) * amount * cfg.multiplier(p);
     }
 
+    /**
+     * Value of everything stored in {@code d} at the base prices, without permission multipliers
+     * (for things every player sees the same way, like the hologram).
+     */
+    public double storedValue(SpawnerData d) {
+        SellConfig cfg = plugin.sell();
+        double total = 0;
+        for (Map.Entry<Material, Long> e : d.storage().snapshot().entrySet()) total += cfg.price(e.getKey()) * e.getValue();
+        return total;
+    }
+
     public Result sellAll(Player p, SpawnerData d) {
         Map<Material, Long> sellable = new LinkedHashMap<>();
         for (Map.Entry<Material, Long> e : d.storage().snapshot().entrySet()) {

@@ -1,6 +1,7 @@
 package it.bamboo.spawners.service;
 
 import it.bamboo.core.BambooCore;
+import it.bamboo.core.economy.Currency;
 import it.bamboo.core.hologram.Hologram;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
@@ -115,6 +116,7 @@ public final class ViewUpdater {
 
     private List<String> lines(SpawnerData d) {
         int max = plugin.upgrades().track(d.type()).maxLevel();
+        Currency currency = d.hasVirtualStorage() ? sellCurrency() : null;
         Object[] ph = {
                 "type", plugin.names().entity(d.type()),
                 "level", Math.min(d.level(), max),
@@ -122,10 +124,26 @@ public final class ViewUpdater {
                 "stack", d.stack(),
                 "storage_used", d.storage().usedSlots(),
                 "storage_max", d.storage().capacity(),
-                "xp", Numbers.compact(d.storage().xp())
+                "xp", Numbers.compact(d.storage().xp()),
+                "value", currency == null ? "-" : formatValue(currency, plugin.sellService().storedValue(d))
         };
         List<String> out = new ArrayList<>(Text.applyLines(plugin.settings().hologramLines, ph));
-        if (d.hasVirtualStorage()) out.addAll(Text.applyLines(plugin.settings().hologramVirtualLines, ph));
+        if (d.hasVirtualStorage()) {
+            out.addAll(Text.applyLines(plugin.settings().hologramVirtualLines, ph));
+            if (currency != null) out.addAll(Text.applyLines(plugin.settings().hologramValueLines, ph));
+        }
         return out;
+    }
+
+    /** The currency stored loot sells for, or null while selling is off or that currency can't be used. */
+    private Currency sellCurrency() {
+        if (!plugin.sell().enabled()) return null;
+        Currency c = BambooCore.get().currencies().get(plugin.sell().currency());
+        return c != null && c.isAvailable() ? c : null;
+    }
+
+    /** Rounded down for whole-number currencies, like the actual payout. */
+    private static String formatValue(Currency c, double value) {
+        return c.format(c.isWholeNumber() ? Math.floor(value) : value);
     }
 }
