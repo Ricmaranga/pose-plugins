@@ -107,7 +107,7 @@ holograms:
   # Height above the spawner block.
   height: 1.6
   # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}
-  # {value} = sell value of the stored items at the prices.yml prices, without permission multipliers
+  # {value} = sell value of the stored items at the sell prices (prices.yml), without permission multipliers
   # (everyone sees the same hologram).
   lines:
     - "&e{type} Spawner"

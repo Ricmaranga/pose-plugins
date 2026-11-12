@@ -50,6 +50,7 @@ public final class BambooSpawners extends BambooPlugin {
 
     /** How often edited .yml files are looked for; an edit is loaded on the check after it is first seen. */
     private static final long AUTO_RELOAD_CHECK_TICKS = 40L;
+    private static final long WORTH_CHECK_TICKS = 100L;
 
     private SpawnersSettings settings;
     private UpgradeConfig upgrades;
@@ -76,6 +77,7 @@ public final class BambooSpawners extends BambooPlugin {
     private ShopService shopService;
     private Feedback feedback;
     private BukkitTask autosave;
+    private BukkitTask worthCheck;
     private BukkitTask pendingUpgradeSave;
     private BukkitTask pendingShopSave;
     private BukkitTask pendingSettingsApply;
@@ -139,6 +141,10 @@ public final class BambooSpawners extends BambooPlugin {
         startAutosave();
         fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
         fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
+        // EssentialsX's worth.yml is outside our folder, so the file watcher doesn't see /setworth: poll it.
+        worthCheck = tasks().timer(() -> {
+            if (sell.usesEssentials()) sell.worth().checkForChanges(tasks(), this::afterSellPricesChange);
+        }, WORTH_CHECK_TICKS, WORTH_CHECK_TICKS);
 
         // Spawners in chunks that are already loaded (spawn chunks, /reload) never get a ChunkLoadEvent.
         tasks().later(() -> {
@@ -162,6 +168,7 @@ public final class BambooSpawners extends BambooPlugin {
         if (pendingSettingsApply != null) pendingSettingsApply.cancel();
         if (fileWatcher != null) fileWatcher.setEnabled(false, 0);
         if (autosave != null) autosave.cancel();
+        if (worthCheck != null) worthCheck.cancel();
         if (ticker != null) ticker.stop();
         if (views != null) views.stop();
         getServer().getServicesManager().unregisterAll(this);
@@ -170,6 +177,13 @@ public final class BambooSpawners extends BambooPlugin {
             for (SpawnerData d : registry.all()) views.hide(d);
         }
         if (repository != null) repository.close();
+    }
+
+    /** Sell prices changed outside a full reload (worth.yml): refresh the storage values on holograms and menus. */
+    private void afterSellPricesChange() {
+        for (SpawnerData d : registry.all()) {
+            if (d.hasVirtualStorage()) views.request(d);
+        }
     }
 
     private void startAutosave() {

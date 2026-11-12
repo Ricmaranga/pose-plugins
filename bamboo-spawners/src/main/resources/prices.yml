@@ -5,13 +5,22 @@ enabled: true
 # Any currency id (see /bbcore currencies).
 currency: vault
 
+# Where the price of each item comes from:
+#   both       = EssentialsX's worth.yml when it lists the item, otherwise the "prices" list below
+#   essentials = only worth.yml (the "prices" list below is ignored)
+#   bbspawners = only the "prices" list below
+# With worth.yml, /sell and spawner storage pay the same. Changes made with /setworth apply within a few seconds.
+# Without EssentialsX, "both" simply uses the list below.
+source: both
+
 # Permission multipliers: bbspawners.sell.multiplier.<name>. The highest one a player has applies.
 # Note: operators have every undefined permission, so they get the highest multiplier.
 multipliers:
   vip: 1.25
   mvp: 1.5
 
-# Price per single item. Items not listed (or 0) can't be sold, only taken.
+# Price per single item. Items without a price (here or, depending on "source", in worth.yml) can't be sold,
+# only taken.
 prices:
   ROTTEN_FLESH: 0.5
   IRON_INGOT: 8
