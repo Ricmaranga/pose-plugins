@@ -6,6 +6,10 @@
 #  Menus: gui.yml                    Texts: messages.yml
 # ===========================================================
 
+# Reload by itself a few seconds after you save any of these .yml files (no /spawners reload needed).
+# A file with a YAML error is not loaded: the previous version stays in use and online admins are told what's wrong.
+auto-reload: true
+
 entities:
   # Empty = every mob that can exist in a spawner. Otherwise only these.
   allowed: []

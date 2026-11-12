@@ -89,6 +89,7 @@ public final class SpawnersSettings {
     public final boolean spawnedNoAi;
     // storage
     public final int autosaveSeconds;
+    public final boolean autoReload;
     // shop
     public final List<Integer> quantitySteps;
     public final int maxPurchase;
@@ -161,6 +162,7 @@ public final class SpawnersSettings {
         spawnedNoAi = c.getBoolean("spawned-mobs.no-ai", false);
 
         autosaveSeconds = Math.max(5, c.getInt("storage.autosave-seconds", 30));
+        autoReload = c.getBoolean("auto-reload", true);
 
         List<Integer> steps = new ArrayList<>();
         for (Integer i : c.getIntegerList("shop.quantity-steps")) if (i != null && i > 0) steps.add(i);

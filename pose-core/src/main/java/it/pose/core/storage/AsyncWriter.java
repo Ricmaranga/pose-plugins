@@ -1,5 +1,7 @@
 package it.pose.core.storage;
 
+import it.pose.core.config.FileWatcher;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -52,7 +54,10 @@ public final class AsyncWriter {
             Path parent = target.getParent();
             if (parent != null) Files.createDirectories(parent);
             Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
-            Files.writeString(tmp, content, StandardCharsets.UTF_8);
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+            // Before the move: a watcher that sees the new content must already know it is the plugin's own save.
+            FileWatcher.ownWrite(target, bytes);
+            Files.write(tmp, bytes);
             try {
                 Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {

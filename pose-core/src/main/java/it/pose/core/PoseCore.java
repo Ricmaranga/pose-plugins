@@ -31,7 +31,7 @@ public final class PoseCore extends JavaPlugin {
      * Bumped whenever a public API is added. Dependents compare against {@link #apiVersion()} (a method, not this
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
-    public static final int API_VERSION = 1;
+    public static final int API_VERSION = 2; // 2: FileWatcher
 
     private static volatile PoseCore instance;
 

@@ -115,6 +115,8 @@ unlock-names:
 
 admin:
   reloaded: "{prefix}&aAll PoseSpawners files reloaded."
+  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
+  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
   enter-permission: "{prefix}&eType the permission node (e.g. posespawners.vip):"
   enter-value: "{prefix}&eType the new value for &f{stat} &e({min}-{max}):"
   track-missing: "{prefix}&cThat level track no longer exists."

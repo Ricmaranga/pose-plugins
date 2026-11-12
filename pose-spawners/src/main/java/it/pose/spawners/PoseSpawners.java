@@ -1,5 +1,7 @@
 package it.pose.spawners;
 
+import it.pose.core.config.ConfigUpdater;
+import it.pose.core.config.FileWatcher;
 import it.pose.core.plugin.PosePlugin;
 import it.pose.core.util.BlockPos;
 import it.pose.spawners.api.SpawnersAPI;
@@ -32,6 +34,7 @@ import it.pose.spawners.service.UpgradeService;
 import it.pose.spawners.service.ViewUpdater;
 import it.pose.spawners.service.VirtualLootTicker;
 import it.pose.spawners.storage.SpawnerRepository;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.scheduler.BukkitTask;
@@ -44,6 +47,9 @@ import java.util.List;
  * Everything players can buy is driven by {@code upgrades.yml} / {@code shop.yml} and editable with {@code /spawners admin}.
  */
 public final class PoseSpawners extends PosePlugin {
+
+    /** How often edited .yml files are looked for; an edit is loaded on the check after it is first seen. */
+    private static final long AUTO_RELOAD_CHECK_TICKS = 40L;
 
     private SpawnersSettings settings;
     private UpgradeConfig upgrades;
@@ -73,6 +79,12 @@ public final class PoseSpawners extends PosePlugin {
     private BukkitTask pendingUpgradeSave;
     private BukkitTask pendingShopSave;
     private BukkitTask pendingSettingsApply;
+    private FileWatcher fileWatcher;
+
+    @Override
+    protected int requiredCoreApi() {
+        return 2; // FileWatcher
+    }
 
     @Override
     protected void onPoseEnable() throws Exception {
@@ -119,6 +131,8 @@ public final class PoseSpawners extends PosePlugin {
         ticker.start();
         views.start();
         startAutosave();
+        fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
+        fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
 
         // Spawners in chunks that are already loaded (spawn chunks, /reload) never get a ChunkLoadEvent.
         tasks().later(() -> {
@@ -140,6 +154,7 @@ public final class PoseSpawners extends PosePlugin {
             shop.save();
         }
         if (pendingSettingsApply != null) pendingSettingsApply.cancel();
+        if (fileWatcher != null) fileWatcher.setEnabled(false, 0);
         if (autosave != null) autosave.cancel();
         if (ticker != null) ticker.stop();
         if (views != null) views.stop();
@@ -169,6 +184,8 @@ public final class PoseSpawners extends PosePlugin {
 
     /** Reloads every YAML file and re-applies the result to all loaded spawners. */
     public void reloadAll() {
+        // Like at startup: adds new options, and recreates config.yml if it was deleted.
+        ConfigUpdater.update(this, "config.yml", configIgnoredPrefixes());
         reloadConfig();
         settings = SpawnersSettings.load(getConfig(), getLogger());
         upgrades.reload();
@@ -178,12 +195,29 @@ public final class PoseSpawners extends PosePlugin {
         guiConfig.reload();
         messages().reload();
         afterSettingsChange();
+        if (fileWatcher != null) fileWatcher.rebaseline(); // a manual reload already loaded any pending edit
+    }
+
+    private void onFilesEdited(List<String> files) {
+        reloadAll();
+        String list = String.join(", ", files);
+        getLogger().info("Reloaded after changes to " + list + ".");
+        for (Player p : getServer().getOnlinePlayers()) {
+            if (p.hasPermission("posespawners.admin")) messages().send(p, "admin.auto-reloaded", "files", list);
+        }
+    }
+
+    private void onFileInvalid(String file, String error) {
+        for (Player p : getServer().getOnlinePlayers()) {
+            if (p.hasPermission("posespawners.admin")) messages().send(p, "admin.auto-reload-error", "file", file, "error", error);
+        }
     }
 
     /** Applies settings changes (from /spawners reload or the settings editor) to the running state. */
     public void afterSettingsChange() {
         ticker.start();
         startAutosave();
+        if (fileWatcher != null) fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
         for (SpawnerData d : new ArrayList<>(registry.all())) {
             if (d.pos().isLoaded()) lifecycle.reapply(d);
         }
