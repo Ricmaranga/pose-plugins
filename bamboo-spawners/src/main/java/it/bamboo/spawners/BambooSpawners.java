@@ -86,6 +86,12 @@ public final class BambooSpawners extends BambooPlugin {
         return 2; // FileWatcher
     }
 
+    /** bStats id; BambooPlugin starts metrics with bbCore's relocated bStats copy once enabling succeeded. */
+    @Override
+    protected int bStatsId() {
+        return 35285;
+    }
+
     @Override
     protected void onBambooEnable() throws Exception {
         settings = SpawnersSettings.load(getConfig(), getLogger());
