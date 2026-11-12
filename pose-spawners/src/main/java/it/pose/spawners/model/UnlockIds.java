@@ -1,0 +1,33 @@
+package it.pose.spawners.model;
+
+import java.util.Locale;
+
+/**
+ * Unlock ids used by {@code /spawners unlock <player> <id>} and the permission {@code posespawners.unlock.<id>}.
+ * <ul>
+ *     <li>{@code level-<n>}: reaching level n (on any level track)</li>
+ *     <li>{@code virtual-storage}, {@code chest-link}: the features</li>
+ *     <li>{@code shop-<entry>}: buying a shop entry</li>
+ * </ul>
+ */
+public final class UnlockIds {
+
+    private UnlockIds() {
+    }
+
+    public static String level(int level) {
+        return "level-" + level;
+    }
+
+    public static String feature(Feature feature) {
+        return feature.key();
+    }
+
+    public static String shop(String entryId) {
+        return "shop-" + entryId.toLowerCase(Locale.ROOT);
+    }
+
+    public static String normalize(String id) {
+        return id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
+    }
+}

@@ -1,0 +1,75 @@
+name: PoseSpawners
+version: '1.0.0'
+main: it.pose.spawners.PoseSpawners
+api-version: '1.20'
+description: Upgradable, stackable spawners with a GUI shop, virtual loot storage and chest output
+authors: [ Ricmaranga ]
+depend: [ PoseCore ]
+# Protection plugins load first, so their listeners decide before ours.
+softdepend: [ WorldGuard, GriefPrevention, Lands, Towny, PlaceholderAPI ]
+
+commands:
+  spawners:
+    description: Spawner shop, info and admin tools
+    usage: /spawners help
+    aliases: [ spawner, pspawners ]
+
+permissions:
+  posespawners.player:
+    description: Everything a normal player needs
+    default: true
+    children:
+      posespawners.shop: true
+      posespawners.info: true
+      posespawners.use: true
+      posespawners.place: true
+      posespawners.mine: true
+      posespawners.mine.natural: true
+      posespawners.stack: true
+      posespawners.limit.check: true
+      posespawners.list: true
+  posespawners.shop:
+    description: Open the spawner shop
+    default: true
+  posespawners.info:
+    description: /spawners info
+    default: true
+  posespawners.use:
+    description: Open the spawner menu (right-click)
+    default: true
+  posespawners.place:
+    description: Place spawners
+    default: true
+  posespawners.mine:
+    description: Mine player-placed spawners
+    default: true
+  posespawners.mine.natural:
+    description: Mine dungeon spawners
+    default: true
+  posespawners.stack:
+    description: Stack spawners
+    default: true
+  posespawners.limit.check:
+    description: See your own limit
+    default: true
+  posespawners.limit.check.others:
+    description: See other players' limits
+    default: op
+  posespawners.list:
+    description: List your spawners
+    default: true
+  posespawners.list.others:
+    description: List other players' spawners
+    default: op
+  posespawners.limit.unlimited:
+    description: No spawner limit
+    default: op
+  posespawners.eggchange:
+    description: Change a spawner's mob with a spawn egg (also needs spawn-eggs.allow-type-change)
+    default: op
+  posespawners.bypass.owner:
+    description: Open, upgrade and break other players' spawners
+    default: op
+  posespawners.admin:
+    description: Admin commands and the in-game editor
+    default: op

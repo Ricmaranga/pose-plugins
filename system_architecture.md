@@ -1,0 +1,58 @@
+# System architecture notes (read before changing the Pose plugins)
+
+## Ecosystem
+- **PoseCore** is a plugin, not a shaded lib. Every Pose plugin: `depend: [PoseCore]`, main class extends `PosePlugin`
+  (implements `onPoseEnable/onPoseDisable`). `PoseCore.API_VERSION` + `PosePlugin#requiredCoreApi()` guard version
+  mismatches; compare with `PoseCore.apiVersion()` (a method: constants get inlined into dependents).
+- bStats is shaded once, in PoseCore, relocated to `it.pose.core.libs.bstats`. Plugins pass `bStatsId()`.
+- Disable order is reverse load order, so dependents disable before PoseCore and can still use its writer thread.
+
+## GUI rules (core `gui` package)
+- `PoseGui<P extends Plugin>`; one shared `GuiListener` for all Pose plugins.
+- All clicks/drags touching a PoseGui are cancelled (NORMAL) and re-cancelled at HIGHEST. Bottom-inventory clicks are
+  cancelled unless `allowPlayerInventoryClicks()`; even then MOVE_TO_OTHER_INVENTORY / COLLECT_TO_CURSOR are blocked.
+- `open()`/`close()` called while a click handler runs are deferred one tick (`GuiManager.isDispatching()`).
+  Use `navigate(() -> new X(...))` to switch menus.
+- GUIs are tracked per player in `GuiManager` (avoids `getHolder()` block-state snapshots). On `PluginDisableEvent`
+  the plugin's GUIs are closed first.
+- Double-clicks never trigger button actions. Per-player click cooldown (`gui.click-cooldown-ms`).
+- Menus that show live data implement `SpawnerView`; `ViewUpdater` refreshes them at most once per second.
+
+## Economy
+- `Currency` interface; `CurrencyRegistry` holds built-ins (rebuilt on reload) + external (removed on owner disable).
+- Vault classes are only touched through `VaultHook` after a presence check (no NoClassDefFoundError without Vault).
+- `Price` = list of `Cost(currency, amount)`; parsed from list/map/number YAML; `[]` = free.
+- `Transactions.purchase`: check all, withdraw all (refund partial on failure), run action, refund if action fails.
+- `PriceEditorGui` (core) edits any Price in game; reuse it in every plugin.
+
+## PoseSpawners data model
+- Source of truth: in-memory `SpawnerRegistry` (by pos / chunk / owner) + SQLite (`spawners.db`: spawners, storage,
+  unlocks). NOT block PDC (global queries needed). Dirty spawners are flushed in one transaction every
+  `storage.autosave-seconds` and synchronously on disable. Unlock changes are written immediately.
+- Chunk load (next tick) validates the block, re-applies stats if `UpgradeConfig.revision()` changed, activates
+  virtual ticking, shows the hologram. Chunk unload deactivates and removes the hologram.
+- `SpawnerLifecycle` is the only place that creates/removes spawners and hands out stored contents.
+
+## Rules / unlocks (the "customizable" core)
+- `AccessRule(enabled, availability EVERYONE|PERMISSION|LOCKED, permission, scope PLAYER|CREDIT, price)` is used by
+  every level (>=2), both features and every shop entry. `AccessService.purchase` order: check → consume credits →
+  pay → mutate; rollback in reverse.
+- Unlock ids: `level-<n>`, `virtual-storage`, `chest-link`, `shop-<entry>`; `UnlockRules` maps ids back to rules.
+  `posespawners.unlock.<id>` also unlocks (and never consumes credits).
+- Levels: `LevelTrack` per mob (default + overrides). Stored levels above the max are clamped at read time, never
+  rewritten. Costs are multiplied by stack size (configurable separately for levels and features).
+
+## Spawning
+- Normal mode: stats are written to the `CreatureSpawner`; vanilla spawns. Stack multiplies count/nearby up to caps,
+  never below the level's own value. Delay writes are ordered (min/max preconditions).
+- Virtual mode: `requiredPlayerRange = 0` turns vanilla off; `VirtualLootTicker` rolls `loot.yml` per mob
+  (exact ≤256 mobs, normal approximation above), time-budgeted per pass, round-robin cursor.
+- Chest link: player clicks Link, then opens the container (protection plugins decide). Delivery re-validates.
+
+## Admin editor
+- Edits mutate in-memory config objects immediately; `scheduleUpgradesSave/scheduleShopSave/saveSettings` debounce
+  the disk write + re-apply by 1 s. Pending saves are flushed in `onPoseDisable`.
+
+## Verification tooling (session)
+- Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
+  one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

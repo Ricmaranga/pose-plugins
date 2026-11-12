@@ -1,0 +1,158 @@
+# ===========================================================
+#  Spawner shop. Entries can be edited in game: /spawners admin -> Shop
+#  Each entry uses the same rule format as upgrades.yml
+#  (enabled / availability / permission / unlock-scope / costs).
+#  Prices are per spawner and multiplied by the quantity bought.
+#  Entry ids must be unique across ALL categories (unlock id: shop-<id>).
+# ===========================================================
+title: "&8Spawner Shop"
+rows: 3
+
+categories:
+  passive:
+    title: "&8Passive mob spawners"
+    icon:
+      slot: 11
+      material: PIG_SPAWN_EGG
+      name: "&aPassive mobs"
+      lore:
+        - "&7Food, leather, wool..."
+        - "&8{count} spawners"
+        - ""
+        - "&eClick to browse"
+    entries:
+      pig:
+        entity: PIG
+        level: 1
+        # Display order inside the category (lower first, -1 = end).
+        slot: 0
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 10000
+      cow:
+        entity: COW
+        level: 1
+        slot: 1
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 12000
+      chicken:
+        entity: CHICKEN
+        level: 1
+        slot: 2
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 8000
+      sheep:
+        entity: SHEEP
+        level: 1
+        slot: 3
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 10000
+  hostile:
+    title: "&8Hostile mob spawners"
+    icon:
+      slot: 13
+      material: ZOMBIE_HEAD
+      name: "&cHostile mobs"
+      lore:
+        - "&7Bones, string, gunpowder..."
+        - "&8{count} spawners"
+        - ""
+        - "&eClick to browse"
+    entries:
+      zombie:
+        entity: ZOMBIE
+        level: 1
+        slot: 0
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 25000
+      skeleton:
+        entity: SKELETON
+        level: 1
+        slot: 1
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 30000
+      spider:
+        entity: SPIDER
+        level: 1
+        slot: 2
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 30000
+      creeper:
+        entity: CREEPER
+        level: 1
+        slot: 3
+        enabled: true
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 45000
+  special:
+    title: "&8Special spawners"
+    icon:
+      slot: 15
+      material: BLAZE_ROD
+      name: "&6Special mobs"
+      lore:
+        - "&7Rare and valuable drops"
+        - "&8{count} spawners"
+        - ""
+        - "&eClick to browse"
+    entries:
+      blaze:
+        entity: BLAZE
+        level: 1
+        slot: 0
+        enabled: true
+        # Example of a rank perk: needs a permission instead of being open to everyone.
+        availability: PERMISSION
+        permission: 'posespawners.shop.blaze'
+        unlock-scope: PLAYER
+        costs:
+          - currency: vault
+            amount: 150000
+      iron_golem:
+        entity: IRON_GOLEM
+        level: 1
+        slot: 1
+        enabled: true
+        # Example of a store-only spawner: "spawners unlock <player> shop-iron_golem 1" gives one purchase.
+        availability: LOCKED
+        permission: ''
+        unlock-scope: CREDIT
+        costs: []

@@ -1,0 +1,266 @@
+# ===========================================================
+#  Player menus. Every button: slot, material (or "head-<base64>"),
+#  name, lore, glow, amount, custom-model-data.
+#  A lore line that is exactly "{costs}" expands into one line per cost.
+# ===========================================================
+
+# How each cost is listed in lore ({cost} is already formatted by its currency).
+cost-line: "&8 • &f{cost}"
+
+# Status text for shop entries ({status} placeholder).
+status:
+  none: ""
+  locked: "&cLocked &8- unlock id: &7{unlock}"
+  no_permission: "&cYou don't have access to this"
+  disabled: "&cNot available"
+
+spawner-menu:
+  title: "&8{type} Spawner"
+  rows: 3
+  filler: BLACK_STAINED_GLASS_PANE
+  # Show feature buttons even when the feature is disabled in upgrades.yml.
+  show-disabled-features: false
+  info:
+    slot: 4
+    material: SPAWNER
+    name: "&e{type} Spawner"
+    lore:
+      - "&7Level: &f{level}&7/&f{max_level}"
+      - "&7Stack: &fx{stack}"
+      - "&7Owner: &f{owner}"
+      - "&7Mode: {mode}"
+      - ""
+      - "&7Delay: &f{min_delay}s - {max_delay}s"
+      - "&7Mobs per spawn: &f{mobs}"
+      - "&7Activation range: &f{range} blocks"
+  stack:
+    slot: 10
+    material: CHEST_MINECART
+    name: "&fStack: &ex{stack}&7/&f{max_stack}"
+    lore:
+      - "&7Right-click this spawner holding"
+      - "&7the same spawner to add it to the stack."
+      - "&7Sneak + right-click places it instead."
+  upgrade:
+    slot: 12
+    material: EXPERIENCE_BOTTLE
+    glow: true
+    name: "&aUpgrade to level {next_level}"
+    lore:
+      - "&7Delay: &f{min_delay}-{max_delay}s &8→ &a{next_min_delay}-{next_max_delay}s"
+      - "&7Mobs: &f{mobs} &8→ &a{next_mobs}"
+      - "&7Range: &f{range} &8→ &a{next_range}"
+      - "&7Storage: &f{slots} &8→ &a{next_slots} slots"
+      - ""
+      - "&7Cost{stack_note}:"
+      - "{costs}"
+      - ""
+      - "&eClick to upgrade"
+  upgrade-locked:
+    slot: 12
+    material: IRON_BARS
+    name: "&cLevel {next_level} is locked"
+    lore:
+      - "&7This level has to be unlocked first."
+      - "&8Unlock id: &7{unlock}"
+  upgrade-no-permission:
+    slot: 12
+    material: BARRIER
+    name: "&cLevel {next_level}"
+    lore:
+      - "&7You don't have access to this level."
+  upgrade-disabled:
+    slot: 12
+    material: BARRIER
+    name: "&cNo further upgrades"
+    lore:
+      - "&7Level {next_level} is disabled."
+  upgrade-max:
+    slot: 12
+    material: NETHER_STAR
+    glow: true
+    name: "&6Max level"
+    lore:
+      - "&7This spawner is fully upgraded."
+  storage-open:
+    slot: 14
+    material: CHEST
+    name: "&6Virtual storage"
+    lore:
+      - "&7Used: &f{storage_used}&7/&f{storage_max} slots"
+      - "&7XP stored: &f{xp}"
+      - ""
+      - "&eClick to open"
+  storage-buy:
+    slot: 14
+    material: ENDER_CHEST
+    name: "&dVirtual storage"
+    lore:
+      - "&7Mobs stop spawning: their loot and XP"
+      - "&7go into a storage you can sell from."
+      - ""
+      - "&7Cost:"
+      - "{costs}"
+      - ""
+      - "&eClick to activate"
+  storage-locked:
+    slot: 14
+    material: IRON_BARS
+    name: "&dVirtual storage &c(locked)"
+    lore:
+      - "&7Mobs stop spawning: their loot and XP"
+      - "&7go into a storage you can sell from."
+      - ""
+      - "&7Available in our store."
+      - "&8Credits: &7{credits}"
+  storage-no-permission:
+    slot: 14
+    material: BARRIER
+    name: "&dVirtual storage"
+    lore:
+      - "&cYou don't have access to this."
+  storage-disabled:
+    slot: 14
+    material: BARRIER
+    name: "&dVirtual storage"
+    lore:
+      - "&cCurrently disabled."
+  chest-link:
+    slot: 16
+    material: HOPPER
+    name: "&bChest link"
+    lore:
+      - "&7Linked: &f{chest}"
+      - ""
+      - "&eLeft-click &7to link a container"
+      - "&cRight-click &7to unlink"
+  chest-link-buy:
+    slot: 16
+    material: HOPPER
+    name: "&bChest link"
+    lore:
+      - "&7Loot goes straight into a nearby chest."
+      - ""
+      - "&7Cost:"
+      - "{costs}"
+      - ""
+      - "&eClick to activate"
+  chest-link-locked:
+    slot: 16
+    material: IRON_BARS
+    name: "&bChest link &c(locked)"
+    lore:
+      - "&7Loot goes straight into a nearby chest."
+      - ""
+      - "&7Available in our store."
+      - "&8Credits: &7{credits}"
+  chest-link-no-permission:
+    slot: 16
+    material: BARRIER
+    name: "&bChest link"
+    lore:
+      - "&cYou don't have access to this."
+  chest-link-disabled:
+    slot: 16
+    material: BARRIER
+    name: "&bChest link"
+    lore:
+      - "&cCurrently disabled."
+  chest-link-requires:
+    slot: 16
+    material: GRAY_DYE
+    name: "&7Chest link"
+    lore:
+      - "&7Requires virtual storage first."
+  close:
+    slot: 22
+    material: BARRIER
+    name: "&cClose"
+
+storage-menu:
+  title: "&8{type} storage"
+  rows: 6
+  # Applied to every stored item. {item} {amount} {value}
+  item:
+    name: "&f{item}"
+    lore:
+      - "&7Stored: &f{amount}"
+      - "&7Value: {value}"
+      - ""
+      - "&eLeft-click &7take a stack"
+      - "&eShift-left &7take all that fits"
+      - "&6Right-click &7sell all of this"
+  back:
+    slot: 45
+    material: ARROW
+    name: "&c← Back"
+  info:
+    slot: 46
+    material: BOOK
+    name: "&eStorage"
+    lore:
+      - "&7Used: &f{storage_used}&7/&f{storage_max} slots"
+  collect-xp:
+    slot: 52
+    material: EXPERIENCE_BOTTLE
+    name: "&aCollect XP"
+    lore:
+      - "&7Stored: &f{xp} XP &8(~{levels} levels)"
+      - ""
+      - "&eClick to collect"
+  sell-all:
+    slot: 53
+    material: GOLD_INGOT
+    glow: true
+    name: "&6Sell everything"
+    lore:
+      - "&7Sells every sellable item."
+      - ""
+      - "&eClick to sell"
+
+shop-menu:
+  filler: GRAY_STAINED_GLASS_PANE
+  close:
+    slot: 22
+    material: BARRIER
+    name: "&cClose"
+
+shop-category:
+  rows: 6
+  entry:
+    name: "&e{type} Spawner &7(Lv. {level})"
+    lore:
+      - "&7Price per spawner:"
+      - "{costs}"
+      - "{status}"
+      - ""
+      - "&eClick to buy"
+  back:
+    slot: 45
+    material: ARROW
+    name: "&c← Back"
+
+shop-purchase:
+  title: "&8Buy spawners"
+  filler: GRAY_STAINED_GLASS_PANE
+  preview:
+    slot: 13
+    material: SPAWNER
+    name: "&e{amount}x {type} Spawner"
+    lore:
+      - "&7Level: &f{level}"
+      - "&7Unit price:"
+      - "{unit_costs}"
+  confirm:
+    slot: 22
+    material: EMERALD_BLOCK
+    name: "&aBuy {amount}x"
+    lore:
+      - "&7Total:"
+      - "{costs}"
+      - ""
+      - "&eClick to confirm"
+  back:
+    slot: 18
+    material: ARROW
+    name: "&c← Back"
