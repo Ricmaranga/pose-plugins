@@ -87,7 +87,7 @@ public final class Price {
     /** Sums amounts per currency (a price may list the same currency twice). */
     public Map<String, Double> totals() {
         Map<String, Double> map = new LinkedHashMap<>();
-        for (Cost c : costs) map.merge(c.currency(), c.amount(), Double::sum);
+        for (Cost c : costs) map.put(c.currency(), map.getOrDefault(c.currency(), 0.0) + c.amount());
         return map;
     }
 

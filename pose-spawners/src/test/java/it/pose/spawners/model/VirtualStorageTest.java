@@ -7,7 +7,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Runs without a server: only call Material methods that don't touch Bukkit's Registry
+ * (e.g. getMaxStackSize() is fine, isAir()/isItem() are not on 1.20.5+).
+ */
 class VirtualStorageTest {
+
+    @Test
+    void airIsNeverStored() {
+        VirtualStorage s = new VirtualStorage(5);
+        assertEquals(0, s.add(Material.AIR, 10));
+        assertEquals(0, s.add(Material.CAVE_AIR, 10));
+        assertEquals(0, s.add(null, 10));
+        assertFalse(s.hasItems());
+    }
 
     @Test
     void slotsRoundUpPerStackSize() {

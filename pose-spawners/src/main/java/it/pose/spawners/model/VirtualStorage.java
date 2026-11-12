@@ -76,12 +76,21 @@ public final class VirtualStorage {
         return partial + free * max;
     }
 
+    /**
+     * Air can never be stored. Checked with plain enum comparisons on purpose: since 1.20.5, {@code Material#isAir()}
+     * goes through Bukkit's Registry, which needs a running server (it broke the unit tests). Loot materials are already
+     * validated when loot.yml is loaded, so this is only a safety net.
+     */
+    private static boolean isStorable(Material material) {
+        return material != null && material != Material.AIR && material != Material.CAVE_AIR && material != Material.VOID_AIR;
+    }
+
     /** @return how many were accepted (the rest does not fit). */
     public long add(Material material, long amount) {
-        if (amount <= 0 || material == null || material.isAir()) return 0;
+        if (amount <= 0 || !isStorable(material)) return 0;
         long accepted = Math.min(amount, room(material));
         if (accepted <= 0) return 0;
-        items.merge(material, accepted, Long::sum);
+        items.put(material, amount(material) + accepted);
         usedSlotsCache = -1;
         return accepted;
     }

@@ -26,7 +26,7 @@ public final class LootRoller {
         if (mobs <= 0) return out;
         for (LootTable.Drop d : table.drops()) {
             long amount = mobs <= EXACT_LIMIT ? exact(d, (int) mobs, rnd) : approximate(d, mobs, rnd);
-            if (amount > 0) out.merge(d.material(), amount, Long::sum);
+            if (amount > 0) out.put(d.material(), out.getOrDefault(d.material(), 0L) + amount);
         }
         return out;
     }
