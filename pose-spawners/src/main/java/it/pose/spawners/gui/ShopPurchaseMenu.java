@@ -37,7 +37,7 @@ public final class ShopPurchaseMenu extends PoseGui<PoseSpawners> {
             return;
         }
         int maxQty = plugin.settings().maxPurchase;
-        quantity = Math.max(1, Math.min(maxQty, quantity));
+        quantity = Math.clamp(quantity, 1, maxQty);
         int max = plugin.upgrades().track(entry.type()).maxLevel();
         Ph ph = Ph.of()
                 .put("type", plugin.names().entity(entry.type()))
@@ -47,7 +47,12 @@ public final class ShopPurchaseMenu extends PoseGui<PoseSpawners> {
                 .put("unit_costs", plugin.feedback().costLines(entry.rule().price()));
 
         ItemTemplate preview = plugin.guiConfig().template(MENU + ".preview", ItemTemplate.of(13, Material.SPAWNER, "&e{amount}x {type} Spawner"));
-        setButton(preview.toBuilder(ph.array()).customItem(plugin.items().create(entry.type(), entry.level(), Math.min(64, quantity))).build());
+        // The builder applies its own amount over the custom item's, so the stack size must be set here too.
+        int shown = Math.min(64, quantity);
+        setButton(preview.toBuilder(ph.array())
+                .customItem(plugin.items().create(entry.type(), entry.level(), shown))
+                .amount(shown)
+                .build());
 
         List<Integer> steps = plugin.settings().quantitySteps;
         int[] minusSlots = {11, 10, 9};
