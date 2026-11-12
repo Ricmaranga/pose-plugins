@@ -84,10 +84,15 @@ public final class SpawnerLifecycle {
     }
 
     public void refreshCapacity(SpawnerData d) {
-        SpawnerLevel lvl = plugin.upgrades().track(d.type()).get(d.level());
-        long slots = lvl.storageSlots();
+        d.storage().setCapacity((int) Math.min(Integer.MAX_VALUE, capacity(d, d.level(), d.storageTier())));
+    }
+
+    /** Storage slots for this spawner at {@code level} and storage tier {@code tier} (for "next upgrade" previews too). */
+    public long capacity(SpawnerData d, int level, int tier) {
+        SpawnerLevel lvl = plugin.upgrades().track(d.type()).get(level);
+        long slots = (long) lvl.storageSlots() + plugin.upgrades().extraSlots(tier);
         if (plugin.settings().capacityScalesWithStack) slots *= d.stack();
-        d.storage().setCapacity((int) Math.min(Integer.MAX_VALUE, slots));
+        return slots;
     }
 
     /** Removes data, hologram, ticking and open menus; does not touch the block or drop anything. */

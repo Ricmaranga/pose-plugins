@@ -90,8 +90,17 @@ public final class HologramService implements Listener {
 
     /** Creates a hologram; it appears now if its chunk is loaded, otherwise when the chunk loads. */
     public Hologram create(Plugin owner, Location location, List<String> lines) {
+        return create(owner, location, lines, true);
+    }
+
+    /**
+     * @param visibleByDefault false = nobody sees it until {@link Hologram#show(org.bukkit.entity.Player)} (API 3).
+     *                         Set here rather than afterwards, so the entity is never sent to anyone first.
+     */
+    public Hologram create(Plugin owner, Location location, List<String> lines, boolean visibleByDefault) {
         if (location.getWorld() == null) throw new IllegalArgumentException("location has no world");
         Hologram h = new Hologram(this, owner, location, lines);
+        if (!visibleByDefault) h.setVisibleByDefault(false);
         byId.put(h.id(), h);
         byChunk.computeIfAbsent(h.chunk(), k -> ConcurrentHashMap.newKeySet()).add(h);
         h.spawn();
@@ -133,15 +142,21 @@ public final class HologramService implements Listener {
         if (!h.isSpawned()) h.spawn();
     }
 
-    TextDisplay spawnEntity(Location location, String text) {
+    /** Configured before the entity enters the world, so no player ever receives it half set up (or when hidden). */
+    TextDisplay spawnEntity(Location location, String text, boolean visibleByDefault) {
         World w = location.getWorld();
         if (w == null) return null;
-        TextDisplay td = w.spawn(location, TextDisplay.class);
-        td.setPersistent(false);
-        td.getPersistentDataContainer().set(tagKey, PersistentDataType.BYTE, (byte) 1);
-        td.setText(text);
-        applyStyle(td);
-        return td;
+        return w.spawn(location, TextDisplay.class, td -> {
+            td.setPersistent(false);
+            td.setVisibleByDefault(visibleByDefault);
+            td.getPersistentDataContainer().set(tagKey, PersistentDataType.BYTE, (byte) 1);
+            td.setText(text);
+            applyStyle(td);
+        });
+    }
+
+    BambooCore core() {
+        return core;
     }
 
     private void applyStyle(TextDisplay td) {

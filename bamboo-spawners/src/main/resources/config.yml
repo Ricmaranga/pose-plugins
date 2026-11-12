@@ -104,6 +104,13 @@ explosions:
 
 holograms:
   enabled: true
+  # ALWAYS = every loaded spawner shows its hologram to everyone nearby.
+  # LOOK   = a hologram appears only while a player looks at the spawner (within look-range blocks), and only
+  #          that player sees it. No text display exists for spawners nobody reads: lighter with many spawners.
+  mode: LOOK
+  look-range: 8
+  # How long the hologram stays after the player looks away (0-60).
+  look-linger-seconds: 2
   # Height above the spawner block.
   height: 1.6
   # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}

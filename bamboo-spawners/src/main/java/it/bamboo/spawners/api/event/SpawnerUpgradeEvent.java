@@ -10,7 +10,8 @@ public final class SpawnerUpgradeEvent extends SpawnerEvent {
 
     private static final HandlerList HANDLERS = new HandlerList();
 
-    public enum Type {LEVEL, VIRTUAL_STORAGE, CHEST_LINK}
+    /** STORAGE = a storage upgrade tier (levels stay the same); FILTER = the loot filter feature. */
+    public enum Type {LEVEL, VIRTUAL_STORAGE, CHEST_LINK, STORAGE, FILTER}
 
     private final Type type;
     private final int fromLevel;

@@ -329,7 +329,9 @@ A purchasable feature. Once active, the spawner **stops spawning real mobs** (no
 - **Storage menu:** shows everything inside as stacks, like a chest (200 bones = 64, 64, 64, 8), across pages.
   - Left-click: take that stack · Shift-left: take all of that item that fits · Right-click: sell all of that item
   - **Collect XP** gives the stored XP · **Sell all** sells every sellable item
-- Capacity is counted in slots (stacks), shown as *Used X/Y slots*.
+  - **Upgrade storage** (chest minecart) buys the next [storage upgrade](#storage-upgrades): more slots without changing the spawner level · **Loot filter** (hopper) opens the filter
+- Capacity is counted in slots (stacks), shown as *Used X/Y slots*: the level's `storage-slots` plus the storage upgrade's extra slots, × stack size (with `capacity-scales-with-stack`).
+- **Loot filter:** a menu with every drop of the mob (from `loot.yml`), each one **kept** (green ✔) or **discarded** (red ✘). Click a drop to switch it; **shift-click** a kept drop to keep only that one (a sheep spawner that only makes mutton: shift-click Mutton). **Keep everything** turns the filter off. Discarded drops are never produced, so they never fill the storage or the linked chest. XP is always kept. A drop added to `loot.yml` later is kept until you turn it off. The filter is a feature (`features.filter` in upgrades.yml), free for everyone by default; it can be sold or locked like the others.
 - Breaking a spawner that still holds items is refused by default (`items-on-break: BLOCK`) so nothing is lost; stored XP goes to the breaker.
 
 #### Selling
@@ -354,7 +356,7 @@ A second feature (requires virtual storage). Click **Chest link**, then open a c
 - **Limits:** each player may own 50 spawners by default (a stack of 5 counts as 5). `bbspawners.limit.<n>` raises it, `bbspawners.limit.unlimited` removes it. Check with `/spawners limit`.
 - **Explosions:** spawners survive explosions by default (`PROTECT`); can also drop or be destroyed.
 - **Spawn eggs:** changing a spawner's mob with an egg is off by default (it would turn a cheap spawner into an expensive one).
-- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage, XP and what the stored items would sell for.
+- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage, XP and what the stored items would sell for. With `holograms.mode: LOOK` (the default) a hologram appears only while you look at the spawner from up to 8 blocks away, only you see it, and it disappears 2 seconds after you look away.
 - **Mobs without AI:** optional (`spawned-mobs.no-ai`) for mobs from normal bbSpawners spawners.
 
 ### 4.2 Commands
@@ -412,7 +414,7 @@ Tab completion only suggests commands and arguments you are allowed to use.
 
 ### 4.4 Unlocks: store and rank upgrades
 
-Every level from 2 up, both features and every shop entry have the same **rule**:
+Every level from 2 up, every storage upgrade, every feature and every shop entry have the same **rule**:
 
 | Field | Values | Meaning |
 |---|---|---|
@@ -425,7 +427,7 @@ Every level from 2 up, both features and every shop entry have the same **rule**
 | | `CREDIT` | One unlock = one use: each upgraded spawner (or each shop spawner bought) consumes one credit |
 | `costs` | a price | In-game costs, charged **even after an unlock** (`[]` = free once unlocked) |
 
-**Unlock ids:** `level-<n>` (e.g. `level-5`), `virtual-storage`, `chest-link`, `shop-<entry id>` (e.g. `shop-iron_golem`).
+**Unlock ids:** `level-<n>` (e.g. `level-5`), `storage-<n>` (storage upgrade tier n), `virtual-storage`, `chest-link`, `filter`, `shop-<entry id>` (e.g. `shop-iron_golem`).
 
 **Selling an upgrade on Tebex / CraftingStore:** set it to `LOCKED`, then make the store run, from the console:
 
@@ -487,6 +489,9 @@ Purchases run in a safe order: check access → use credits → take payment →
 | `protect-natural` | `false` | Also protect unadopted dungeon spawners |
 | **`holograms`** | | |
 | `enabled` · `height` | `true` · `1.6` | Height above the block |
+| `mode` | `LOOK` | `ALWAYS` = every loaded spawner has a hologram everyone nearby sees. `LOOK` = a hologram exists only while a player looks at the spawner, and only that player sees it (see below) |
+| `look-range` | `8` | `LOOK`: how far away (blocks, 1–32) looking at a spawner shows its hologram |
+| `look-linger-seconds` | `2` | `LOOK`: how long it stays after the player looks away (0–60) |
 | `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}` |
 | `virtual-lines` | 1 line | Added for spawners with virtual storage |
 | `value-lines` | `&6Value &f{value}` | Added after `virtual-lines` for spawners with virtual storage, only while selling is enabled in `prices.yml` and its currency is available; `[]` hides it. `{value}` is the sell value of everything stored at the sell prices (`prices.yml` / `worth.yml`), **without** `bbspawners.sell.multiplier.*` (every player sees the same hologram), rounded down for whole-number currencies; `-` while selling is off |
@@ -495,7 +500,7 @@ Purchases run in a safe order: check access → use credits → take payment →
 | `require-player-nearby` | `true` | Only produce with a player within the activation range |
 | `stop-when-full` | `true` | Skip loot rolls while full (and no linked chest can take it) |
 | `max-ms-per-pass` | `5` | Time budget per run; the rest continues next run (TPS protection) |
-| `capacity-scales-with-stack` | `true` | Slots = level slots × stack |
+| `capacity-scales-with-stack` | `true` | Slots = (level slots + storage upgrade slots) × stack |
 | `items-on-break` | `BLOCK` | `BLOCK` = refuse until emptied · `DROP` · `GIVE` (to the breaker) · `DELETE` |
 | `xp-on-break` | `GIVE` | Same choices, for stored XP |
 | **`chest-link`** | | |
@@ -513,7 +518,8 @@ Purchases run in a safe order: check access → use credits → take payment →
 ```yaml
 cost-scales-with-stack:
   levels: true        # upgrading a stack of 10 costs 10x
-  features: false     # virtual storage / chest link are bought once per block
+  features: false     # virtual storage / chest link / filter are bought once per block
+  storage: true       # storage upgrades cost x stack (their slots are x stack too)
 
 tracks:
   default:            # used by every mob
@@ -541,9 +547,34 @@ tracks:
 features:
   virtual-storage: { enabled, availability, permission, unlock-scope, costs }
   chest-link:      { ... }
+  filter:          { ... }  # the loot filter; free for everyone by default
+
+storage-upgrades:     # bought from the storage menu, separately from the level
+  '1':
+    extra-slots: 9    # TOTAL extra slots at this tier, on top of the level's storage-slots
+    enabled: true     # + the usual rule fields; unlock id storage-1
+    availability: EVERYONE
+    permission: ''
+    unlock-scope: PLAYER
+    costs:
+      - currency: vault
+        amount: 10000
+  '2': { extra-slots: 27, ... costs 30000 }
+  '3': { extra-slots: 54, ... costs 75000 }
 ```
 
-The default track ships five example levels: level 4 costs money **and** XP levels, level 5 is store-only (`LOCKED`), and both features are store-only one-spawner credits. Add, remove and change levels freely; spawners above a removed level are shown and treated as the new maximum (their stored level is not rewritten).
+The default track ships five example levels: level 4 costs money **and** XP levels, level 5 is store-only (`LOCKED`), virtual storage and chest link are store-only one-spawner credits, and the filter is free. Add, remove and change levels freely; spawners above a removed level are shown and treated as the new maximum (their stored level is not rewritten).
+
+##### Storage upgrades
+
+Storage upgrades give a virtual spawner more slots without changing its level (the level's `storage-slots` already grow with each level; this is on top). Tiers are bought in order from the storage menu, at most one tier per click, and need virtual storage.
+
+- `extra-slots` is the **total** extra at that tier, not added to the previous one: with the defaults, a level 1 spawner (9 slots) at tier 2 has 9 + 27 = 36 slots, × stack size with `capacity-scales-with-stack`. A tier can't have fewer slots than the one before.
+- Each tier has its own rule and costs (unlock id `storage-<n>`), so you can, for example, make tier 3 store-only. Costs are × stack size with `cost-scales-with-stack.storage`.
+- An upgrades.yml from before storage upgrades has no `storage-upgrades` key and uses the three default tiers above. `storage-upgrades: {}` turns storage upgrades off (the button disappears).
+- Removing a tier: spawners that bought it keep the highest tier left (their stored tier isn't rewritten).
+- Like virtual storage and the other features, the storage tier and the filter belong to the **block**: a broken spawner's item doesn't carry them.
+- In game: `/spawners admin` → **Storage upgrades**: add a tier (9 more slots than the last, disabled and free until you edit it), remove the last one, or click one to change its extra slots (left +9, right −9, shift-left to type) and its rule.
 
 #### shop.yml
 
@@ -657,12 +688,29 @@ Menus can also set `title`, `rows` and `filler` (the background pane; `AIR` for 
 | Menu | Buttons | Placeholders |
 |---|---|---|
 | `spawner-menu` | `info`, `stack`, `upgrade`, `upgrade-locked`, `upgrade-no-permission`, `upgrade-disabled`, `upgrade-max`, `storage-open`, `storage-buy` / `-locked` / `-no-permission` / `-disabled`, `chest-link`, `chest-link-buy` / `-locked` / `-no-permission` / `-disabled` / `-requires`, `close`; option `show-disabled-features` | `{type} {level} {max_level} {stack} {max_stack} {owner} {mode} {storage_used} {storage_max} {xp} {chest}`, current stats `{min_delay} {max_delay} {mobs} {range} {nearby} {slots}`, next level `{next_level} {next_min_delay} {next_max_delay} {next_mobs} {next_range} {next_nearby} {next_slots}`, plus `{costs} {stack_note} {unlock} {credits}` |
-| `storage-menu` | `item` (every stored stack), `back`, `info`, `collect-xp`, `sell-all` | items: `{item} {amount}` (total stored) `{stack_amount}` (this stack) `{value}`; others: `{storage_used} {storage_max} {xp} {levels}` |
+| `storage-menu` | `item` (every stored stack), `back`, `info`, `collect-xp`, `sell-all`, `upgrade` / `upgrade-max` (storage upgrades; hidden without tiers), `filter` (open it) / `filter-buy` | items: `{item} {amount}` (total stored) `{stack_amount}` (this stack) `{value}`; others: `{storage_used} {storage_max} {xp} {levels}`; upgrade: `{tier} {max_tier} {slots} {next_tier} {next_slots} {costs} {status} {unlock} {credits}`; filter: `{kept} {discarded}`; filter-buy: `{costs} {status} {unlock} {credits}` |
+| `filter-menu` | `kept`, `discarded` (one per drop of the mob), `back`, `keep-all` | `{item}` |
 | `shop-menu` | `close` (categories come from shop.yml) | |
-| `shop-category` | `entry`, `back` | `{type} {level} {max_level} {costs} {status} {unlock} {credits}` |
+| `shop-category` | `entry`, `back`; option `icons` (`HEAD` or `EGG`) | `{type} {level} {max_level} {costs} {status} {unlock} {credits}` |
 | `shop-purchase` | `preview` (stack size shows the quantity), `confirm`, `back`; texts `discount-line`, `next-discount-line` (`""` hides them) | `{type} {level} {amount} {costs}` (total after the bulk discount, followed by the discount reached and the next one) `{full_costs}` (total without discount) `{discount}` (percent, `0` if none) `{unit_costs}`; the discount lines take `{percent} {min} {was}` |
 
 The admin editor is not themed by gui.yml.
+
+##### Mob heads in the shop
+
+With `shop-category.icons: HEAD` (the default) each spawner in the shop shows its mob's head instead of the spawn egg. The heads come from `mob-heads` at the end of gui.yml, one value per mob:
+
+| Value | Example | |
+|---|---|---|
+| A head block | `ZOMBIE_HEAD`, `SKELETON_SKULL`, `WITHER_SKELETON_SKULL`, `CREEPER_HEAD`, `PIGLIN_HEAD`, `DRAGON_HEAD` | The vanilla heads |
+| A player name | `MHF_Pig` | That player's skin. Mojang's official `MHF_` heads are preset for pig, cow, chicken, sheep, mooshroom, squid, ocelot, villager, iron golem, spider, cave spider, enderman, blaze, ghast, slime, magma cube and zombified piglin |
+| A texture URL or base64 value | `http://textures.minecraft.net/texture/…` or the *Value* from minecraft-heads.com | Any custom head, e.g. for husks, witches or guardians |
+| `EGG` | | The spawn egg |
+
+- **Unlisted mobs:** a mob that isn't listed shows its spawn egg.
+- **Custom icons:** a custom `icon` on a shop.yml entry always replaces the head.
+- **Changing or removing a head:** set the value to `EGG` instead of deleting the line. gui.yml updates itself, so a deleted default comes back.
+- **Player names:** a player name's skin has to be looked up from Mojang once. It happens in the background when the plugin loads, and the result is saved in `plugins/bbSpawners/cache/heads.yml`. Restarts and Mojang outages don't matter after that. Until a skin arrives the shop shows the spawn egg, and open shop menus switch to the head when it arrives. If a name can't be found (no internet, typo), the console says so once and the egg stays. Deleting the cache file looks everything up again.
 
 #### messages.yml
 
@@ -679,7 +727,7 @@ material-names:
 
 #### spawners.db
 
-SQLite database with the spawners (position, mob, level, stack, owner, features, linked chest), their storage contents and XP, and player unlocks. Don't edit it while the server runs. Changed spawners are written in one batch every `storage.autosave-seconds` and on shutdown; unlocks are written immediately.
+SQLite database with the spawners (position, mob, level, stack, owner, features, linked chest, storage tier, filter and its discarded drops), their storage contents and XP, and player unlocks. Columns added by newer versions are added to an existing database automatically on startup. Don't edit it while the server runs. Changed spawners are written in one batch every `storage.autosave-seconds` and on shutdown; unlocks are written immediately.
 
 ### 4.6 The in-game editor (`/spawners admin`)
 
@@ -690,7 +738,8 @@ Every change applies to the running server at once and is saved to the file abou
 | **Levels & upgrades** | The default track plus per-mob tracks. **Add a per-mob track** (e.g. Blaze with its own levels and prices). The two *cost scales with stack size* switches |
 | A track's levels | **Add a level** (copies the top level) · **Remove the top level** |
 | A level | Every stat: left-click +, right-click −, shift = ×10, Q = type an exact value. From level 2 on: the rule buttons — enabled, availability, permission, unlock scope, **costs** (bbCore's price editor: add a cost in any currency, change amounts, remove costs) |
-| Features | Virtual storage and chest link: their rule and costs |
+| **Storage upgrades** | The storage tiers: add a tier, remove the last one, and per tier its extra slots and rule. See [Storage upgrades](#storage-upgrades) |
+| Features | Virtual storage, chest link and loot filter: their rule and costs |
 | **Shop** | Categories → entries (including disabled ones). Add an entry (pick a mob), set the level sold, its rule and price, its own [bulk discounts](#bulk-discounts), or delete it. **Bulk discounts** (bottom right) edits the shop-wide discounts. **New entries start disabled and free**, so nothing is given away before you set a price. Categories, icons and titles are edited in shop.yml |
 | **Settings** | Toggles for the most common config.yml switches: stacking, same-level stacking, holograms, limits, limits count stacks, Silk Touch, owner-only breaking, owner-only menu, drop to inventory, sneak breaks whole stack, adopt / mine dungeon spawners, spawn-egg mob change, virtual storage needs a player nearby / pauses when full / scales with stack, mobs without AI |
 | **Reload files** | Same as `/spawners reload` |
@@ -719,7 +768,7 @@ Events (package `it.bamboo.spawners.api.event`). Every event is **cancellable**,
 | `SpawnerPlaceEvent` | A spawner is placed | |
 | `SpawnerBreakEvent` | A spawner (or part of a stack) is broken | `getAmount()` |
 | `SpawnerStackEvent` | Spawners are added to a stack | `getAdded()` |
-| `SpawnerUpgradeEvent` | A level or feature is bought, before payment | `getType()` (`LEVEL`, `VIRTUAL_STORAGE`, `CHEST_LINK`), `getFromLevel()`, `getToLevel()` |
+| `SpawnerUpgradeEvent` | A level, storage tier or feature is bought, before payment | `getType()` (`LEVEL`, `VIRTUAL_STORAGE`, `CHEST_LINK`, `STORAGE`, `FILTER`), `getFromLevel()`, `getToLevel()` (the same for everything but `LEVEL`) |
 | `SpawnerPurchaseEvent` | Spawners are bought in the shop, before payment | `getEntryId()`, `getQuantity()` |
 | `VirtualLootGenerateEvent` | A virtual spawner produces loot (player is null) | `getLoot()` (editable `Map<Material, Long>`), `getXp()` / `setXp()` |
 
@@ -928,7 +977,7 @@ Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.v
 ```java
 public final class MyPlugin extends BambooPlugin {
 
-    @Override protected int requiredCoreApi() { return 2; }       // refuse to start on an older bbCore
+    @Override protected int requiredCoreApi() { return 3; }       // refuse to start on an older bbCore
     @Override protected int bStatsId() { return 12345; }          // 0 = no metrics
     @Override protected int spigotResourceId() { return 0; }      // >0 = update check
     @Override protected String[] configIgnoredPrefixes() { return new String[0]; }  // map sections admins edit
@@ -958,14 +1007,14 @@ public final class MyPlugin extends BambooPlugin {
 | `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game |
 | `config` | `YamlFile`, `ConfigUpdater`, `FileWatcher` | Extra YAML files with async save; add new default keys; auto-reload with own-write detection |
 | `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase` | Ordered background file writes (atomic: temp file + move); SQLite helper |
-| `hologram` | `HologramService`, `Hologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays |
-| `item` | `ItemBuilder`, `Skulls` | Item creation (names, lore, glint, flags, PDC, heads from Base64) |
+| `hologram` | `HologramService`, `Hologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays. `create(..., false)` + `show(player)` / `hide(player)` = seen only by chosen players (API 3) |
+| `item` | `ItemBuilder`, `Skulls` | Item creation (names, lore, glint, flags, PDC, heads from Base64 or, since API 3, a texture URL) |
 | `compat` | `ServerVersion`, `ClientVersion` | Server version; client protocol through ViaVersion |
 | `scheduler` | `Tasks` | `sync/later/timer/async` that become no-ops once the plugin is disabled |
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos` | Give-or-drop, inventory space, async name→player lookups, number formatting, cooldowns, positions |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -982,7 +1031,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ## 7. Troubleshooting and FAQ
 
-**A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 2+" → update bbCore to the same release as the plugin.
+**A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 3+" → update bbCore to the same release as the plugin.
 
 **My edit to a .yml file isn't applied.** Look for a YAML error in the console (admins also get it in chat). Until the file is fixed, the previous version stays in use. Indentation must use spaces.
 

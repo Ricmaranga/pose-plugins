@@ -2,14 +2,18 @@ package it.bamboo.core.hologram;
 
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.ChunkPos;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -17,6 +21,9 @@ import java.util.UUID;
  * <p>
  * The entity only exists while its chunk is loaded; {@link HologramService} spawns and removes it on chunk
  * load/unload. Because the entity is never saved to disk, a crash cannot leave orphan holograms behind.
+ * <p>
+ * Visible to everyone by default. With {@link #setVisibleByDefault(boolean) setVisibleByDefault(false)} only the
+ * players added with {@link #show(Player)} see it (since API 3); the list survives the entity being respawned.
  */
 public final class Hologram {
 
@@ -27,6 +34,8 @@ public final class Hologram {
     private List<String> lines;
     private TextDisplay entity;
     private boolean deleted;
+    private boolean visibleByDefault = true;
+    private final Set<UUID> viewers = new HashSet<>();
 
     Hologram(HologramService service, Plugin owner, Location location, List<String> lines) {
         this.service = service;
@@ -74,6 +83,45 @@ public final class Hologram {
         if (entity != null && entity.isValid()) entity.teleport(to);
     }
 
+    // ------------------------------------------------------------------ per-player visibility (API 3)
+
+    public boolean isVisibleByDefault() {
+        return visibleByDefault;
+    }
+
+    /** false = hidden from everyone except the players added with {@link #show(Player)}. */
+    public void setVisibleByDefault(boolean visible) {
+        if (visible == visibleByDefault) return;
+        visibleByDefault = visible;
+        if (entity != null && entity.isValid()) {
+            entity.setVisibleByDefault(visible);
+            if (!visible) for (UUID id : viewers) showTo(Bukkit.getPlayer(id));
+        }
+    }
+
+    /** Lets this player see the hologram (only matters while it is not visible by default). No-op if already shown. */
+    public void show(Player player) {
+        if (deleted || player == null || !viewers.add(player.getUniqueId())) return;
+        showTo(player);
+    }
+
+    public void hide(Player player) {
+        if (player == null || !viewers.remove(player.getUniqueId())) return;
+        if (entity != null && entity.isValid()) player.hideEntity(service.core(), entity);
+    }
+
+    public boolean isShownTo(Player player) {
+        return player != null && viewers.contains(player.getUniqueId());
+    }
+
+    public Set<UUID> viewers() {
+        return Set.copyOf(viewers);
+    }
+
+    private void showTo(Player player) {
+        if (player != null && entity != null && entity.isValid()) player.showEntity(service.core(), entity);
+    }
+
     public void delete() {
         if (deleted) return;
         deleted = true;
@@ -103,7 +151,10 @@ public final class Hologram {
         if (deleted || isSpawned()) return;
         World w = location.getWorld();
         if (w == null || !w.isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) return;
-        entity = service.spawnEntity(location, render());
+        entity = service.spawnEntity(location, render(), visibleByDefault);
+        if (entity != null && !visibleByDefault) {
+            for (UUID id : viewers) showTo(Bukkit.getPlayer(id));
+        }
     }
 
     void despawn() {

@@ -20,15 +20,17 @@
 #                    - currency: item:diamond (item currencies from bbCore's config.yml)
 #                  [] = free. Run /bbcore currencies for the full list.
 #
-# Unlock ids: level-<n>, virtual-storage, chest-link, shop-<entry id>
+# Unlock ids: level-<n>, storage-<n>, virtual-storage, chest-link, filter, shop-<entry id>
 #
 # The numbers below are only EXAMPLES. Change, add or remove levels freely.
 
 cost-scales-with-stack:
   # Upgrading a stack of 10 costs 10x (otherwise stacking would make upgrades nearly free).
   levels: true
-  # Virtual storage / chest link are bought once per block.
+  # Virtual storage / chest link / filter are bought once per block.
   features: false
+  # Storage upgrades: the extra slots are multiplied by the stack too (with capacity-scales-with-stack).
+  storage: true
 
 tracks:
   # Used by every mob. Add a track named after a mob (e.g. BLAZE) to give it its own levels.
@@ -118,3 +120,44 @@ features:
     permission: ''
     unlock-scope: CREDIT
     costs: []
+  # Lets the owner choose which drops a virtual spawner keeps (e.g. only mutton from sheep).
+  # Discarded drops are never produced. Free for everyone by default.
+  filter:
+    enabled: true
+    availability: EVERYONE
+    permission: ''
+    unlock-scope: PLAYER
+    costs: []
+
+# Extra virtual storage, bought from the storage menu separately from the spawner level.
+# extra-slots = total extra slots at that tier, on top of the level's storage-slots
+# (both x stack size when virtual-storage.capacity-scales-with-stack is on in config.yml).
+# Same rule fields as levels; unlock id: storage-<n>. "storage-upgrades: {}" = none.
+storage-upgrades:
+  '1':
+    extra-slots: 9
+    enabled: true
+    availability: EVERYONE
+    permission: ''
+    unlock-scope: PLAYER
+    costs:
+      - currency: vault
+        amount: 10000
+  '2':
+    extra-slots: 27
+    enabled: true
+    availability: EVERYONE
+    permission: ''
+    unlock-scope: PLAYER
+    costs:
+      - currency: vault
+        amount: 30000
+  '3':
+    extra-slots: 54
+    enabled: true
+    availability: EVERYONE
+    permission: ''
+    unlock-scope: PLAYER
+    costs:
+      - currency: vault
+        amount: 75000

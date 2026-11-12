@@ -10,6 +10,7 @@ import it.bamboo.spawners.model.Feature;
 import it.bamboo.spawners.model.LevelTrack;
 import it.bamboo.spawners.model.SpawnerData;
 import it.bamboo.spawners.model.SpawnerLevel;
+import it.bamboo.spawners.model.StorageTier;
 import it.bamboo.spawners.model.UnlockIds;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -64,13 +65,44 @@ public final class UpgradeService {
         return finish(p, d, outcome, next.rule(), unlockId);
     }
 
+    public double storageMultiplier(SpawnerData d) {
+        return plugin.upgrades().scaleStorageCost() ? d.stack() : 1;
+    }
+
+    /** Buys the next storage upgrade tier (more virtual storage slots). */
+    public Result upgradeStorage(Player p, SpawnerData d) {
+        if (!canManage(p, d)) return Result.NOT_OWNER;
+        if (!d.hasVirtualStorage()) return Result.REQUIRES_VIRTUAL;
+        int current = Math.min(d.storageTier(), plugin.upgrades().maxStorageTier());
+        StorageTier next = plugin.upgrades().storageTier(current + 1);
+        if (next == null) return Result.MAX_LEVEL;
+
+        int level = Math.min(d.level(), plugin.upgrades().track(d.type()).maxLevel());
+        SpawnerUpgradeEvent event = new SpawnerUpgradeEvent(SpawnerInfo.of(d, plugin.upgrades().track(d.type()).maxLevel()), p,
+                SpawnerUpgradeEvent.Type.STORAGE, level, level);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) return Result.CANCELLED;
+
+        String unlockId = UnlockIds.storage(next.tier());
+        AccessService.Outcome outcome = plugin.access().purchase(p, next.rule(), unlockId, storageMultiplier(d), 1, () -> {
+            if (!plugin.registry().isLive(d) || Math.min(d.storageTier(), plugin.upgrades().maxStorageTier()) != current) return false;
+            d.setStorageTier(next.tier());
+            return true;
+        });
+        return finish(p, d, outcome, next.rule(), unlockId);
+    }
+
     public Result buyFeature(Player p, SpawnerData d, Feature feature) {
         if (!canManage(p, d)) return Result.NOT_OWNER;
         if (has(d, feature)) return Result.ALREADY_OWNED;
-        if (feature == Feature.CHEST_LINK && !d.hasVirtualStorage()) return Result.REQUIRES_VIRTUAL;
+        if (feature.requiresVirtual() && !d.hasVirtualStorage()) return Result.REQUIRES_VIRTUAL;
 
         int level = Math.min(d.level(), plugin.upgrades().track(d.type()).maxLevel());
-        SpawnerUpgradeEvent.Type type = feature == Feature.VIRTUAL_STORAGE ? SpawnerUpgradeEvent.Type.VIRTUAL_STORAGE : SpawnerUpgradeEvent.Type.CHEST_LINK;
+        SpawnerUpgradeEvent.Type type = switch (feature) {
+            case VIRTUAL_STORAGE -> SpawnerUpgradeEvent.Type.VIRTUAL_STORAGE;
+            case CHEST_LINK -> SpawnerUpgradeEvent.Type.CHEST_LINK;
+            case FILTER -> SpawnerUpgradeEvent.Type.FILTER;
+        };
         SpawnerUpgradeEvent event = new SpawnerUpgradeEvent(SpawnerInfo.of(d, plugin.upgrades().track(d.type()).maxLevel()), p, type, level, level);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled()) return Result.CANCELLED;
@@ -79,15 +111,22 @@ public final class UpgradeService {
         String unlockId = UnlockIds.feature(feature);
         AccessService.Outcome outcome = plugin.access().purchase(p, rule, unlockId, featureMultiplier(d), 1, () -> {
             if (!plugin.registry().isLive(d) || has(d, feature)) return false;
-            if (feature == Feature.VIRTUAL_STORAGE) d.setVirtualStorage(true);
-            else d.setChestLink(true);
+            switch (feature) {
+                case VIRTUAL_STORAGE -> d.setVirtualStorage(true);
+                case CHEST_LINK -> d.setChestLink(true);
+                case FILTER -> d.setFilter(true);
+            }
             return true;
         });
         return finish(p, d, outcome, rule, unlockId);
     }
 
     public static boolean has(SpawnerData d, Feature f) {
-        return f == Feature.VIRTUAL_STORAGE ? d.hasVirtualStorage() : d.hasChestLink();
+        return switch (f) {
+            case VIRTUAL_STORAGE -> d.hasVirtualStorage();
+            case CHEST_LINK -> d.hasChestLink();
+            case FILTER -> d.hasFilter();
+        };
     }
 
     private Result finish(Player p, SpawnerData d, AccessService.Outcome outcome, AccessRule rule, String unlockId) {

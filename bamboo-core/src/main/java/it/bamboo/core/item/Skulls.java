@@ -36,16 +36,35 @@ public final class Skulls {
         return cached.clone();
     }
 
+    /**
+     * A head with the skin at {@code url} (e.g. {@code http://textures.minecraft.net/texture/<hash>}).
+     * Since API 3.
+     */
+    public static ItemStack fromTextureUrl(String url) {
+        if (url == null || url.isBlank()) return new ItemStack(Material.PLAYER_HEAD);
+        ItemStack cached = CACHE.computeIfAbsent("url:" + url.trim(), k -> buildFromUrl(url.trim(), url.trim()));
+        return cached.clone();
+    }
+
     private static ItemStack build(String base64) {
-        ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
-        if (!(skull.getItemMeta() instanceof SkullMeta meta)) return skull;
         try {
             String json = new String(Base64.getDecoder().decode(base64.trim()), StandardCharsets.UTF_8);
             Matcher m = URL_PATTERN.matcher(json);
-            if (!m.find()) return skull;
-            URL url = URI.create(m.group(1)).toURL();
+            // The profile id stays derived from the base64 text, so heads built before API 3 still stack with new ones.
+            if (m.find()) return buildFromUrl(m.group(1), base64);
+        } catch (IllegalArgumentException e) {
+            // invalid base64: fall back to a plain head rather than failing the whole GUI
+        }
+        return new ItemStack(Material.PLAYER_HEAD);
+    }
+
+    private static ItemStack buildFromUrl(String textureUrl, String idSeed) {
+        ItemStack skull = new ItemStack(Material.PLAYER_HEAD);
+        if (!(skull.getItemMeta() instanceof SkullMeta meta)) return skull;
+        try {
+            URL url = URI.create(textureUrl).toURL();
             // Deterministic UUID: the same texture always yields the same profile, so heads stack.
-            UUID id = UUID.nameUUIDFromBytes(base64.getBytes(StandardCharsets.UTF_8));
+            UUID id = UUID.nameUUIDFromBytes(idSeed.getBytes(StandardCharsets.UTF_8));
             PlayerProfile profile = Bukkit.createPlayerProfile(id, "BambooHead");
             PlayerTextures textures = profile.getTextures();
             textures.setSkin(url);
@@ -53,7 +72,7 @@ public final class Skulls {
             meta.setOwnerProfile(profile);
             skull.setItemMeta(meta);
         } catch (IllegalArgumentException | java.net.MalformedURLException e) {
-            // invalid base64 or URL: fall back to a plain head rather than failing the whole GUI
+            // invalid URL: plain head
         }
         return skull;
     }

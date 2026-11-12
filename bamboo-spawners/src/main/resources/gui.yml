@@ -223,6 +223,78 @@ storage-menu:
       - "&7Sells every sellable item."
       - ""
       - "&eClick to sell"
+  # Storage upgrades (upgrades.yml -> storage-upgrades): {tier} {max_tier} {slots} {next_tier} {next_slots}
+  # {costs} {status} {unlock} {credits}. Hidden when upgrades.yml has no storage upgrades.
+  upgrade:
+    slot: 47
+    material: CHEST_MINECART
+    name: "&aUpgrade storage &7(tier {tier} → {next_tier})"
+    lore:
+      - "&7Slots: &f{slots} &7→ &a{next_slots}"
+      - "&7Cost:"
+      - "{costs}"
+      - "{status}"
+      - ""
+      - "&eClick to upgrade"
+  upgrade-max:
+    slot: 47
+    material: CHEST
+    name: "&6Storage fully upgraded"
+    lore:
+      - "&7Slots: &f{slots} &8(tier {tier}/{max_tier})"
+  # Loot filter (upgrades.yml -> features.filter). filter: {kept} {discarded} (drops of this mob);
+  # filter-buy: {costs} {status} {unlock} {credits}
+  filter:
+    slot: 51
+    material: HOPPER
+    name: "&bLoot filter"
+    lore:
+      - "&7Kept drops: &a{kept}  &7Discarded: &c{discarded}"
+      - ""
+      - "&eClick to choose what this spawner keeps"
+  filter-buy:
+    slot: 51
+    material: HOPPER
+    name: "&bLoot filter"
+    lore:
+      - "&7Choose which drops this spawner keeps,"
+      - "&7e.g. only mutton from sheep."
+      - "&7Cost:"
+      - "{costs}"
+      - "{status}"
+      - ""
+      - "&eClick to unlock"
+
+# Every drop of the mob (from loot.yml), kept or discarded. Discarded drops are never produced; XP is always kept.
+# kept / discarded: {item}. Click toggles, shift-click on a kept drop keeps only that one.
+filter-menu:
+  title: "&8{type} loot filter"
+  rows: 3
+  kept:
+    name: "&a✔ {item}"
+    lore:
+      - "&7Kept."
+      - ""
+      - "&eClick &7discard it"
+      - "&eShift-click &7keep only this"
+  discarded:
+    name: "&c✘ {item}"
+    lore:
+      - "&7Discarded: never produced."
+      - ""
+      - "&eClick &7keep it"
+  back:
+    slot: 18
+    material: ARROW
+    name: "&c← Back"
+  keep-all:
+    slot: 26
+    material: LIME_DYE
+    name: "&aKeep everything"
+    lore:
+      - "&7Turns the filter off."
+      - ""
+      - "&eClick"
 
 shop-menu:
   filler: GRAY_STAINED_GLASS_PANE
@@ -233,6 +305,8 @@ shop-menu:
 
 shop-category:
   rows: 6
+  # HEAD = each spawner shows its mob's head (see mob-heads at the end of this file), EGG = spawn eggs.
+  icons: HEAD
   entry:
     name: "&e{type} Spawner &7(Lv. {level})"
     lore:
@@ -276,3 +350,34 @@ shop-purchase:
     slot: 18
     material: ARROW
     name: "&c← Back"
+
+# Heads used as shop icons (shop-category.icons: HEAD). A value can be:
+#   - a head block: ZOMBIE_HEAD, SKELETON_SKULL, WITHER_SKELETON_SKULL, CREEPER_HEAD, PIGLIN_HEAD, DRAGON_HEAD
+#   - a player name, e.g. Mojang's official MHF_ heads: the skin is looked up once and cached (cache/heads.yml)
+#   - a texture URL (http://textures.minecraft.net/texture/...) or a base64 "Value" from minecraft-heads.com
+#   - EGG for the spawn egg
+# Mobs not listed here show their spawn egg. A custom "icon" on a shop.yml entry always wins.
+mob-heads:
+  ZOMBIE: ZOMBIE_HEAD
+  SKELETON: SKELETON_SKULL
+  WITHER_SKELETON: WITHER_SKELETON_SKULL
+  CREEPER: CREEPER_HEAD
+  PIGLIN: PIGLIN_HEAD
+  ENDER_DRAGON: DRAGON_HEAD
+  PIG: MHF_Pig
+  COW: MHF_Cow
+  CHICKEN: MHF_Chicken
+  SHEEP: MHF_Sheep
+  MOOSHROOM: MHF_MushroomCow
+  SQUID: MHF_Squid
+  OCELOT: MHF_Ocelot
+  VILLAGER: MHF_Villager
+  IRON_GOLEM: MHF_Golem
+  SPIDER: MHF_Spider
+  CAVE_SPIDER: MHF_CaveSpider
+  ENDERMAN: MHF_Enderman
+  BLAZE: MHF_Blaze
+  GHAST: MHF_Ghast
+  SLIME: MHF_Slime
+  MAGMA_CUBE: MHF_LavaSlime
+  ZOMBIFIED_PIGLIN: MHF_PigZombie

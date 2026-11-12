@@ -14,6 +14,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -31,14 +35,36 @@ public final class SpawnerRepository implements AutoCloseable {
 
     /** Immutable copy of a spawner for the database thread. */
     public record Snapshot(BlockPos pos, String entity, int level, int stack, String owner, boolean natural,
-                           boolean virtual, boolean chestLink, String linkedChest, long xp, Map<String, Long> storage) {
+                           boolean virtual, boolean chestLink, String linkedChest, long xp, Map<String, Long> storage,
+                           int storageTier, boolean filter, String discarded) {
         public static Snapshot of(SpawnerData d) {
             Map<String, Long> items = new HashMap<>();
             for (Map.Entry<Material, Long> e : d.storage().snapshot().entrySet()) items.put(e.getKey().name(), e.getValue());
             return new Snapshot(d.pos(), d.type().name(), d.level(), d.stack(),
                     d.owner() == null ? null : d.owner().toString(), d.natural(), d.hasVirtualStorage(), d.hasChestLink(),
-                    d.linkedChest() == null ? null : d.linkedChest().serialize(), d.storage().xp(), items);
+                    d.linkedChest() == null ? null : d.linkedChest().serialize(), d.storage().xp(), items,
+                    d.storageTier(), d.hasFilter(), encodeMaterials(d.discarded()));
         }
+    }
+
+    /** {@code "MUTTON,WHITE_WOOL"}, sorted so unchanged sets give identical text. */
+    static String encodeMaterials(Set<Material> materials) {
+        if (materials.isEmpty()) return null;
+        List<String> names = new ArrayList<>();
+        for (Material m : materials) names.add(m.name());
+        Collections.sort(names);
+        return String.join(",", names);
+    }
+
+    /** Unknown names (a material removed in a Minecraft update) are dropped. */
+    static Set<Material> decodeMaterials(String text) {
+        Set<Material> out = EnumSet.noneOf(Material.class);
+        if (text == null || text.isBlank()) return out;
+        for (String part : text.split(",")) {
+            Material m = Material.getMaterial(part.trim().toUpperCase(Locale.ROOT));
+            if (m != null) out.add(m);
+        }
+        return out;
     }
 
     /** One player's unlock row. */
@@ -68,6 +94,17 @@ public final class SpawnerRepository implements AutoCloseable {
                 s.execute("CREATE INDEX IF NOT EXISTS idx_spawners_owner ON spawners(owner)");
                 s.execute("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
                 s.execute("INSERT OR IGNORE INTO meta(key, value) VALUES ('schema', '1')");
+            }
+            // Columns added after the first release; ALTER only what an older database is missing.
+            Set<String> columns = new HashSet<>();
+            try (Statement s = c.createStatement(); ResultSet rs = s.executeQuery("PRAGMA table_info(spawners)")) {
+                while (rs.next()) columns.add(rs.getString("name").toLowerCase(Locale.ROOT));
+            }
+            try (Statement s = c.createStatement()) {
+                if (!columns.contains("storage_tier")) s.execute("ALTER TABLE spawners ADD COLUMN storage_tier INTEGER NOT NULL DEFAULT 0");
+                if (!columns.contains("has_filter")) s.execute("ALTER TABLE spawners ADD COLUMN has_filter INTEGER NOT NULL DEFAULT 0");
+                if (!columns.contains("discarded")) s.execute("ALTER TABLE spawners ADD COLUMN discarded TEXT");
+                s.execute("UPDATE meta SET value = '2' WHERE key = 'schema'");
             }
             return null;
         });
@@ -103,6 +140,9 @@ public final class SpawnerRepository implements AutoCloseable {
                     d.setChestLink(rs.getInt("chest_link") != 0);
                     d.setLinkedChest(BlockPos.parse(rs.getString("linked_chest")));
                     d.storage().setXp(rs.getLong("xp"));
+                    d.setStorageTier(rs.getInt("storage_tier"));
+                    d.setFilter(rs.getInt("has_filter") != 0);
+                    d.setDiscarded(decodeMaterials(rs.getString("discarded")));
                     d.clearDirty();
                     map.put(pos, d);
                 }
@@ -186,11 +226,13 @@ public final class SpawnerRepository implements AutoCloseable {
     private static void writeSnapshots(Connection c, List<Snapshot> changed) throws SQLException {
         if (changed.isEmpty()) return;
         try (PreparedStatement up = c.prepareStatement(
-                "INSERT INTO spawners(world,x,y,z,entity,level,stack,owner,is_natural,has_virtual,chest_link,linked_chest,xp) " +
-                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(world,x,y,z) DO UPDATE SET " +
+                "INSERT INTO spawners(world,x,y,z,entity,level,stack,owner,is_natural,has_virtual,chest_link,linked_chest,xp," +
+                        "storage_tier,has_filter,discarded) " +
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(world,x,y,z) DO UPDATE SET " +
                         "entity=excluded.entity, level=excluded.level, stack=excluded.stack, owner=excluded.owner, " +
                         "is_natural=excluded.is_natural, has_virtual=excluded.has_virtual, chest_link=excluded.chest_link, " +
-                        "linked_chest=excluded.linked_chest, xp=excluded.xp");
+                        "linked_chest=excluded.linked_chest, xp=excluded.xp, storage_tier=excluded.storage_tier, " +
+                        "has_filter=excluded.has_filter, discarded=excluded.discarded");
              PreparedStatement clear = c.prepareStatement("DELETE FROM storage WHERE world=? AND x=? AND y=? AND z=?");
              PreparedStatement ins = c.prepareStatement("INSERT INTO storage(world,x,y,z,material,amount) VALUES (?,?,?,?,?,?)")) {
             for (Snapshot s : changed) {
@@ -204,6 +246,9 @@ public final class SpawnerRepository implements AutoCloseable {
                 up.setInt(11, s.chestLink() ? 1 : 0);
                 up.setString(12, s.linkedChest());
                 up.setLong(13, s.xp());
+                up.setInt(14, s.storageTier());
+                up.setInt(15, s.filter() ? 1 : 0);
+                up.setString(16, s.discarded());
                 up.addBatch();
                 bindPos(clear, s.pos(), 1);
                 clear.addBatch();

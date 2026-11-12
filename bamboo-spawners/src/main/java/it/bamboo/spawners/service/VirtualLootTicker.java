@@ -119,6 +119,8 @@ public final class VirtualLootTicker {
         LootTable table = plugin.loot().table(d.type());
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         Map<Material, Long> loot = LootRoller.roll(table, mobs, rnd);
+        // Drops the owner filtered out are never produced (so they can't fill the storage or the linked chest).
+        if (d.hasFilter()) loot.keySet().removeIf(d::isDiscarded);
         long xp = LootRoller.rollXp(table, mobs, rnd);
 
         VirtualLootGenerateEvent event = new VirtualLootGenerateEvent(

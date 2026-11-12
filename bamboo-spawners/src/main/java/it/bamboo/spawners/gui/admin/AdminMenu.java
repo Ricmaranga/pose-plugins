@@ -34,8 +34,13 @@ public final class AdminMenu extends BambooGui<BambooSpawners> {
                 .lore("&7Add/remove levels, edit stats,", "&7availability and costs.", "&7Per-mob level tracks too.", "", "&eClick to open")
                 .slot(10).onLeft(e -> navigate(() -> new TrackListMenu(plugin, viewer, 0))).build());
 
+        setButton(GuiButton.builder().material(Material.CHEST_MINECART).name("&aStorage upgrades")
+                .lore("&7Extra virtual storage, bought", "&7separately from the level.",
+                        "&7Tiers: &f" + plugin.upgrades().maxStorageTier(), "", "&eClick to open")
+                .slot(11).onLeft(e -> navigate(() -> new StorageTierListMenu(plugin, viewer, 0))).build());
         setButton(featureButton(Feature.VIRTUAL_STORAGE, Material.ENDER_CHEST, 12));
         setButton(featureButton(Feature.CHEST_LINK, Material.HOPPER, 13));
+        setButton(featureButton(Feature.FILTER, Material.COMPARATOR, 15));
 
         setButton(GuiButton.builder().material(Material.EMERALD).name("&2Shop")
                 .lore("&7Add spawners to the shop, set their", "&7level, availability and price.", "", "&eClick to open")

@@ -6,6 +6,7 @@ import it.bamboo.core.hologram.Hologram;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.spawners.BambooSpawners;
+import it.bamboo.spawners.config.SpawnersSettings;
 import it.bamboo.spawners.gui.SpawnerView;
 import it.bamboo.spawners.model.SpawnerData;
 import org.bukkit.Location;
@@ -74,15 +75,36 @@ public final class ViewUpdater {
 
     // ------------------------------------------------------------------ holograms
 
+    private boolean lookMode() {
+        return plugin.settings().hologramMode == SpawnersSettings.HologramMode.LOOK;
+    }
+
+    /** Shows the hologram (chunk load, placement). In LOOK mode the look tracker creates holograms instead. */
     public void show(SpawnerData d) {
-        if (!plugin.settings().hologramsEnabled || !d.pos().isLoaded()) return;
-        if (d.hologram() != null && !d.hologram().isDeleted()) {
-            d.hologram().setLines(lines(d));
+        if (lookMode()) {
+            if (d.hologram() != null && !d.hologram().isDeleted()) d.hologram().setLines(lines(d));
             return;
         }
+        ensure(d);
+    }
+
+    /**
+     * The spawner's hologram, created if needed (hidden from everyone in LOOK mode until shown to a player).
+     *
+     * @return null if holograms are off or the chunk isn't loaded
+     */
+    public Hologram ensure(SpawnerData d) {
+        if (!plugin.settings().hologramsEnabled || !d.pos().isLoaded()) return null;
+        Hologram h = d.hologram();
+        if (h != null && !h.isDeleted()) {
+            h.setLines(lines(d));
+            return h;
+        }
         Location loc = hologramLocation(d);
-        if (loc == null) return;
-        d.setHologram(BambooCore.get().holograms().create(plugin, loc, lines(d)));
+        if (loc == null) return null;
+        h = BambooCore.get().holograms().create(plugin, loc, lines(d), !lookMode());
+        d.setHologram(h);
+        return h;
     }
 
     public void hide(SpawnerData d) {
@@ -96,8 +118,8 @@ public final class ViewUpdater {
             hide(d);
             return;
         }
-        if (d.hologram() == null || d.hologram().isDeleted()) show(d);
-        else d.hologram().setLines(lines(d));
+        if (d.hologram() != null && !d.hologram().isDeleted()) d.hologram().setLines(lines(d));
+        else if (!lookMode()) show(d);
     }
 
     /** Re-creates every loaded hologram (after a settings change). */

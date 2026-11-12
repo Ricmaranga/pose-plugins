@@ -10,8 +10,14 @@ import it.bamboo.core.util.Numbers;
 import it.bamboo.core.util.Players;
 import it.bamboo.spawners.BambooSpawners;
 import it.bamboo.spawners.config.GuiConfig;
+import it.bamboo.spawners.model.AccessRule;
+import it.bamboo.spawners.model.Feature;
 import it.bamboo.spawners.model.SpawnerData;
+import it.bamboo.spawners.model.StorageTier;
+import it.bamboo.spawners.model.UnlockIds;
+import it.bamboo.spawners.service.AccessService;
 import it.bamboo.spawners.service.SellService;
+import it.bamboo.spawners.service.UpgradeService;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -147,6 +153,85 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
             setButton(g.template(MENU + ".sell-all", ItemTemplate.of(size - 1, Material.GOLD_INGOT, "&6Sell all")).toBuilder(ph.array())
                     .onLeft(e -> report(plugin.sellService().sellAll(viewer, data))).build());
         }
+        buildStorageUpgrade(g, size);
+        buildFilter(g, size);
+    }
+
+    /** Next storage tier (upgrades.yml storage-upgrades), or "fully upgraded". Hidden when there are no tiers. */
+    private void buildStorageUpgrade(GuiConfig g, int size) {
+        int max = plugin.upgrades().maxStorageTier();
+        if (max == 0) return;
+        int tier = Math.min(data.storageTier(), max);
+        int level = Math.min(data.level(), plugin.upgrades().track(data.type()).maxLevel());
+        Ph ph = Ph.of()
+                .put("tier", tier)
+                .put("max_tier", max)
+                .put("slots", data.storage().capacity());
+        StorageTier next = plugin.upgrades().storageTier(tier + 1);
+        if (next == null) {
+            setButton(g.template(MENU + ".upgrade-max", ItemTemplate.of(size - 7, Material.CHEST, "&6Storage fully upgraded"))
+                    .toBuilder(ph.array()).build());
+            return;
+        }
+        if (!next.rule().enabled() && !g.flag("spawner-menu.show-disabled-features", false)) return;
+        String unlockId = UnlockIds.storage(next.tier());
+        AccessService.Denial denial = plugin.access().check(viewer, next.rule(), unlockId);
+        ph.put("next_tier", next.tier())
+                .put("next_slots", plugin.lifecycle().capacity(data, level, next.tier()))
+                .put("costs", plugin.feedback().costLines(next.rule().price().multiply(plugin.upgradeService().storageMultiplier(data))))
+                .put("status", plugin.feedback().status(denial))
+                .put("unlock", unlockId)
+                .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());
+        setButton(g.template(MENU + ".upgrade", ItemTemplate.of(size - 7, Material.CHEST_MINECART, "&aUpgrade storage"))
+                .toBuilder(ph.array())
+                .onLeft(e -> {
+                    if (denial != AccessService.Denial.NONE) {
+                        plugin.feedback().denied(viewer, denial, next.rule(), unlockId);
+                        return;
+                    }
+                    if (plugin.upgradeService().upgradeStorage(viewer, data) == UpgradeService.Result.OK) {
+                        plugin.messages().send(viewer, "upgrade.storage-done", "slots", data.storage().capacity(), "tier", data.storageTier());
+                    }
+                    refresh();
+                }).build());
+    }
+
+    /** Opens the filter, or offers to buy it (upgrades.yml features.filter). */
+    private void buildFilter(GuiConfig g, int size) {
+        AccessRule rule = plugin.upgrades().feature(Feature.FILTER);
+        if (data.hasFilter()) {
+            int discarded = countDiscardedDrops();
+            Ph ph = Ph.of().put("discarded", discarded).put("kept", FilterMenu.drops(plugin, data).size() - discarded);
+            setButton(g.template(MENU + ".filter", ItemTemplate.of(size - 3, Material.HOPPER, "&bLoot filter")).toBuilder(ph.array())
+                    .onLeft(e -> navigate(() -> new FilterMenu(plugin, viewer, data, getPage()))).build());
+            return;
+        }
+        if (!rule.enabled() && !g.flag("spawner-menu.show-disabled-features", false)) return;
+        String unlockId = UnlockIds.feature(Feature.FILTER);
+        AccessService.Denial denial = plugin.access().check(viewer, rule, unlockId);
+        Ph ph = Ph.of()
+                .put("costs", plugin.feedback().costLines(rule.price().multiply(plugin.upgradeService().featureMultiplier(data))))
+                .put("status", plugin.feedback().status(denial))
+                .put("unlock", unlockId)
+                .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());
+        setButton(g.template(MENU + ".filter-buy", ItemTemplate.of(size - 3, Material.HOPPER, "&bLoot filter")).toBuilder(ph.array())
+                .onLeft(e -> {
+                    if (denial != AccessService.Denial.NONE) {
+                        plugin.feedback().denied(viewer, denial, rule, unlockId);
+                        return;
+                    }
+                    if (plugin.upgradeService().buyFeature(viewer, data, Feature.FILTER) == UpgradeService.Result.OK) {
+                        navigate(() -> new FilterMenu(plugin, viewer, data, getPage()));
+                    } else {
+                        refresh();
+                    }
+                }).build());
+    }
+
+    private int countDiscardedDrops() {
+        int n = 0;
+        for (Material m : FilterMenu.drops(plugin, data)) if (data.isDiscarded(m)) n++;
+        return n;
     }
 
     private void collectXp() {

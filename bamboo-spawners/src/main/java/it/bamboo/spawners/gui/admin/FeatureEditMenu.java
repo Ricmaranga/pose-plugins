@@ -21,11 +21,19 @@ public final class FeatureEditMenu extends BambooGui<BambooSpawners> {
     @Override
     protected void build() {
         String id = UnlockIds.feature(feature);
-        setButton(GuiButton.builder().material(feature == Feature.VIRTUAL_STORAGE ? Material.ENDER_CHEST : Material.HOPPER)
+        Material icon = switch (feature) {
+            case VIRTUAL_STORAGE -> Material.ENDER_CHEST;
+            case CHEST_LINK -> Material.HOPPER;
+            case FILTER -> Material.COMPARATOR;
+        };
+        String what = switch (feature) {
+            case VIRTUAL_STORAGE -> "&7Mobs stop spawning; their loot and XP go into a storage you can sell from.";
+            case CHEST_LINK -> "&7Loot goes straight into a linked chest (needs virtual storage).";
+            case FILTER -> "&7The owner picks which drops are kept (needs virtual storage).";
+        };
+        setButton(GuiButton.builder().material(icon)
                 .name("&d" + feature.displayName())
-                .lore(feature == Feature.VIRTUAL_STORAGE
-                                ? "&7Mobs stop spawning; their loot and XP go into a storage you can sell from."
-                                : "&7Loot goes straight into a linked chest (needs virtual storage).",
+                .lore(what,
                         "",
                         "&7Typical store setup: &fLOCKED&7, scope &fCREDIT&7, no costs.",
                         "&7Store command: &f/spawners unlock {player} " + id + " 1")

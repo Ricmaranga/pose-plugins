@@ -74,6 +74,11 @@ public final class SpawnersSettings {
     public final List<String> hologramLines;
     public final List<String> hologramVirtualLines;
     public final List<String> hologramValueLines;
+    /** ALWAYS = every loaded spawner has a hologram everyone sees; LOOK = only while a player looks at it. */
+    public enum HologramMode {ALWAYS, LOOK}
+    public final HologramMode hologramMode;
+    public final double hologramLookRange;
+    public final int hologramLingerTicks;
     // virtual storage
     public final int tickInterval;
     public final boolean requirePlayerNearby;
@@ -146,6 +151,16 @@ public final class SpawnersSettings {
         hologramLines = c.getStringList("holograms.lines");
         hologramVirtualLines = c.getStringList("holograms.virtual-lines");
         hologramValueLines = c.getStringList("holograms.value-lines");
+        HologramMode mode;
+        try {
+            mode = HologramMode.valueOf(c.getString("holograms.mode", "LOOK").trim().toUpperCase(java.util.Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            log.warning("config.yml: holograms.mode must be ALWAYS or LOOK; using LOOK.");
+            mode = HologramMode.LOOK;
+        }
+        hologramMode = mode;
+        hologramLookRange = Math.max(1, Math.min(32, c.getDouble("holograms.look-range", 8)));
+        hologramLingerTicks = (int) Math.round(Math.max(0, Math.min(60, c.getDouble("holograms.look-linger-seconds", 2))) * 20);
 
         tickInterval = Math.max(1, c.getInt("virtual-storage.tick-interval", 20));
         requirePlayerNearby = c.getBoolean("virtual-storage.require-player-nearby", true);

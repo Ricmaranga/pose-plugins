@@ -65,8 +65,14 @@ public final class ShopCategoryMenu extends PaginatedGui<BambooSpawners, ShopEnt
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());
         ItemTemplate def = ItemTemplate.of(slot, Names.eggOf(entry.type()), "&e{type} Spawner", "&7Price:", "{costs}");
-        ItemTemplate t = entry.icon() != null ? entry.icon() : plugin.guiConfig().template(MENU + ".entry", def).withMaterial(Names.eggOf(entry.type()));
-        GuiButton.Builder b = t.withSlot(slot).toBuilder(ph.array());
+        GuiButton.Builder b;
+        if (entry.icon() != null) {
+            b = entry.icon().withSlot(slot).toBuilder(ph.array()); // a custom icon in shop.yml wins
+        } else {
+            // The mob's head (gui.yml mob-heads) or its spawn egg; name and lore from the entry template.
+            b = plugin.guiConfig().template(MENU + ".entry", def).withMaterial(Names.eggOf(entry.type())).withSlot(slot)
+                    .toBuilder(ph.array()).customItem(plugin.heads().icon(entry.type()));
+        }
         if (denial == AccessService.Denial.NONE) {
             b.onLeft(e -> navigate(() -> new ShopPurchaseMenu(plugin, viewer, entry.id(), 1, page)));
         } else {

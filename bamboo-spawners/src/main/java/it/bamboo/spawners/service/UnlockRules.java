@@ -5,6 +5,7 @@ import it.bamboo.spawners.model.AccessRule;
 import it.bamboo.spawners.model.Feature;
 import it.bamboo.spawners.model.LevelTrack;
 import it.bamboo.spawners.model.ShopEntry;
+import it.bamboo.spawners.model.StorageTier;
 import it.bamboo.spawners.model.UnlockIds;
 import it.bamboo.spawners.model.UnlockScope;
 
@@ -38,6 +39,14 @@ public final class UnlockRules {
             }
             return null;
         }
+        if (id.startsWith("storage-")) {
+            try {
+                StorageTier t = plugin.upgrades().storageTier(Integer.parseInt(id.substring("storage-".length())));
+                return t == null ? null : t.rule();
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
         if (id.startsWith("shop-")) {
             ShopEntry e = plugin.shop().entry(id.substring("shop-".length()));
             return e == null ? null : e.rule();
@@ -56,6 +65,7 @@ public final class UnlockRules {
         List<String> ids = new ArrayList<>();
         for (Feature f : Feature.values()) ids.add(UnlockIds.feature(f));
         for (int l = 2; l <= plugin.upgrades().highestLevel(); l++) ids.add(UnlockIds.level(l));
+        for (StorageTier t : plugin.upgrades().storageTiers()) ids.add(UnlockIds.storage(t.tier()));
         for (ShopEntry e : plugin.shop().allEntries()) ids.add(UnlockIds.shop(e.id()));
         return ids;
     }

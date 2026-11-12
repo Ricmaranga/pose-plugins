@@ -31,6 +31,8 @@ import it.bamboo.spawners.service.SpawnerRegistry;
 import it.bamboo.spawners.service.StackService;
 import it.bamboo.spawners.service.UnlockService;
 import it.bamboo.spawners.service.UpgradeService;
+import it.bamboo.spawners.service.HologramLookTracker;
+import it.bamboo.spawners.service.MobHeads;
 import it.bamboo.spawners.service.ViewUpdater;
 import it.bamboo.spawners.service.VirtualLootTicker;
 import it.bamboo.spawners.storage.SpawnerRepository;
@@ -78,6 +80,8 @@ public final class BambooSpawners extends BambooPlugin {
     private Feedback feedback;
     private BukkitTask autosave;
     private BukkitTask worthCheck;
+    private HologramLookTracker lookTracker;
+    private MobHeads heads;
     private BukkitTask pendingUpgradeSave;
     private BukkitTask pendingShopSave;
     private BukkitTask pendingSettingsApply;
@@ -85,7 +89,7 @@ public final class BambooSpawners extends BambooPlugin {
 
     @Override
     protected int requiredCoreApi() {
-        return 2; // FileWatcher
+        return 3; // 2: FileWatcher, 3: per-player hologram visibility
     }
 
     /** bStats id; BambooPlugin starts metrics with bbCore's relocated bStats copy once enabling succeeded. */
@@ -102,6 +106,8 @@ public final class BambooSpawners extends BambooPlugin {
         loot = new LootConfig(this);
         sell = new SellConfig(this);
         guiConfig = new GuiConfig(this);
+        heads = new MobHeads(this);
+        heads.reload();
 
         repository = new SpawnerRepository(this);
         registry = new SpawnerRegistry();
@@ -116,6 +122,7 @@ public final class BambooSpawners extends BambooPlugin {
         ticker = new VirtualLootTicker(this);
         chestLinks = new ChestLinkService(this);
         views = new ViewUpdater(this);
+        lookTracker = new HologramLookTracker(this);
         lifecycle = new SpawnerLifecycle(this);
         sellService = new SellService(this);
         shopService = new ShopService(this);
@@ -132,12 +139,14 @@ public final class BambooSpawners extends BambooPlugin {
         pm.registerEvents(new InteractListener(this), this);
         pm.registerEvents(new ProtectionListener(this), this);
         pm.registerEvents(new ChunkListener(this), this);
+        pm.registerEvents(lookTracker, this);
 
         new SpawnersCommand(this).register();
         getServer().getServicesManager().register(SpawnersAPI.class, new ApiImpl(this), this, ServicePriority.Normal);
 
         ticker.start();
         views.start();
+        lookTracker.start();
         startAutosave();
         fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
         fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
@@ -170,6 +179,7 @@ public final class BambooSpawners extends BambooPlugin {
         if (autosave != null) autosave.cancel();
         if (worthCheck != null) worthCheck.cancel();
         if (ticker != null) ticker.stop();
+        if (lookTracker != null) lookTracker.stop();
         if (views != null) views.stop();
         getServer().getServicesManager().unregisterAll(this);
         if (registry != null && repository != null) {
@@ -213,6 +223,7 @@ public final class BambooSpawners extends BambooPlugin {
         loot.reload();
         sell.reload();
         guiConfig.reload();
+        heads.reload();
         messages().reload();
         afterSettingsChange();
         if (fileWatcher != null) fileWatcher.rebaseline(); // a manual reload already loaded any pending edit
@@ -241,6 +252,7 @@ public final class BambooSpawners extends BambooPlugin {
         for (SpawnerData d : new ArrayList<>(registry.all())) {
             if (d.pos().isLoaded()) lifecycle.reapply(d);
         }
+        lookTracker.start(); // before the rebuild, so it can't remove the holograms an ALWAYS rebuild creates
         views.rebuildAll();
     }
 
@@ -311,6 +323,10 @@ public final class BambooSpawners extends BambooPlugin {
 
     public SellConfig sell() {
         return sell;
+    }
+
+    public MobHeads heads() {
+        return heads;
     }
 
     public GuiConfig guiConfig() {

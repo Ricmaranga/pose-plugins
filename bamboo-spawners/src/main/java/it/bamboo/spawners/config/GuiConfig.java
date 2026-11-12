@@ -38,6 +38,10 @@ public final class GuiConfig {
         return Math.max(1, Math.min(6, file.get().getInt(menu + ".rows", def)));
     }
 
+    public org.bukkit.configuration.ConfigurationSection section(String path) {
+        return file.get().getConfigurationSection(path);
+    }
+
     public String string(String path, String def) {
         return file.get().getString(path, def);
     }

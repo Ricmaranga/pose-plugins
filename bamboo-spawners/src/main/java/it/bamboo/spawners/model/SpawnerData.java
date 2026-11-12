@@ -2,8 +2,12 @@ package it.bamboo.spawners.model;
 
 import it.bamboo.core.hologram.Hologram;
 import it.bamboo.core.util.BlockPos;
+import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -23,6 +27,9 @@ public final class SpawnerData {
     private boolean virtualStorage;
     private boolean chestLink;
     private BlockPos linkedChest;
+    private int storageTier;
+    private boolean filter;
+    private final Set<Material> discarded = EnumSet.noneOf(Material.class);
     private final VirtualStorage storage;
 
     // runtime-only state
@@ -121,6 +128,47 @@ public final class SpawnerData {
 
     public void setLinkedChest(BlockPos linkedChest) {
         this.linkedChest = linkedChest;
+        dirty = true;
+    }
+
+    /** Storage upgrade tier bought (0 = none). May exceed the tiers in upgrades.yml; callers clamp. */
+    public int storageTier() {
+        return storageTier;
+    }
+
+    public void setStorageTier(int tier) {
+        this.storageTier = Math.max(0, tier);
+        dirty = true;
+    }
+
+    /** True once the loot filter feature was bought for this block. */
+    public boolean hasFilter() {
+        return filter;
+    }
+
+    public void setFilter(boolean v) {
+        this.filter = v;
+        dirty = true;
+    }
+
+    /** Drops the filter throws away (empty = keep everything). Only used while {@link #hasFilter()}. */
+    public Set<Material> discarded() {
+        return Set.copyOf(discarded);
+    }
+
+    public boolean isDiscarded(Material m) {
+        return filter && discarded.contains(m);
+    }
+
+    public void setDiscarded(Collection<Material> materials) {
+        discarded.clear();
+        discarded.addAll(materials);
+        dirty = true;
+    }
+
+    public void setDiscarded(Material m, boolean discard) {
+        if (discard) discarded.add(m);
+        else discarded.remove(m);
         dirty = true;
     }
 

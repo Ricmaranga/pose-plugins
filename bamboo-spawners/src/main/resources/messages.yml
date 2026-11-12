@@ -43,11 +43,13 @@ access:
 upgrade:
   level-done: "{prefix}&aYour {type} spawner is now level &e{level}&a!"
   feature-done: "{prefix}&a{feature} activated!"
+  storage-done: "{prefix}&aStorage upgraded to &e{slots} &aslots (tier {tier})!"
   requires-virtual: "{prefix}&cThis needs virtual storage first."
 
 features:
   virtual-storage: "Virtual storage"
   chest-link: "Chest link"
+  filter: "Loot filter"
 
 chest-link:
   start: "{prefix}&eOpen the container to link (within &f{radius} &eblocks). You have &f{seconds}s&e."
