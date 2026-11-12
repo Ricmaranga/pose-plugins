@@ -353,7 +353,8 @@ shop-purchase:
 
 # Heads used as shop icons (shop-category.icons: HEAD). A value can be:
 #   - a head block: ZOMBIE_HEAD, SKELETON_SKULL, WITHER_SKELETON_SKULL, CREEPER_HEAD, PIGLIN_HEAD, DRAGON_HEAD
-#   - a player name, e.g. Mojang's official MHF_ heads: the skin is looked up once and cached (cache/heads.yml)
+#   - a player name. Mojang's official MHF_ heads below are built into the plugin (no lookup); any other name is
+#     looked up from Mojang once, in the background, and cached (cache/heads.yml)
 #   - a texture URL (http://textures.minecraft.net/texture/...) or a base64 "Value" from minecraft-heads.com
 #   - EGG for the spawn egg
 # Mobs not listed here show their spawn egg. A custom "icon" on a shop.yml entry always wins.

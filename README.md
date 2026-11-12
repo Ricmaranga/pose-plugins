@@ -703,14 +703,14 @@ With `shop-category.icons: HEAD` (the default) each spawner in the shop shows it
 | Value | Example | |
 |---|---|---|
 | A head block | `ZOMBIE_HEAD`, `SKELETON_SKULL`, `WITHER_SKELETON_SKULL`, `CREEPER_HEAD`, `PIGLIN_HEAD`, `DRAGON_HEAD` | The vanilla heads |
-| A player name | `MHF_Pig` | That player's skin. Mojang's official `MHF_` heads are preset for pig, cow, chicken, sheep, mooshroom, squid, ocelot, villager, iron golem, spider, cave spider, enderman, blaze, ghast, slime, magma cube and zombified piglin |
+| A player name | `MHF_Pig` | That player's skin. Mojang's official `MHF_` heads are preset for pig, cow, chicken, sheep, mooshroom, squid, ocelot, villager, iron golem, spider, cave spider, enderman, blaze, ghast, slime, magma cube and zombified piglin, and their skins are built into the plugin, so they work instantly and offline |
 | A texture URL or base64 value | `http://textures.minecraft.net/texture/…` or the *Value* from minecraft-heads.com | Any custom head, e.g. for husks, witches or guardians |
 | `EGG` | | The spawn egg |
 
 - **Unlisted mobs:** a mob that isn't listed shows its spawn egg.
 - **Custom icons:** a custom `icon` on a shop.yml entry always replaces the head.
 - **Changing or removing a head:** set the value to `EGG` instead of deleting the line. gui.yml updates itself, so a deleted default comes back.
-- **Player names:** a player name's skin has to be looked up from Mojang once. It happens in the background when the plugin loads, and the result is saved in `plugins/bbSpawners/cache/heads.yml`. Restarts and Mojang outages don't matter after that. Until a skin arrives the shop shows the spawn egg, and open shop menus switch to the head when it arrives. If a name can't be found (no internet, typo), the console says so once and the egg stays. Deleting the cache file looks everything up again.
+- **Other player names:** any other player name's skin has to be looked up from Mojang once. Mojang refuses bursts of lookups (HTTP 429), so they run one at a time in the background, 1.5 seconds apart, and a failed one is retried after 10 seconds and again after 1 minute. The result is saved in `plugins/bbSpawners/cache/heads.yml`, so restarts and Mojang outages don't matter after that. Until a skin arrives the shop shows the spawn egg, and open shop menus switch to the head when it arrives. If a name still can't be found (no internet, typo, rate limit), the console says so once and the egg stays; `/spawners reload` tries again. A texture URL or base64 value never needs a lookup. Deleting the cache file looks everything up again.
 
 #### messages.yml
 
