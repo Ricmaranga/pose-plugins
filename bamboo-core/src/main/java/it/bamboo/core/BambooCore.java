@@ -13,6 +13,7 @@ import it.bamboo.core.scheduler.Tasks;
 import it.bamboo.core.storage.AsyncWriter;
 import it.bamboo.core.text.Messages;
 import it.bamboo.core.text.PapiHook;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -32,6 +33,9 @@ public final class BambooCore extends JavaPlugin {
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
     public static final int API_VERSION = 2; // 2: FileWatcher
+
+    /** bbCore's plugin id on bstats.org (each Bamboo plugin has its own, see BambooPlugin#bStatsId). */
+    private static final int BSTATS_ID = 35284;
 
     private static volatile BambooCore instance;
 
@@ -77,6 +81,13 @@ public final class BambooCore extends JavaPlugin {
 
         getLogger().info("bbCore v" + getDescription().getVersion() + " enabled (API " + API_VERSION
                 + ", server " + ServerVersion.current() + ", currencies: " + String.join(", ", currencies.ids()) + ").");
+
+        // bStats (bbCore's own id). Never let a metrics failure take bbCore, and every plugin needing it, down.
+        try {
+            new Metrics(this, BSTATS_ID);
+        } catch (Throwable t) {
+            getLogger().fine("bStats could not start: " + t);
+        }
     }
 
     @Override
