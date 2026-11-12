@@ -81,6 +81,11 @@ spawner-menu:
     glow: true
     name: "&6Max level"
     lore:
+      - "&7Delay: &f{min_delay}-{max_delay}s"
+      - "&7Mobs: &f{mobs}"
+      - "&7Range: &f{range}"
+      - "&7Storage: &f{slots} slots"
+      - ""
       - "&7This spawner is fully upgraded."
   storage-open:
     slot: 14
