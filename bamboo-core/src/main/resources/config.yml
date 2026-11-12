@@ -71,6 +71,26 @@ currencies:
     plural: "Points"
     format: "&b{amount} {name}"
     icon: SUNFLOWER
+  # Currencies from any other plugin (tokens, gems, mob coins...): id becomes "custom:<key>". Needs PlaceholderAPI
+  # and that plugin's PlaceholderAPI expansion. The balance is read with the placeholder and money is moved by
+  # running the plugin's commands from the console ({player} {uuid} {amount}; a list runs several commands).
+  # After every command the balance is read again and the payment only counts if it really changed, so a mistyped
+  # command can never give things away. Test a currency on yourself with /bbcore testcurrency custom:<key>.
+  #
+  #   gems:                                     # id: custom:gems
+  #     enabled: true
+  #     plugin: CoinsEngine                     # optional: only available while this plugin is enabled
+  #     balance: "%coinsengine_balance_raw_gems%"   # use the plugin's RAW (unformatted) placeholder
+  #     take: "gems take {player} {amount} -s -sf"  # -s/-sf: CoinsEngine's "silent" flags
+  #     give: "gems give {player} {amount} -s -sf"
+  #     whole-number: true                      # false for currencies with decimals
+  #     verify: true                            # false only if the placeholder updates a few seconds late
+  #     display-name: "Gems"
+  #     singular: "Gem"
+  #     plural: "Gems"
+  #     format: "&d{amount} {name}"
+  #     icon: AMETHYST_SHARD
+  custom: {}
   # Item currencies: id becomes "item:<key>". Add or remove entries freely.
   items:
     diamond:

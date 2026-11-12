@@ -3,8 +3,10 @@ package it.bamboo.core.economy;
 import it.bamboo.core.economy.builtin.ExpLevelCurrency;
 import it.bamboo.core.economy.builtin.ExpPointsCurrency;
 import it.bamboo.core.economy.builtin.ItemCurrency;
+import it.bamboo.core.economy.builtin.PlaceholderCurrency;
 import it.bamboo.core.economy.builtin.PlayerPointsCurrency;
 import it.bamboo.core.economy.builtin.VaultHook;
+import it.bamboo.core.text.PapiHook;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -100,8 +102,43 @@ public final class CurrencyRegistry implements Listener {
             }
         }
 
+        ConfigurationSection custom = root == null ? null : root.getConfigurationSection("custom");
+        if (custom != null) {
+            for (String key : custom.getKeys(false)) {
+                ConfigurationSection s = custom.getConfigurationSection(key);
+                if (s == null || !s.getBoolean("enabled", true)) continue;
+                String placeholder = s.getString("balance", "").trim();
+                List<String> take = commands(s, "take");
+                List<String> give = commands(s, "give");
+                if (placeholder.indexOf('%') < 0 || take.isEmpty() || give.isEmpty()) {
+                    core.getLogger().warning("Custom currency '" + key + "' needs 'balance' (a %placeholder%), 'take' and 'give'; skipped.");
+                    continue;
+                }
+                String id = key.toLowerCase(Locale.ROOT);
+                CurrencyStyle style = CurrencyStyle.from(s, new CurrencyStyle(key, key, key, "&f{amount} {name}", Material.SUNFLOWER));
+                PlaceholderCurrency.Settings settings = new PlaceholderCurrency.Settings(placeholder, take, give,
+                        s.getBoolean("whole-number", true), s.getBoolean("verify", true), s.getString("plugin", ""));
+                fresh.put("custom:" + id, new PlaceholderCurrency(id, style, settings, core.getLogger()));
+                if (!PapiHook.isAvailable()) {
+                    core.getLogger().warning("Custom currency '" + key + "' needs PlaceholderAPI, which is not installed.");
+                }
+            }
+        }
+
         builtIns.clear();
         builtIns.putAll(fresh);
+    }
+
+    /** A command or a list of commands; blank entries dropped, a leading '/' removed. */
+    private static List<String> commands(ConfigurationSection s, String key) {
+        List<String> raw = s.isList(key) ? s.getStringList(key) : List.of(s.getString(key, ""));
+        List<String> out = new ArrayList<>(raw.size());
+        for (String c : raw) {
+            String t = c == null ? "" : c.trim();
+            if (t.startsWith("/")) t = t.substring(1);
+            if (!t.isEmpty()) out.add(t);
+        }
+        return out;
     }
 
     /**

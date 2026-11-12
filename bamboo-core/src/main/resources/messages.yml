@@ -35,3 +35,12 @@ core:
   currencies-header: "{prefix}&7Currencies: &f{count}"
   currencies-line: "&8 - &f{id} &7({name}) {status}"
   reloaded: "{prefix}&abbCore reloaded."
+  currency-unknown: "{prefix}&cUnknown currency '&f{id}&c'. See &f/bbcore currencies&c."
+  currency-unavailable: "{prefix}&cThe currency '&f{id}&c' is unavailable right now (plugin or PlaceholderAPI missing?)."
+  currency-test-start: "{prefix}&7Testing &f{id}&7 on you: give &f{amount}&7, then take it back."
+  # {placeholder} and {raw} are shown without % signs, or PlaceholderAPI would replace them in this message too.
+  currency-test-placeholder: "&8 - &7Placeholder &f{placeholder}&7 prints '&f{raw}&7' = &f{parsed}"
+  currency-test-give: "&8 - &7Give: {result}&7, balance &f{before} &7-> &f{after}"
+  currency-test-take: "&8 - &7Take: {result}&7, balance &f{before} &7-> &f{after}"
+  currency-test-ok: "{prefix}&aThe currency works."
+  currency-test-failed: "{prefix}&cThe currency does not work yet. The console says why."

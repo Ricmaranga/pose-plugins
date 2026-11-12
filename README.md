@@ -38,7 +38,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 |---|---|---|
 | Vault (or VaultUnlocked) + an economy plugin (EssentialsX, CMI, ...) | bbCore | The `vault` currency (money). Without it, money prices are shown as unavailable and can't be paid. |
 | PlayerPoints | bbCore | The `playerpoints` currency. |
-| PlaceholderAPI | bbCore | PlaceholderAPI placeholders inside any Bamboo message sent to a player. |
+| PlaceholderAPI | bbCore | PlaceholderAPI placeholders inside any Bamboo message sent to a player, and the `custom:<key>` currencies (tokens, gems... from any plugin, see [Custom currencies](#custom-currencies)). |
 | ViaVersion | bbCore, bbTrophies | Lets bbTrophies skip particle effects for old clients that can't render them. |
 | WorldGuard, GriefPrevention, Lands, Towny | bbSpawners | Not hooked directly: bbSpawners runs after them and respects whatever they cancel (placing, breaking, opening containers). |
 
@@ -121,7 +121,7 @@ costs: 5000                  # shorthand: Vault money
 costs: []                    # free
 ```
 
-Currency ids: `vault`, `exp_levels`, `exp_points`, `playerpoints`, `item:<key>` (defined in bbCore's config) and any currency another plugin registers. Run `/bbcore currencies` for the live list.
+Currency ids: `vault`, `exp_levels`, `exp_points`, `playerpoints`, `item:<key>` and `custom:<key>` (both defined in bbCore's config) and any currency another plugin registers. Run `/bbcore currencies` for the live list.
 
 Payments are all-or-nothing: every cost is checked first, then all are withdrawn; if anything fails afterwards, everything already taken is refunded.
 
@@ -163,6 +163,7 @@ bbCore is the foundation. Install it on every server that runs a Bamboo plugin; 
 | `/bbcore version` | `v` | `bbcore.admin` | bbCore version, API version, server version |
 | `/bbcore modules` | `plugins` | `bbcore.admin` | Every Bamboo plugin loaded, with versions |
 | `/bbcore currencies` | `eco` | `bbcore.admin` | Every currency id, its name and whether it is usable right now |
+| `/bbcore testcurrency <currency>` | `ctest` | `bbcore.admin` | In game: gives you 1 of the currency, takes it back, and shows your balance after each step (for custom currencies also what the placeholder prints). Use it after setting up a currency |
 | `/bbcore reload` | `rl` | `bbcore.admin` | Reloads bbCore's config and messages: currencies, holograms, chat prompts, click cooldown, PlaceholderAPI hook |
 
 `bbcore.admin` defaults to op.
@@ -200,6 +201,7 @@ currencies:
   exp_levels: { ... }          # XP levels
   exp_points: { ... }          # raw XP points
   playerpoints: { ... }        # only active when PlayerPoints is installed
+  custom: {}                   # tokens, gems... from any plugin, see below; the id becomes custom:<key>
   items:                       # item currencies; the id becomes item:<key>
     diamond:
       material: DIAMOND
@@ -214,6 +216,52 @@ currencies:
 - `vault`, `exp_levels`, `exp_points` and `playerpoints` can be turned off with `enabled: false`.
 - Add as many item currencies as you like under `items:` (e.g. `token:` with `match-name: "&6Server Token"` → id `item:token`); delete an entry to remove it. Players pay with items from their inventory.
 - Other plugins can register their own currencies; they appear in `/bbcore currencies` and can be used in every Bamboo price.
+
+#### Custom currencies
+
+**Vault and EssentialsX:** Vault holds no money itself. EssentialsX, CMI and other economy plugins register their money with Vault, so the `vault` currency *is* your EssentialsX balance. Vault carries one economy only, so tokens, gems or mob coins from other plugins (CoinsEngine, TokenManager...) need a custom currency.
+
+A custom currency works with any plugin that has a PlaceholderAPI placeholder for the balance and console commands to give and take. You need PlaceholderAPI plus that plugin's expansion (check `/papi list`).
+
+```yaml
+currencies:
+  custom:
+    gems:                                       # id: custom:gems
+      enabled: true
+      plugin: CoinsEngine                       # optional: only available while this plugin is enabled
+      balance: "%coinsengine_balance_raw_gems%" # the RAW (unformatted) placeholder
+      take: "gems take {player} {amount} -s -sf"
+      give: "gems give {player} {amount} -s -sf"
+      whole-number: true
+      verify: true
+      display-name: "Gems"
+      singular: "Gem"
+      plural: "Gems"
+      format: "&d{amount} {name}"
+      icon: AMETHYST_SHARD
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | `false` removes the currency without deleting it |
+| `plugin` | none | Name of the plugin behind it. The currency counts as unavailable while that plugin isn't enabled |
+| `balance` | required | Placeholder for the player's balance. Use the plugin's *raw* one (`1234`, not `1.2k`). Colours, symbols and words around the number are ignored. `1,234`, `1.5k` and `1.2E7` are understood. European-style `1.234,56` is not |
+| `take` / `give` | required | Command run from the console, without `/`. A list runs several commands. Placeholders: `{player}`, `{uuid}`, `{amount}` (plain number such as `1500` or `12.5`) |
+| `whole-number` | `true` | Amounts are rounded up to whole numbers. `false` keeps two decimals |
+| `verify` | `true` | After each command, read the balance again. The payment only counts if the balance changed by the full amount |
+| `display-name`, `singular`, `plural`, `format`, `icon` | key name | Display, like the other currencies |
+
+Then use the id in any price, for example `costs: [{currency: custom:gems, amount: 50}]`, or pick it in the in-game price editor. Check it first with `/bbcore testcurrency custom:gems`.
+
+**Why `verify` matters:** bbCore can't see whether a command worked. A typo in the command (or a missing permission or plugin) just prints an error in the console. Without verification, a typo in `take` would hand out spawners for free, and a typo in `give` would take players' sold items and pay nothing. With `verify: true`:
+
+- **Nothing changed after `take`:** the payment is refused (*"The payment failed. Nothing was charged."*), and the console says why.
+- **Only part was taken after `take`:** that part is given back and the payment is refused.
+- **Nothing arrived after `give`:** it counts as failed, so selling puts the items back. If only part arrived (e.g. the plugin caps balances), it counts as paid and the console logs a warning.
+
+Only set `verify: false` if the plugin's placeholder updates a few seconds late. Otherwise every payment is refused even though the command worked. In that mode, a command that is not found still counts as failed, but a typo in the amount or player is not caught. `/bbcore testcurrency` shows which case you are in: the command works when you run it by hand, but the balance doesn't move during the test.
+
+Commands run as the console, so the plugin's "you received / lost X" messages and console feedback still appear unless it has silent flags (CoinsEngine: `-s` for the player, `-sf` for the console). Check your plugin's documentation for the exact command and placeholder names.
 
 ### 3.3 messages.yml
 
@@ -919,6 +967,8 @@ public final class MyPlugin extends BambooPlugin {
 **A broken spawner lost its virtual storage.** Expected: the item keeps the mob and level only; features belong to the block. With `items-on-break: BLOCK`, a spawner can't be broken while it still holds items.
 
 **Money prices show as unavailable.** Install Vault (or VaultUnlocked) **and** an economy plugin; check `/bbcore currencies`.
+
+**A custom currency (tokens, gems) shows as unavailable or every payment fails.** Run `/bbcore testcurrency custom:<key>`. If the placeholder prints itself (e.g. `coinsengine_balance_raw_gems`), its PlaceholderAPI expansion is missing or the name is wrong. If *Give* or *Take* fails, run the command from the console by hand. If it works there, the placeholder updates late or prints a shortened number: use the raw placeholder or set `verify: false`. See [Custom currencies](#custom-currencies).
 
 **Trophy particles don't show for some players.** Clients below `particles.min-client-protocol` are skipped when ViaVersion is installed; set it to `0` to send to everyone.
 
