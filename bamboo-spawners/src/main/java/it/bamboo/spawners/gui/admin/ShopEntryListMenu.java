@@ -64,7 +64,7 @@ public final class ShopEntryListMenu extends PaginatedGui<BambooSpawners, ShopEn
                     ShopCategory c = plugin.shop().category(categoryId);
                     if (c == null) return;
                     String id = plugin.shop().freeEntryId(type);
-                    c.entries().add(new ShopEntry(id, categoryId, type, 1, AccessRule.OPEN.withEnabled(false), null, -1));
+                    c.entries().add(new ShopEntry(id, categoryId, type, 1, AccessRule.OPEN.withEnabled(false), null, -1, null));
                     plugin.scheduleShopSave();
                     new ShopEntryEditMenu(plugin, viewer, id).open();
                 }, () -> new ShopEntryListMenu(plugin, viewer, categoryId, page).open()))).build());

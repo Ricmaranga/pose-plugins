@@ -125,6 +125,9 @@ admin:
   min-levels: "{prefix}&cA track needs at least one level."
   level-set: "{prefix}&aLevel set to {level}."
   stack-set: "{prefix}&aStack set to {stack}."
+  enter-discount-min: "{prefix}&eType how many spawners a player must buy for this discount &7({min}-{max})&e:"
+  enter-discount-percent: "{prefix}&eType the discount in percent for &f{min}+ &espawners &7(0-100, e.g. 10 or 12.5)&e:"
+  invalid-discount: "{prefix}&c'{input}' is not a number from {min} to {max}."
 
 # Optional translations: entity-names.ZOMBIE: "Zombi", material-names.ROTTEN_FLESH: "Carne marcia"
 entity-names: {}

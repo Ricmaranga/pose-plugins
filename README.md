@@ -90,7 +90,7 @@ Each plugin has a `messages.yml` with every text it sends.
 
 When a plugin update adds an option, it is added to your existing file **with its comment**, and your existing values are never changed. A file with a YAML error is never touched ("has a YAML error and was NOT updated" in the console).
 
-Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, `prices.yml`, and bbTrophies' `trophies.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbTrophies' `showcase.empty-slot.slots`).
+Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, and bbTrophies' `trophies.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`).
 
 ### 2.4 Automatic reload (bbSpawners, bbTrophies)
 
@@ -277,7 +277,7 @@ Spawners become something players buy, upgrade, stack and automate. Every number
 
 #### Getting spawners
 
-- **Shop:** `/spawners` opens the spawner shop. Pick a category, a spawner, a quantity (−/+ buttons in steps of 1, 8, 64; up to 64 at once), confirm. The price is per spawner × quantity.
+- **Shop:** `/spawners` opens the spawner shop. Pick a category, a spawner, a quantity (−/+ buttons in steps of 1, 8, 64; up to 64 at once), confirm. The price is per spawner × quantity, minus the [bulk discount](#bulk-discounts) when the admin set one (the menu shows the discount reached, the full price, and how many to buy for the next one).
 - **Mining:** break a spawner with a valid pickaxe (Silk Touch by default) to get it back as an item that remembers its mob and level.
 - **Dungeon spawners:** right-clicking a world-generated spawner adopts it as a level 1 spawner with no owner. The first player who upgrades or stacks it becomes its owner.
 - **Admins:** `/spawners give <player> <mob> [level] [amount]`.
@@ -334,7 +334,7 @@ A purchasable feature. Once active, the spawner **stops spawning real mobs** (no
 
 #### Selling
 
-Items in virtual storage sell for the prices in `prices.yml`, paid in one currency (Vault money by default). Players with `bbspawners.sell.multiplier.<name>` get that multiplier (e.g. VIP ×1.25); the highest one they have applies.
+Items in virtual storage sell for the prices in `prices.yml` or EssentialsX's `worth.yml` (see [prices.yml](#pricesyml)), paid in one currency (Vault money by default). Players with `bbspawners.sell.multiplier.<name>` get that multiplier (e.g. VIP ×1.25); the highest one they have applies.
 
 #### Chest link
 
@@ -489,7 +489,7 @@ Purchases run in a safe order: check access → use credits → take payment →
 | `enabled` · `height` | `true` · `1.6` | Height above the block |
 | `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}` |
 | `virtual-lines` | 1 line | Added for spawners with virtual storage |
-| `value-lines` | `&6Value &f{value}` | Added after `virtual-lines` for spawners with virtual storage, only while selling is enabled in `prices.yml` and its currency is available; `[]` hides it. `{value}` is the sell value of everything stored at the `prices.yml` prices, **without** `bbspawners.sell.multiplier.*` (every player sees the same hologram), rounded down for whole-number currencies; `-` while selling is off |
+| `value-lines` | `&6Value &f{value}` | Added after `virtual-lines` for spawners with virtual storage, only while selling is enabled in `prices.yml` and its currency is available; `[]` hides it. `{value}` is the sell value of everything stored at the sell prices (`prices.yml` / `worth.yml`), **without** `bbspawners.sell.multiplier.*` (every player sees the same hologram), rounded down for whole-number currencies; `-` while selling is off |
 | **`virtual-storage`** | | |
 | `tick-interval` | `20` | How often (ticks) the loot timer runs |
 | `require-player-nearby` | `true` | Only produce with a player within the activation range |
@@ -570,7 +570,22 @@ categories:
         costs:                   # per spawner; multiplied by the quantity bought
           - currency: vault
             amount: 10000
+        bulk-discounts: []       # optional: this entry's own discounts ([] = none), replacing the shop's
+bulk-discounts:                  # optional: for every entry without its own list
+  - { min: 5,  percent: 5 }
+  - { min: 16, percent: 10 }
+  - { min: 64, percent: 15 }
 ```
+
+##### Bulk discounts
+
+Buying several spawners at once can cost less. Each tier is a quantity (`min`, 2 or more) and a percent off (0–100, decimals allowed). **The best tier reached applies to the whole purchase**: with the tiers above, 20 spawners at $10,000 each cost $180,000 (10% off all 20), not 4 at full price plus 16 discounted. The discount applies to every cost of the entry (money, XP, tokens…); whole-number currencies are rounded up as always.
+
+- The top-level `bulk-discounts` list is for the whole shop. An entry with its own `bulk-discounts` list uses that instead; `bulk-discounts: []` in an entry means no discount for it.
+- In game: `/spawners admin` → **Shop** → **Bulk discounts** (bottom right) for the shop's list, or the gold nugget in an entry's editor for its own. Left-click a tier to change its percent, right-click to change its quantity, shift-right-click to remove; **Add a discount** asks for the quantity, then the percent. In an entry, **Give this entry its own discounts** starts from a copy of the shop's list, and **Use the shop's discounts again** (shift-right-click) deletes the entry's list.
+- Tiers above `max-quantity` (config.yml) can never be reached, so the purchase menu doesn't suggest them.
+- No discounts are set by default. An older shop.yml simply has no `bulk-discounts` key; the editor adds it.
+- `credit` unlocks (`LOCKED` + `CREDIT`) still use one credit per spawner; the discount only changes the price.
 
 The default shop has passive (pig, cow, chicken, sheep), hostile (zombie, skeleton, spider, creeper) and special categories, the last with a rank-only Blaze (`PERMISSION` with `bbspawners.shop.blaze`) and a store-only Iron Golem (`LOCKED`, `CREDIT`).
 
@@ -596,6 +611,7 @@ Preset: zombie, husk, drowned, zombified piglin, skeleton, stray, wither skeleto
 ```yaml
 enabled: true
 currency: vault            # any currency id
+source: both               # where item prices come from: both | essentials | bbspawners
 multipliers:               # bbspawners.sell.multiplier.<name>; the highest one applies
   vip: 1.25
   mvp: 1.5
@@ -606,6 +622,18 @@ prices:                    # price per single item; unlisted or 0 = can't be sol
 ```
 
 39 drops are priced by default.
+
+**Using EssentialsX's worth.yml.** `source` decides where each item's price comes from:
+
+| `source` | Price of an item |
+|---|---|
+| `both` (default) | EssentialsX's `worth.yml` when it lists the item, otherwise the `prices` list |
+| `essentials` | Only `worth.yml`. The `prices` list is ignored; items worth.yml doesn't list can't be sold |
+| `bbspawners` | Only the `prices` list |
+
+With `worth.yml`, `/sell` and spawner storage pay the same for every item, and you keep one price list. bbSpawners reads `plugins/Essentials/worth.yml` directly, so it works in any load order and doesn't need EssentialsX's API. EssentialsX writes that file on `/setworth`. bbSpawners checks it every 5 seconds and re-reads it in the background when it changed, then refreshes the storage values on holograms and menus. A YAML error in worth.yml keeps the previous prices. Both EssentialsX's names (`rottenflesh`, nested `'0'` data values from old files) and material names (`ROTTEN_FLESH`) are understood. Without EssentialsX, `both` simply uses the `prices` list. The console says at startup how many prices came from worth.yml.
+
+`currency` and `multipliers` stay in prices.yml either way, so the sell currency and VIP multipliers still apply. `prices.yml` gets new options added automatically, but price and multiplier entries you deleted stay deleted.
 
 #### gui.yml
 
@@ -632,7 +660,7 @@ Menus can also set `title`, `rows` and `filler` (the background pane; `AIR` for 
 | `storage-menu` | `item` (every stored stack), `back`, `info`, `collect-xp`, `sell-all` | items: `{item} {amount}` (total stored) `{stack_amount}` (this stack) `{value}`; others: `{storage_used} {storage_max} {xp} {levels}` |
 | `shop-menu` | `close` (categories come from shop.yml) | |
 | `shop-category` | `entry`, `back` | `{type} {level} {max_level} {costs} {status} {unlock} {credits}` |
-| `shop-purchase` | `preview` (stack size shows the quantity), `confirm`, `back` | `{type} {level} {amount} {costs} {unit_costs}` |
+| `shop-purchase` | `preview` (stack size shows the quantity), `confirm`, `back`; texts `discount-line`, `next-discount-line` (`""` hides them) | `{type} {level} {amount} {costs}` (total after the bulk discount, followed by the discount reached and the next one) `{full_costs}` (total without discount) `{discount}` (percent, `0` if none) `{unit_costs}`; the discount lines take `{percent} {min} {was}` |
 
 The admin editor is not themed by gui.yml.
 
@@ -663,7 +691,7 @@ Every change applies to the running server at once and is saved to the file abou
 | A track's levels | **Add a level** (copies the top level) · **Remove the top level** |
 | A level | Every stat: left-click +, right-click −, shift = ×10, Q = type an exact value. From level 2 on: the rule buttons — enabled, availability, permission, unlock scope, **costs** (bbCore's price editor: add a cost in any currency, change amounts, remove costs) |
 | Features | Virtual storage and chest link: their rule and costs |
-| **Shop** | Categories → entries (including disabled ones). Add an entry (pick a mob), set the level sold, its rule and price, or delete it. **New entries start disabled and free**, so nothing is given away before you set a price. Categories, icons and titles are edited in shop.yml |
+| **Shop** | Categories → entries (including disabled ones). Add an entry (pick a mob), set the level sold, its rule and price, its own [bulk discounts](#bulk-discounts), or delete it. **Bulk discounts** (bottom right) edits the shop-wide discounts. **New entries start disabled and free**, so nothing is given away before you set a price. Categories, icons and titles are edited in shop.yml |
 | **Settings** | Toggles for the most common config.yml switches: stacking, same-level stacking, holograms, limits, limits count stacks, Silk Touch, owner-only breaking, owner-only menu, drop to inventory, sneak breaks whole stack, adopt / mine dungeon spawners, spawn-egg mob change, virtual storage needs a player nearby / pauses when full / scales with stack, mobs without AI |
 | **Reload files** | Same as `/spawners reload` |
 

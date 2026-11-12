@@ -261,11 +261,17 @@ shop-purchase:
     slot: 22
     material: EMERALD_BLOCK
     name: "&aBuy {amount}x"
+    # {costs} = the total after the bulk discount, followed by the two discount lines below.
+    # Also: {full_costs} (total without discount) {discount} (percent, 0 if none) {unit_costs} {amount} {type} {level}
     lore:
       - "&7Total:"
       - "{costs}"
       - ""
       - "&eClick to confirm"
+  # Shown under the total when a bulk discount (shop.yml) applies / when buying more would give one.
+  # {percent} {min}, and {was} = the price without discount. "" hides the line.
+  discount-line: "&a✔ Bulk discount: &f-{percent}% &8(was &m{was}&8)"
+  next-discount-line: "&7Buy &f{min}+ &7to get &a-{percent}%"
   back:
     slot: 18
     material: ARROW

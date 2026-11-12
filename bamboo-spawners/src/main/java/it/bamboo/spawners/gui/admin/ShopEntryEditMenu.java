@@ -12,6 +12,7 @@ import it.bamboo.spawners.service.Names;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Edits one shop entry: level sold, rule (enabled, availability, permission, scope, price) and deletion. */
@@ -74,6 +75,13 @@ public final class ShopEntryEditMenu extends BambooGui<BambooSpawners> {
                     if (cur != null && cur.level() > 1) store(cur.withLevel(cur.level() - 1));
                     refresh();
                 }).build());
+        List<String> discountLore = new ArrayList<>(ShopAdminMenu.discountLore(plugin.shop().discountsFor(e)));
+        discountLore.add(1, e.discounts() == null ? "&8Uses the shop's list." : "&8This entry's own list.");
+        setButton(GuiButton.builder().material(Material.GOLD_NUGGET).name("&eBulk discounts")
+                .lore(discountLore)
+                .slot(22)
+                .onLeft(ev -> navigate(() -> new BulkDiscountMenu(plugin, viewer, entryId)))
+                .build());
         setButton(GuiButton.builder().material(Material.TNT).name("&cDelete entry")
                 .lore("&cShift-right-click &7to delete").slot(31)
                 .onShiftRight(ev -> navigate(() -> new ConfirmGui(plugin, viewer, "&4Delete " + entryId + "?",

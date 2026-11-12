@@ -14,8 +14,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * Shop purchases: space check, event, then fail-first payment (price x quantity) and delivery.
- * The space check runs before charging, so a full inventory never costs money.
+ * Shop purchases: space check, event, then fail-first payment (price x quantity, minus the bulk discount)
+ * and delivery. The space check runs before charging, so a full inventory never costs money.
  */
 public final class ShopService {
 
@@ -43,7 +43,8 @@ public final class ShopService {
         if (event.isCancelled()) return Result.CANCELLED;
 
         String unlockId = UnlockIds.shop(entry.id());
-        AccessService.Outcome outcome = plugin.access().purchase(p, entry.rule(), unlockId, qty, qty, () -> {
+        double priceFactor = qty * plugin.shop().discountsFor(entry).factor(qty);
+        AccessService.Outcome outcome = plugin.access().purchase(p, entry.rule(), unlockId, priceFactor, qty, () -> {
             if (Players.spaceFor(p, item) < qty) return false; // inventory changed since the check: refund
             Players.giveOrDrop(p, item, qty);
             return true;

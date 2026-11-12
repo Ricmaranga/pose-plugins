@@ -3,6 +3,7 @@ package it.bamboo.spawners.config;
 import it.bamboo.core.config.YamlFile;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.spawners.model.AccessRule;
+import it.bamboo.spawners.model.BulkDiscounts;
 import it.bamboo.spawners.model.ShopCategory;
 import it.bamboo.spawners.model.ShopEntry;
 import org.bukkit.Material;
@@ -23,11 +24,18 @@ import java.util.Map;
  */
 public final class ShopConfig {
 
+    private static final String DISCOUNTS_KEY = "bulk-discounts";
+    /** Written above the key when the in-game editor adds it to a shop.yml that didn't have it. */
+    private static final List<String> DISCOUNTS_COMMENT = List.of(
+            " Bulk discounts: buying several spawners at once costs less. The best tier reached applies to the",
+            " whole purchase. An entry can have its own bulk-discounts list instead ([] = no discount for it).");
+
     private final JavaPlugin plugin;
     private final YamlFile file;
     private final Map<String, ShopCategory> categories = new LinkedHashMap<>();
     private String title = "&8Spawner Shop";
     private int rows = 3;
+    private BulkDiscounts discounts = BulkDiscounts.NONE;
 
     public ShopConfig(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -45,6 +53,8 @@ public final class ShopConfig {
         categories.clear();
         title = y.getString("title", "&8Spawner Shop");
         rows = Math.max(1, Math.min(6, y.getInt("rows", 3)));
+        BulkDiscounts global = BulkDiscounts.load(y, DISCOUNTS_KEY);
+        discounts = global == null ? BulkDiscounts.NONE : global;
         ConfigurationSection cs = y.getConfigurationSection("categories");
         if (cs == null) return;
         java.util.Set<String> seen = new java.util.HashSet<>();
@@ -76,7 +86,8 @@ public final class ShopConfig {
                             ? ItemTemplate.from(e.getConfigurationSection("icon"), ItemTemplate.of(-1, Material.SPAWNER, "&e{type} Spawner"))
                             : null;
                     cat.entries().add(new ShopEntry(id, catId, type, Math.max(1, e.getInt("level", 1)),
-                            AccessRule.load(e, AccessRule.OPEN), entryIcon, e.getInt("slot", -1)));
+                            AccessRule.load(e, AccessRule.OPEN), entryIcon, e.getInt("slot", -1),
+                            BulkDiscounts.load(e, DISCOUNTS_KEY)));
                 }
             }
             categories.put(catId, cat);
@@ -86,6 +97,9 @@ public final class ShopConfig {
     /** Saves categories/entries back to shop.yml (async). Category icons and custom entry icons are preserved. */
     public void save() {
         YamlConfiguration y = file.get();
+        boolean hadDiscounts = y.contains(DISCOUNTS_KEY, true);
+        discounts.save(y, DISCOUNTS_KEY);
+        if (!hadDiscounts) y.setComments(DISCOUNTS_KEY, DISCOUNTS_COMMENT);
         for (ShopCategory cat : categories.values()) {
             String base = "categories." + cat.id() + ".entries";
             // Keep each entry's custom icon section, rewrite everything else.
@@ -104,6 +118,7 @@ public final class ShopConfig {
                 s.set("level", e.level());
                 s.set("slot", e.slot());
                 e.rule().save(s);
+                if (e.discounts() != null) e.discounts().save(s, DISCOUNTS_KEY);
                 Object icon = icons.get(e.id());
                 if (icon instanceof Map<?, ?> map) {
                     ConfigurationSection is = s.createSection("icon");
@@ -116,6 +131,20 @@ public final class ShopConfig {
 
     public String title() {
         return title;
+    }
+
+    /** The shop-wide bulk discounts (used by entries without their own list). */
+    public BulkDiscounts discounts() {
+        return discounts;
+    }
+
+    public void setDiscounts(BulkDiscounts d) {
+        this.discounts = d == null ? BulkDiscounts.NONE : d;
+    }
+
+    /** The bulk discounts that apply to this entry: its own list, or the shop's. */
+    public BulkDiscounts discountsFor(ShopEntry entry) {
+        return entry.discounts() != null ? entry.discounts() : discounts;
     }
 
     public int rows() {
