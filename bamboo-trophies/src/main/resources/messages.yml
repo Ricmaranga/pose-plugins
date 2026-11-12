@@ -1,0 +1,80 @@
+# bbTrophies messages. Set any message to "" to disable it. Lists send several lines.
+# Shared messages (command.*, chat-input.*) come from bbCore's messages.yml unless you copy them here.
+prefix: "&8[&6Trophies&8] &r"
+
+# {name} = trophy name
+trophy:
+  unlocked: "{prefix}&a✦ You unlocked the trophy: &e{name}&a!"
+  placed: "{prefix}&a✦ You placed the trophy &e{name}&a in your showcase!"
+  already-placed: "{prefix}&cThis trophy is already placed in your showcase."
+  locked: "{prefix}&cYou haven't unlocked this trophy yet!"
+  not-found: "{prefix}&cTrophy not found."
+  gone: "{prefix}&cThis trophy no longer exists. Contact an admin."
+  need-item: "{prefix}&cYou need the trophy item in your inventory to place it!"
+  no-storage: "{prefix}&cYou cannot store trophies in containers!"
+  received: "{prefix}&aYou received the trophy item: &e{name}"
+  dropped: "{prefix}&eInventory full: the trophy was dropped at your feet."
+
+# {input} = the name that was typed
+player-not-found: "{prefix}&cPlayer '&e{input}&c' is not online."
+player-unknown: "{prefix}&cNo player named '&e{input}&c' has played here."
+
+# {name} = trophy name, {player} = player name
+unlock:
+  success: "{prefix}&aSuccessfully unlocked &e{name} &afor &e{player}&a."
+  already: "{prefix}&e{player} &calready has &e{name} &cunlocked."
+give:
+  success: "{prefix}&aGave &e{name} &ato &e{player}&a."
+
+# Lines added under a trophy in the showcase
+showcase:
+  placed-lore:
+    - ""
+    - "&a✔ Placed"
+  available-lore:
+    - ""
+    - "&a▶ Trophy Available!"
+    - "&e▶ Click to place"
+
+admin:
+  reloaded: "{prefix}&aConfiguration and trophies reloaded."
+  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
+  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
+  old-plugin-installed: "{prefix}&cThe old Trophies plugin is still installed. Remove its jar: bbTrophies replaces it."
+  created: "{prefix}&aCreated trophy with ID: &e{id}"
+  deleted: "{prefix}&cDeleted trophy: &e{id}"
+  delete-confirm: "{prefix}&eShift-click the TNT to confirm deletion."
+  showcase-full: "{prefix}&cThe showcase is full! Increase the rows first."
+  enter-name: "&eType the new display name for this trophy (supports &-color codes):"
+  name-updated: "{prefix}&aName updated to: {name}"
+  lore-intro:
+    - "&b--- Trophy Lore Editor ---"
+    - "&7Type your lore &aline by line &7in the chat."
+    - "&e▶ Type your FIRST line now:"
+    - "&c(To clear the lore, type 'done' immediately)"
+  lore-next: "&e▶ Type the next line, or type &cdone &eto finish."
+  lore-added: "{prefix}&a+ Added line &7(Line {line})"
+  lore-updated: "{prefix}&aTrophy lore updated!"
+  slot-taken: "{prefix}&cSlot {slot} is already taken."
+  slot-updated: "{prefix}&aSlot updated to: &e{slot}"
+  material-set: "{prefix}&aMaterial set to: &e{material}"
+  locked-material-set: "{prefix}&aLocked material set to: &e{material}"
+  locked-material-default: "{prefix}&aLocked material reset to the config default."
+  enter-material: "&eType the material name (e.g. DIAMOND_BLOCK):"
+  unknown-material: "{prefix}&cUnknown material: '&e{input}&c'."
+  enter-head: "&eType the Base64 texture in chat (or type 'clear'):"
+  head-applied: "{prefix}&aCustom head texture applied!"
+  head-removed: "{prefix}&aCustom head texture removed."
+  enter-rgb: "&eType the RGB values separated by commas (e.g. &f255,128,0&e):"
+  invalid-rgb: "{prefix}&cInvalid format. Expected: R,G,B"
+  color-set: "{prefix}&aParticle color set to R={r} G={g} B={b}"
+  rows-blocked: "{prefix}&cCannot shrink! Trophy '&e{id}&c' is in slot {slot}. Move it first."
+  enter-title: "&eType the new showcase title (supports &-color codes):"
+  title-updated: "{prefix}&aTitle updated."
+  enter-empty-material: "&eType the material for empty slots (e.g. GRAY_STAINED_GLASS_PANE):"
+  empty-material-updated: "{prefix}&aEmpty slot material updated."
+  enter-locked-material: "&eType the material for locked slots (e.g. BARRIER):"
+  locked-slot-material-updated: "{prefix}&aLocked slot material updated."
+  enter-player: "&eType the player name:"
+  purged: "{prefix}&aSuccessfully wiped all trophy data for &e{player}&a."
+  purge-cancelled: "{prefix}&ePurge cancelled."

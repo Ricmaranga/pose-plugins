@@ -1,0 +1,108 @@
+# ===========================================================
+#                  bbTrophies configuration
+#  Texts: messages.yml      Trophies: trophies.yml
+#  Most options can also be changed in game: /trophies admin
+#
+#  Upgrading from Trophies 2.x? Your old settings, messages,
+#  trophies and player data are imported on the first start.
+# ===========================================================
+
+# Reload by itself a few seconds after you save any of these .yml files (no /trophies reload needed).
+# A file with a YAML error is not loaded: the previous version stays in use and online admins are told what's wrong.
+auto-reload: true
+
+# Showcase settings (the GUI players see)
+showcase:
+  title: "&6✦ &d&lTrophies Showcase &r&6✦"
+  # Number of rows (1-6). Each row = 9 slots.
+  rows: 3
+  # Block shown in slots that have NO trophy assigned
+  empty-slot:
+    name: "&7— Empty —"
+    # Used for every slot that has no colour of its own below.
+    material: GRAY_STAINED_GLASS_PANE
+    # Optional block per slot number (delete entries you don't want).
+    slots:
+      '0': RED_STAINED_GLASS_PANE
+      '1': BLUE_STAINED_GLASS_PANE
+      '2': LIME_STAINED_GLASS_PANE
+      '3': YELLOW_STAINED_GLASS_PANE
+      '4': ORANGE_STAINED_GLASS_PANE
+      '5': PURPLE_STAINED_GLASS_PANE
+      '6': GREEN_STAINED_GLASS_PANE
+      '7': BLACK_STAINED_GLASS_PANE
+      '8': WHITE_STAINED_GLASS_PANE
+      '9': GRAY_STAINED_GLASS_PANE
+      '10': RED_STAINED_GLASS_PANE
+      '11': BLUE_STAINED_GLASS_PANE
+      '12': LIME_STAINED_GLASS_PANE
+      '13': YELLOW_STAINED_GLASS_PANE
+      '14': ORANGE_STAINED_GLASS_PANE
+      '15': PURPLE_STAINED_GLASS_PANE
+      '16': GREEN_STAINED_GLASS_PANE
+      '17': BLACK_STAINED_GLASS_PANE
+      '18': WHITE_STAINED_GLASS_PANE
+      '19': GRAY_STAINED_GLASS_PANE
+      '20': RED_STAINED_GLASS_PANE
+      '21': BLUE_STAINED_GLASS_PANE
+      '22': LIME_STAINED_GLASS_PANE
+      '23': YELLOW_STAINED_GLASS_PANE
+      '24': ORANGE_STAINED_GLASS_PANE
+      '25': PURPLE_STAINED_GLASS_PANE
+      '26': GREEN_STAINED_GLASS_PANE
+      '27': BLACK_STAINED_GLASS_PANE
+      '28': WHITE_STAINED_GLASS_PANE
+      '29': GRAY_STAINED_GLASS_PANE
+      '30': RED_STAINED_GLASS_PANE
+      '31': BLUE_STAINED_GLASS_PANE
+      '32': LIME_STAINED_GLASS_PANE
+      '33': YELLOW_STAINED_GLASS_PANE
+      '34': ORANGE_STAINED_GLASS_PANE
+      '35': PURPLE_STAINED_GLASS_PANE
+      '36': GREEN_STAINED_GLASS_PANE
+      '37': BLACK_STAINED_GLASS_PANE
+      '38': WHITE_STAINED_GLASS_PANE
+      '39': GRAY_STAINED_GLASS_PANE
+      '40': RED_STAINED_GLASS_PANE
+      '41': BLUE_STAINED_GLASS_PANE
+      '42': LIME_STAINED_GLASS_PANE
+      '43': YELLOW_STAINED_GLASS_PANE
+      '44': ORANGE_STAINED_GLASS_PANE
+      '45': PURPLE_STAINED_GLASS_PANE
+      '46': GREEN_STAINED_GLASS_PANE
+      '47': BLACK_STAINED_GLASS_PANE
+      '48': WHITE_STAINED_GLASS_PANE
+      '49': GRAY_STAINED_GLASS_PANE
+      '50': RED_STAINED_GLASS_PANE
+      '51': BLUE_STAINED_GLASS_PANE
+      '52': LIME_STAINED_GLASS_PANE
+      '53': YELLOW_STAINED_GLASS_PANE
+  # Block shown for trophies the player has NOT unlocked yet (a trophy can set its own in the editor)
+  locked-slot:
+    material: BARRIER
+    name: "&c✖ Locked"
+    lore:
+      - "&7This trophy has not been"
+      - "&7unlocked yet."
+  # Glint on trophies that are unlocked but not placed yet
+  unlocked-slot-glow: true
+
+# Particle effects when a trophy is placed
+particles:
+  enabled: true
+  # Minimum client protocol version to receive particles (needs ViaVersion to tell clients apart)
+  # 767 = Minecraft 1.21
+  # 766 = Minecraft 1.20.5 / 1.20.6 (new particle system)
+  # 765 = Minecraft 1.20.3 / 1.20.4
+  # 764 = Minecraft 1.20.2
+  # 763 = Minecraft 1.20 / 1.20.1
+  # 762 = Minecraft 1.19
+  # 757 = Minecraft 1.18
+  # Set to 0 to send to all clients.
+  min-client-protocol: 757
+  # Duration of the particle sphere in seconds
+  duration-seconds: 4
+  # Radius of the particle sphere
+  sphere-radius: 1.5
+  # Number of particles per tick (every 2 ticks)
+  particles-per-tick: 15

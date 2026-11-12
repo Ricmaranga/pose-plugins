@@ -15,6 +15,7 @@
     <modules>
         <module>bamboo-core</module>
         <module>bamboo-spawners</module>
+        <module>bamboo-trophies</module>
     </modules>
 
     <properties>

@@ -1,0 +1,38 @@
+name: bbTrophies
+version: '${project.version}'
+main: it.bamboo.trophies.BambooTrophies
+api-version: '1.20'
+description: A collectible trophy showcase system
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ ViaVersion, PlaceholderAPI ]
+
+commands:
+  trophies:
+    description: Open your trophy showcase
+    usage: /trophies help
+    aliases: [ trophy, tr, trofei ]
+
+permissions:
+  bbtrophies.use:
+    description: Open your own trophy showcase
+    default: true
+  bbtrophies.viewothers:
+    description: View other players' showcases
+    default: op
+  bbtrophies.unlock:
+    description: Unlock trophies for players
+    default: op
+  bbtrophies.give:
+    description: Give trophy items to players
+    default: op
+  bbtrophies.bypass-unlock:
+    description: Place trophies without having unlocked them
+    default: op
+  bbtrophies.admin:
+    description: Admin editor, reload and purge
+    default: op
+    children:
+      bbtrophies.viewothers: true
+      bbtrophies.unlock: true
+      bbtrophies.give: true
