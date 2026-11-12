@@ -1,82 +1,926 @@
-# Bamboo plugins (bbCore + bbSpawners)
+# Bamboo plugins
 
-Java 21 · Spigot/Paper 1.20.6+ · Maven multi-module
+A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), built on one shared library plugin.
 
-| Module | Jar | What it is |
+| Plugin | Jar | Version | What it does | bStats |
+|---|---|---|---|---|
+| **bbCore** | `bbCore-1.0.0.jar` | 1.0.0 | Shared library every Bamboo plugin needs: menus, currencies, chat prompts, holograms, messages, config handling, storage, commands. Does nothing on its own. | 35284 |
+| **bbSpawners** | `bbSpawners-1.0.0.jar` | 1.0.0 | Upgradable, stackable spawners with a GUI shop, levels, virtual loot storage, selling, chest output, per-player limits, store-only (Tebex) upgrades and a full in-game editor. | 35285 |
+| **bbTrophies** | `bbTrophies-3.0.0.jar` | 3.0.0 | Collectible trophies: players unlock trophies and place them in a personal showcase GUI; admins design trophies in game. Successor of *Trophies 2.x* (imports its data). | 25989 |
+
+---
+
+## Contents
+
+1. [Installation](#1-installation)
+2. [Things every Bamboo plugin shares](#2-things-every-bamboo-plugin-shares)
+3. [bbCore](#3-bbcore)
+4. [bbSpawners](#4-bbspawners)
+5. [bbTrophies](#5-bbtrophies)
+6. [For developers](#6-for-developers)
+7. [Troubleshooting and FAQ](#7-troubleshooting-and-faq)
+
+---
+
+## 1. Installation
+
+### Requirements
+
+| | |
+|---|---|
+| Server | Spigot or Paper **1.20.6 or newer** (the plugins are built against the 1.20.6 API) |
+| Java | 21 |
+| Required plugin | **bbCore** — every other Bamboo plugin declares `depend: [bbCore]` and will not start without it |
+
+### Optional plugins
+
+| Plugin | Used by | What it adds |
 |---|---|---|
-| `bamboo-core` | `BambooCore-1.0.0.jar` | Shared library plugin: GUI framework, currencies (Vault / XP / items / PlayerPoints / custom), price editor GUI, chat input, holograms, messages, config updater, SQLite, commands. |
-| `bamboo-spawners` | `BambooSpawners-1.0.0.jar` | Upgradable, stackable spawners: GUI shop, virtual loot storage, chest output, per-player limits, holograms, locked (store) upgrades, in-game admin editor. |
+| Vault (or VaultUnlocked) + an economy plugin (EssentialsX, CMI, ...) | bbCore | The `vault` currency (money). Without it, money prices are shown as unavailable and can't be paid. |
+| PlayerPoints | bbCore | The `playerpoints` currency. |
+| PlaceholderAPI | bbCore | PlaceholderAPI placeholders inside any Bamboo message sent to a player. |
+| ViaVersion | bbCore, bbTrophies | Lets bbTrophies skip particle effects for old clients that can't render them. |
+| WorldGuard, GriefPrevention, Lands, Towny | bbSpawners | Not hooked directly: bbSpawners runs after them and respects whatever they cancel (placing, breaking, opening containers). |
 
-## Build
+### Install
 
-```bash
-mvn clean package          # from this folder; builds both, runs the unit tests
+1. Stop the server.
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`).
+3. Start the server. Each plugin creates its own folder:
+
+```
+plugins/
+├── bbCore/        config.yml, messages.yml
+├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
+└── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
 ```
 
-Jars land in `bamboo-core/target/` and `bamboo-spawners/target/`. Server install: put **both** jars in `plugins/`
-(bbSpawners declares `depend: [bbCore]`). Vault + an economy plugin are optional (needed only for `vault` prices).
+4. Check `/bbcore modules` — it lists every Bamboo plugin that loaded — and `/bbcore currencies` to see which currencies are usable.
 
-To build bbSpawners against bbCore from a separate project later: `mvn install` here once, then depend on
-`it.bamboo:bamboo-core:1.0.0` with `<scope>provided</scope>`.
+**Upgrading from Trophies 2.x:** leave `plugins/Trophies` where it is, add bbTrophies, start the server once (your trophies, player data, settings and customised messages are imported — see [5.9](#59-importing-from-trophies-2x)), then remove the old `Trophies` jar.
 
-## Admin quick start
+**Updating a Bamboo plugin:** replace the jar and restart. Your config files keep every value you set; new options are added automatically (see [2.3](#23-config-files-update-themselves)). Always update bbCore together with the other plugins: a plugin that needs a newer bbCore refuses to start and says so in the console.
 
-| Want to... | Do this |
-|---|---|
-| Change levels, stats, prices, currencies | `/spawners admin` → Levels & upgrades (or edit `upgrades.yml`) |
-| Add or remove levels | Admin → Levels → a track → *Add a level* / *Remove the top level* |
-| Give one mob its own levels/prices | Admin → Levels → *Add a per-mob track* |
-| Make an upgrade store-only | Set its availability to `LOCKED` |
-| Sell it on Tebex / CraftingStore | Store command: `spawners unlock {username} virtual-storage 1` |
-| Take it back (chargeback) | `spawners lock <player> virtual-storage` |
-| Make it a rank perk | Availability `PERMISSION` + a node, or grant `bbspawners.unlock.<id>` |
-| Use another currency | Any cost: `currency: exp_levels`, `item:diamond`, `playerpoints`, ... (`/bbcore currencies`) |
+---
 
-**Unlock ids:** `level-<n>`, `virtual-storage`, `chest-link`, `shop-<entry id>`.
-**Unlock scope:** `PLAYER` = permanent for all of the player's spawners; `CREDIT` = each unlock is used up by one spawner (or one shop purchase).
+## 2. Things every Bamboo plugin shares
 
-## Commands
+These behaviours come from bbCore, so they work the same way in every Bamboo plugin.
 
-| Command | Permission |
-|---|---|
-| `/spawners` / `/spawners shop` | `bbspawners.shop` |
-| `/spawners info` | `bbspawners.info` |
-| `/spawners limit [player]` | `bbspawners.limit.check` (`.others`) |
-| `/spawners list [player] [page]` | `bbspawners.list` (`.others`) |
-| `/spawners give <player> <mob> [level] [amount]` | `bbspawners.admin` |
-| `/spawners setlevel <n>` · `setstack <n>` (looked-at spawner) | `bbspawners.admin` |
-| `/spawners unlock <player\|uuid> <id> [amount]` (console OK) | `bbspawners.admin` |
-| `/spawners lock <player\|uuid> <id>` · `unlocks <player\|uuid>` | `bbspawners.admin` |
-| `/spawners admin` · `/spawners reload` | `bbspawners.admin` |
-| `/bbcore version\|modules\|currencies\|reload` | `bbcore.admin` |
+### 2.1 Colours and formatting
 
-Other permissions: `bbspawners.limit.<n>`, `bbspawners.limit.unlimited`, `bbspawners.stack.<n>`,
-`bbspawners.eggchange`, `bbspawners.bypass.owner`, `bbspawners.sell.multiplier.<name>`, `bbspawners.unlock.<id>`.
+Every text (messages, menu names and lore, holograms, item names) accepts:
 
-> Operators have every *undefined* permission in Bukkit, so ops bypass `LOCKED` rules and get the best sell multiplier.
+- `&` colour codes: `&a`, `&l`, `&r`, ...
+- Hex colours: `&#RRGGBB`, e.g. `&#FF8800Orange`
+- `{placeholders}` listed next to each option, e.g. `{player}`, `{level}`
+- PlaceholderAPI placeholders in messages sent to players (when PlaceholderAPI is installed)
 
-## Files
+### 2.2 messages.yml
 
-| File | Contents | Auto-updated with new keys? |
+Each plugin has a `messages.yml` with every text it sends.
+
+- **`prefix`** at the top is inserted wherever a message contains `{prefix}`.
+- **Disable a message** by setting it to `""`.
+- **Several lines:** write a YAML list instead of a single string.
+- **Shared messages** (`command.*`, `chat-input.*`, `economy.*`) live in bbCore's `messages.yml`. A plugin uses its own copy if you add the same key to its `messages.yml`, otherwise bbCore's.
+- A missing key shows `<missing: key>` in game, so a typo is easy to spot.
+
+### 2.3 Config files update themselves
+
+When a plugin update adds an option, it is added to your existing file **with its comment**, and your existing values are never changed. A file with a YAML error is never touched ("has a YAML error and was NOT updated" in the console).
+
+Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, `prices.yml`, and bbTrophies' `trophies.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbTrophies' `showcase.empty-slot.slots`).
+
+### 2.4 Automatic reload (bbSpawners, bbTrophies)
+
+With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
+
+- Online admins get a chat message: *"Reloaded after you edited gui.yml."*
+- A file with a **YAML error is not loaded**: the previous version stays in use, the console logs the error, and online admins see the file and line, e.g. *"gui.yml has a YAML error (line 12: mapping values are not allowed here)"*. Fix it and save again.
+- The plugin's own saves (in-game editor) never trigger a reload.
+- Deleting a file makes the plugin recreate it from the defaults.
+- A change is only loaded once the file has stopped changing for one check, so an upload or an editor saving in steps is never read half-written.
+
+bbCore itself does not auto-reload; use `/bbcore reload`.
+
+### 2.5 Prices and currencies
+
+Every price in every Bamboo plugin is a **list of costs**, all of which must be paid. Accepted formats:
+
+```yaml
+costs:                       # list form (recommended)
+  - currency: vault          # money
+    amount: 5000
+  - currency: exp_levels
+    amount: 10
+costs:                       # map form
+  vault: 5000
+  item:diamond: 3
+costs: 5000                  # shorthand: Vault money
+costs: []                    # free
+```
+
+Currency ids: `vault`, `exp_levels`, `exp_points`, `playerpoints`, `item:<key>` (defined in bbCore's config) and any currency another plugin registers. Run `/bbcore currencies` for the live list.
+
+Payments are all-or-nothing: every cost is checked first, then all are withdrawn; if anything fails afterwards, everything already taken is refunded.
+
+### 2.6 Menus
+
+- Items in Bamboo menus can never be taken out or put in (clicks and drags are blocked, including shift-click and double-click collect).
+- Clicks faster than `gui.click-cooldown-ms` (bbCore config, default 150 ms) are ignored, so auto-clickers can't buy or upgrade many times in one burst.
+- Double-clicks never trigger a button twice.
+- Menus close safely when their plugin is disabled.
+
+### 2.7 Chat prompts
+
+Some admin actions ask you to type something in chat ("type the new name"). The typed text is hidden from public chat.
+
+- Type `cancel`, `annulla` or `stop` to abort (configurable).
+- A prompt expires after 60 seconds (configurable), so a forgotten prompt never swallows your next chat message.
+- In bbTrophies' editor, cancelling or timing out reopens the menu you came from.
+
+### 2.8 Metrics and update checks
+
+- Each plugin reports anonymous usage to [bStats](https://bstats.org) with the ids in the table above. Server owners can opt out in `plugins/bStats/config.yml`.
+- bbTrophies checks SpigotMC (resource 125457) for a newer version on startup. Turn all Bamboo update checks off with `update-checker: false` in bbCore's `config.yml`.
+
+### 2.9 Operators and permissions
+
+Bukkit gives operators **every permission that isn't explicitly denied**, including the dynamic ones below. In practice: ops bypass `LOCKED` and `PERMISSION` rules, have no spawner limit, get the highest sell multiplier and can place locked trophies. Test player-facing behaviour with a non-op account.
+
+---
+
+## 3. bbCore
+
+bbCore is the foundation. Install it on every server that runs a Bamboo plugin; it has no gameplay of its own.
+
+### 3.1 Commands and permissions
+
+| Command | Alias | Permission | What it does |
+|---|---|---|---|
+| `/bbcore` or `/bbcore help` | `/pcore` | `bbcore.admin` | Lists the sub-commands |
+| `/bbcore version` | `v` | `bbcore.admin` | bbCore version, API version, server version |
+| `/bbcore modules` | `plugins` | `bbcore.admin` | Every Bamboo plugin loaded, with versions |
+| `/bbcore currencies` | `eco` | `bbcore.admin` | Every currency id, its name and whether it is usable right now |
+| `/bbcore reload` | `rl` | `bbcore.admin` | Reloads bbCore's config and messages: currencies, holograms, chat prompts, click cooldown, PlaceholderAPI hook |
+
+`bbcore.admin` defaults to op.
+
+### 3.2 config.yml
+
+| Option | Default | Meaning |
 |---|---|---|
-| `BambooCore/config.yml` | Currencies, chat input, holograms, GUI click cooldown | yes |
-| `BambooSpawners/config.yml` | Mining, stacking, limits, holograms, virtual storage, chest link | yes |
-| `upgrades.yml` | Level tracks + feature rules | no (admins delete levels on purpose) |
-| `shop.yml` | Categories and entries | no |
-| `loot.yml` · `prices.yml` | Virtual loot per mob · sell prices and multipliers | no |
-| `gui.yml` · `messages.yml` | Every menu button and every message | yes |
+| `update-checker` | `true` | Check SpigotMC for new versions of Bamboo plugins on startup |
+| `gui.click-cooldown-ms` | `150` | Ignore clicks in Bamboo menus faster than this, per player. `0` disables it |
+| `chat-input.timeout-seconds` | `60` | How long a chat prompt waits (minimum 5) |
+| `chat-input.cancel-words` | `cancel, annulla, stop` | Words that abort a prompt (case-insensitive) |
+| `holograms.billboard` | `CENTER` | `CENTER` always faces the player; also `FIXED`, `VERTICAL`, `HORIZONTAL` |
+| `holograms.view-range` | `0.5` | Multiplier of the vanilla entity view distance (1.0 ≈ 64 blocks) |
+| `holograms.shadow` | `true` | Text shadow |
+| `holograms.see-through` | `false` | Visible through blocks |
+| `holograms.line-width` | `200` | Max line width before wrapping |
+| `holograms.background` | `default` | `default` or an ARGB hex colour such as `'#80000000'` |
+| `currencies.*` | | See below |
 
-## For other plugins (API)
+Holograms are text displays: they cost nothing while their chunk is unloaded, and leftovers from a crash are cleaned up when the chunk loads.
+
+#### Currencies
+
+```yaml
+currencies:
+  vault:                       # money through Vault
+    enabled: true
+    display-name: "Money"
+    use-economy-format: true   # true = the economy plugin's own format, e.g. "$1,000.00"
+    singular: "Coin"
+    plural: "Coins"
+    format: "&6{amount} {name}"
+    icon: GOLD_INGOT           # shown in the in-game price editor
+  exp_levels: { ... }          # XP levels
+  exp_points: { ... }          # raw XP points
+  playerpoints: { ... }        # only active when PlayerPoints is installed
+  items:                       # item currencies; the id becomes item:<key>
+    diamond:
+      material: DIAMOND
+      display-name: "Diamonds"
+      singular: "Diamond"
+      plural: "Diamonds"
+      format: "&b{amount} {name}"
+      match-name: ""           # optional: require this exact display name (colour codes allowed)
+      custom-model-data: 0     # optional: require this custom model data (0 = any)
+```
+
+- `vault`, `exp_levels`, `exp_points` and `playerpoints` can be turned off with `enabled: false`.
+- Add as many item currencies as you like under `items:` (e.g. `token:` with `match-name: "&6Server Token"` → id `item:token`); delete an entry to remove it. Players pay with items from their inventory.
+- Other plugins can register their own currencies; they appear in `/bbcore currencies` and can be used in every Bamboo price.
+
+### 3.3 messages.yml
+
+The shared messages: `command.*` (no permission, usage, unknown command, player not found, help layout), `chat-input.*` (prompt footer, timeout, cancelled), `economy.*` (free, not enough money, currency unavailable), `price-editor.*`, and `core.*` for `/bbcore`. The prefix is `&8[&dBamboo&8] &r`.
+
+---
+
+## 4. bbSpawners
+
+Spawners become something players buy, upgrade, stack and automate. Every number, price and rule is configurable in files or in game with `/spawners admin`.
+
+### 4.1 How it works for players
+
+#### Getting spawners
+
+- **Shop:** `/spawners` opens the spawner shop. Pick a category, a spawner, a quantity (−/+ buttons in steps of 1, 8, 64; up to 64 at once), confirm. The price is per spawner × quantity.
+- **Mining:** break a spawner with a valid pickaxe (Silk Touch by default) to get it back as an item that remembers its mob and level.
+- **Dungeon spawners:** right-clicking a world-generated spawner adopts it as a level 1 spawner with no owner. The first player who upgrades or stacks it becomes its owner.
+- **Admins:** `/spawners give <player> <mob> [level] [amount]`.
+
+Spawner items show their mob and level (`&e{type} Spawner &7[Lv. {level}]`). Plain spawner items from other sources (creative pick-block, other plugins) are treated as level 1.
+
+#### The spawner menu
+
+Right-click a spawner to open its menu (only its owner can, unless `access.owner-only-menu: false`). Default layout:
+
+| Slot | Button | Shows / does |
+|---|---|---|
+| 4 | **Info** (spawner) | Level, stack, owner, mode, current delay, mobs per spawn, activation range |
+| 10 | **Stack** | Stack size and maximum; how to add more |
+| 12 | **Upgrade** (XP bottle) | Current → next stats and the cost; click to upgrade. Changes to *locked*, *no permission*, *disabled* or *max level* (Nether Star with the final stats) as needed |
+| 14 | **Virtual storage** | Buy the feature, or open the storage when you have it |
+| 16 | **Chest link** | Buy, link or unlink an output container (needs virtual storage) |
+| 22 | Close | |
+
+The menu updates live while open (at most once per second).
+
+#### Levels and upgrades
+
+Each level sets the spawner's minimum/maximum delay, mobs per spawn, max nearby mobs, activation range, spawn range and storage slots. Upgrading charges the next level's cost, **× the stack size** by default (so stacking can't make upgrades nearly free). Levels can be store-only or rank-only; see [4.4](#44-unlocks-store-and-rank-upgrades).
+
+#### Stacking
+
+Right-click a spawner while holding an identical spawner item (same mob and, by default, same level) to add it to the stack. Sneak + right-click places the item as a new spawner instead. The maximum stack is 64 by default (`bbspawners.stack.<n>` raises it per player).
+
+**What a stack changes:**
+
+| | Normal spawner | With virtual storage |
+|---|---|---|
+| Mobs (or loot) per cycle | level value × stack, **capped at `stacking.max-spawn-count` (24)** — never below the level's own value | level value × stack, **no cap** |
+| Delay between cycles | unchanged | unchanged |
+| Activation range | unchanged | unchanged |
+| Max nearby mobs | × stack, capped at `max-nearby-cap` (48), if `scale-max-nearby` | not used |
+| Storage slots | not used | level slots × stack, if `capacity-scales-with-stack` |
+| Upgrade cost | × stack, if `cost-scales-with-stack.levels` | same |
+
+With the default levels (4–8 mobs per spawn), a normal spawner reaches the 24-mob cap at a stack of 3–6; beyond that, extra spawners only add capacity in virtual mode. Raise `max-spawn-count` (costs TPS) or lower `max-stack` if that matters on your server.
+
+#### Virtual storage
+
+A purchasable feature. Once active, the spawner **stops spawning real mobs** (no entities, no lag) and instead rolls the loot and XP the mobs would drop (from `loot.yml`) into a storage inside the spawner, every delay cycle.
+
+- Production follows the spawner's level and stack, and by default only runs while a player is within the activation range, like vanilla.
+- Production pauses while the storage is full (unless a linked chest can take it).
+- **Storage menu:** shows everything inside as stacks, like a chest (200 bones = 64, 64, 64, 8), across pages.
+  - Left-click: take that stack · Shift-left: take all of that item that fits · Right-click: sell all of that item
+  - **Collect XP** gives the stored XP · **Sell all** sells every sellable item
+- Capacity is counted in slots (stacks), shown as *Used X/Y slots*.
+- Breaking a spawner that still holds items is refused by default (`items-on-break: BLOCK`) so nothing is lost; stored XP goes to the breaker.
+
+#### Selling
+
+Items in virtual storage sell for the prices in `prices.yml`, paid in one currency (Vault money by default). Players with `bbspawners.sell.multiplier.<name>` get that multiplier (e.g. VIP ×1.25); the highest one they have applies.
+
+#### Chest link
+
+A second feature (requires virtual storage). Click **Chest link**, then open a container within 8 blocks of the spawner within 30 seconds. From then on the loot goes straight into that container; what doesn't fit stays in the spawner's storage. Right-click the button to unlink. Protection plugins decide whether you may open (and therefore link) a container.
+
+#### Breaking
+
+- Needs a pickaxe and Silk Touch by default; without a valid tool a player-placed spawner can't be broken at all (so a misclick can't destroy an investment).
+- Only the owner can break a player-placed spawner (`bbspawners.bypass.owner` overrides).
+- One spawner per break; **sneak** to take the whole stack.
+- Items go straight into the inventory (overflow drops).
+- Vanilla's 15–43 XP for breaking a spawner is removed, so placing and breaking can't farm XP.
+- **The item keeps only the mob and level.** Virtual storage and chest link belong to the block and are lost when it is broken.
+
+#### Other rules
+
+- **Limits:** each player may own 50 spawners by default (a stack of 5 counts as 5). `bbspawners.limit.<n>` raises it, `bbspawners.limit.unlimited` removes it. Check with `/spawners limit`.
+- **Explosions:** spawners survive explosions by default (`PROTECT`); can also drop or be destroyed.
+- **Spawn eggs:** changing a spawner's mob with an egg is off by default (it would turn a cheap spawner into an expensive one).
+- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage and XP.
+- **Mobs without AI:** optional (`spawned-mobs.no-ai`) for mobs from normal bbSpawners spawners.
+
+### 4.2 Commands
+
+Main command `/spawners`, aliases `/spawner`, `/pspawners`. `/spawners` alone opens the shop (or shows help for the console).
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/spawners help` | — | Commands you may use |
+| `/spawners shop` (`buy`) | `bbspawners.shop` | Open the shop |
+| `/spawners info` | `bbspawners.info` | Details of the spawner you look at: mob, level, stack, owner, virtual, chest, storage, XP |
+| `/spawners limit [player]` | `bbspawners.limit.check` (`.others` for others) | Owned spawners vs limit |
+| `/spawners list [player] [page]` | `bbspawners.list` (`.others` for others) | Owned spawners with locations, 10 per page (works for offline players) |
+| `/spawners give <player> <mob> [level] [amount]` | `bbspawners.admin` | Give spawner items (up to 2304) |
+| `/spawners setlevel <level>` | `bbspawners.admin` | Set the level of the spawner you look at |
+| `/spawners setstack <size>` | `bbspawners.admin` | Set its stack size |
+| `/spawners unlock <player\|uuid> <id> [amount]` (`grant`) | `bbspawners.admin` | Grant a locked upgrade, console-friendly (store command). Works for offline players |
+| `/spawners lock <player\|uuid> <id>` (`revoke`) | `bbspawners.admin` | Remove an unlock (e.g. after a chargeback). Spawners already upgraded keep their upgrade |
+| `/spawners unlocks <player\|uuid>` | `bbspawners.admin` | List a player's unlocks and credits |
+| `/spawners admin` (`editor`) | `bbspawners.admin` | Open the in-game editor |
+| `/spawners reload` (`rl`) | `bbspawners.admin` | Reload every file |
+
+Tab completion only suggests commands and arguments you are allowed to use.
+
+### 4.3 Permissions
+
+| Permission | Default | Meaning |
+|---|---|---|
+| `bbspawners.player` | everyone | Parent of every normal-player permission below |
+| `bbspawners.shop` | everyone | Open the shop |
+| `bbspawners.info` | everyone | `/spawners info` |
+| `bbspawners.use` | everyone | Open a spawner's menu (right-click) |
+| `bbspawners.place` | everyone | Place spawners |
+| `bbspawners.mine` | everyone | Mine player-placed spawners |
+| `bbspawners.mine.natural` | everyone | Mine dungeon spawners |
+| `bbspawners.stack` | everyone | Stack spawners |
+| `bbspawners.limit.check` | everyone | See your own limit |
+| `bbspawners.limit.check.others` | op | See other players' limits |
+| `bbspawners.list` | everyone | List your spawners |
+| `bbspawners.list.others` | op | List other players' spawners |
+| `bbspawners.limit.unlimited` | op | No spawner limit |
+| `bbspawners.eggchange` | op | Change a spawner's mob with a spawn egg (also needs `spawn-eggs.allow-type-change: true`) |
+| `bbspawners.bypass.owner` | op | Open, upgrade and break other players' spawners |
+| `bbspawners.admin` | op | Admin commands and the editor |
+
+**Dynamic permissions** (give them to ranks with your permission plugin):
+
+| Permission | Meaning |
+|---|---|
+| `bbspawners.limit.<n>` | Own up to `<n>` spawners (the highest one wins), e.g. `bbspawners.limit.200` |
+| `bbspawners.stack.<n>` | Stack up to `<n>` per spawner (the highest one wins) |
+| `bbspawners.sell.multiplier.<name>` | Use the sell multiplier `<name>` from `prices.yml` (the highest one wins) |
+| `bbspawners.unlock.<id>` | Permanently have the unlock `<id>` (e.g. `bbspawners.unlock.level-5`) without using credits |
+| any node you set as a rule's `permission` | Access to that level, feature or shop entry when its availability is `PERMISSION` (e.g. `bbspawners.shop.blaze` in the default shop) |
+
+### 4.4 Unlocks: store and rank upgrades
+
+Every level from 2 up, both features and every shop entry have the same **rule**:
+
+| Field | Values | Meaning |
+|---|---|---|
+| `enabled` | `true` / `false` | `false` = nobody can get it |
+| `availability` | `EVERYONE` | Anyone who can pay the costs |
+| | `PERMISSION` | Needs `permission` (empty = everyone) |
+| | `LOCKED` | Must be unlocked first: by `/spawners unlock` (typically run by your store) or the permission `bbspawners.unlock.<id>` |
+| `permission` | a node | Used by `PERMISSION` |
+| `unlock-scope` | `PLAYER` | One unlock is permanent and covers all of the player's spawners |
+| | `CREDIT` | One unlock = one use: each upgraded spawner (or each shop spawner bought) consumes one credit |
+| `costs` | a price | In-game costs, charged **even after an unlock** (`[]` = free once unlocked) |
+
+**Unlock ids:** `level-<n>` (e.g. `level-5`), `virtual-storage`, `chest-link`, `shop-<entry id>` (e.g. `shop-iron_golem`).
+
+**Selling an upgrade on Tebex / CraftingStore:** set it to `LOCKED`, then make the store run, from the console:
+
+```
+spawners unlock {username} virtual-storage 1     # CREDIT scope: one spawner gets virtual storage
+spawners unlock {username} level-5               # PLAYER scope: level 5 forever, on every spawner
+spawners unlock {username} shop-iron_golem 3     # three Iron Golem spawners from the shop
+```
+
+Unlocks are saved immediately, work for offline players, and are logged in the console with who granted them. `spawners lock <player> <id>` takes an unlock back (permanent flag and all credits).
+
+Purchases run in a safe order: check access → use credits → take payment → upgrade. If any step fails, the earlier ones are undone (credits returned, money refunded).
+
+### 4.5 Files
+
+#### config.yml
+
+| Section / option | Default | Meaning |
+|---|---|---|
+| `auto-reload` | `true` | Reload when a file is saved ([2.4](#24-automatic-reload-bbspawners-bbtrophies)) |
+| **`entities`** | | |
+| `allowed` | `[]` | Empty = every mob that can exist in a spawner; otherwise only these |
+| `blocked` | `ENDER_DRAGON, WITHER, ARMOR_STAND` | Never allowed (shop, placing, give) |
+| **`item`** | | |
+| `name`, `lore` | | Spawner item look. Placeholders `{type} {level} {max_level}` |
+| `accept-vanilla-items` | `true` | Spawner items without bbSpawners data are treated as level 1 |
+| **`mining`** | | |
+| `enabled` | `true` | Player-placed spawners can be mined |
+| `require-silk-touch` | `true` | |
+| `allowed-tools` | all pickaxes | Empty = any tool |
+| `drop-chance` | `100.0` | Percent chance per spawner to get the item |
+| `owner-only` | `true` | Only the owner (or `bbspawners.bypass.owner`) can break a player-placed spawner |
+| `drop-to-inventory` | `true` | Straight to the inventory (overflow drops); `false` = dropped on the ground |
+| `sneak-breaks-whole-stack` | `true` | Sneak to break the whole stack at once |
+| `prevent-vanilla-xp` | `true` | No vanilla XP for breaking spawners |
+| `creative-drops` | `false` | Drop items when broken in creative |
+| `protect-without-valid-tool` | `true` | Player-placed spawners can't be broken at all without a valid tool |
+| **`natural-spawners`** | | World-generated spawners |
+| `adopt` | `true` | Right-click registers it as level 1 without an owner |
+| `mineable` · `require-silk-touch` · `drop-chance` | `true` · `true` · `100.0` | Mining rules for them |
+| `claim-on-purchase` | `true` | First player who upgrades/stacks an unowned spawner becomes its owner |
+| **`access.owner-only-menu`** | `true` | Only the owner (or bypass) can open and upgrade a spawner |
+| **`stacking`** | | |
+| `enabled` | `true` | |
+| `max-stack` | `64` | Default max stack (`bbspawners.stack.<n>` raises it) |
+| `require-same-level` | `true` | `false`: the item may have a higher level than the stack, never lower |
+| `sneak-to-place` | `true` | Sneak + right-click places instead of stacking |
+| `add-whole-hand` | `false` | `true`: one click adds every spawner in your hand |
+| `max-spawn-count` | `24` | Cap on mobs per spawn for stacked normal spawners (TPS protection) |
+| `scale-max-nearby` · `max-nearby-cap` | `true` · `48` | Scale the nearby-mob limit with the stack, up to this cap |
+| **`limits`** | | |
+| `enabled` | `true` | |
+| `default` | `50` | Spawners a player may own |
+| `count-stacked` | `true` | A stack of 5 counts as 5 |
+| **`spawn-eggs.allow-type-change`** | `false` | Allow changing the mob with an egg (also needs `bbspawners.eggchange`) |
+| **`explosions`** | | |
+| `mode` | `PROTECT` | `PROTECT` = survive · `DROP` = break and may drop · `DESTROY` = break, no item |
+| `drop-chance` | `50.0` | Per spawner in `DROP` mode |
+| `protect-natural` | `false` | Also protect unadopted dungeon spawners |
+| **`holograms`** | | |
+| `enabled` · `height` | `true` · `1.6` | Height above the block |
+| `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp}` |
+| `virtual-lines` | 1 line | Added for spawners with virtual storage |
+| **`virtual-storage`** | | |
+| `tick-interval` | `20` | How often (ticks) the loot timer runs |
+| `require-player-nearby` | `true` | Only produce with a player within the activation range |
+| `stop-when-full` | `true` | Skip loot rolls while full (and no linked chest can take it) |
+| `max-ms-per-pass` | `5` | Time budget per run; the rest continues next run (TPS protection) |
+| `capacity-scales-with-stack` | `true` | Slots = level slots × stack |
+| `items-on-break` | `BLOCK` | `BLOCK` = refuse until emptied · `DROP` · `GIVE` (to the breaker) · `DELETE` |
+| `xp-on-break` | `GIVE` | Same choices, for stored XP |
+| **`chest-link`** | | |
+| `radius` | `8` | Max distance spawner ↔ container |
+| `link-timeout-seconds` | `30` | Time to open the container after clicking *Link* |
+| `containers` | chests, barrels, hoppers, shulker boxes | Linkable block types |
+| **`spawned-mobs.no-ai`** | `false` | Mobs from normal bbSpawners spawners stand still |
+| **`storage.autosave-seconds`** | `30` | Changed spawners are saved in batches this often (and always on shutdown) |
+| **`shop`** | | |
+| `quantity-steps` | `[1, 8, 64]` | Up to three −/+ steps in the quantity selector |
+| `max-quantity` | `64` | Most spawners per purchase |
+
+#### upgrades.yml
+
+```yaml
+cost-scales-with-stack:
+  levels: true        # upgrading a stack of 10 costs 10x
+  features: false     # virtual storage / chest link are bought once per block
+
+tracks:
+  default:            # used by every mob
+    '1':              # level 1: stats only (no rule, everyone starts here)
+      min-delay: 200        # ticks (20 = 1 second)
+      max-delay: 800
+      spawn-count: 4        # mobs per spawn (before stacking)
+      max-nearby: 6         # spawning stops while this many of the mob are nearby
+      player-range: 16      # activation range in blocks
+      spawn-range: 4        # how far from the block mobs appear
+      storage-slots: 9      # virtual storage capacity (before stacking)
+    '2':
+      min-delay: 180
+      ...
+      enabled: true         # the rule (see 4.4)
+      availability: EVERYONE
+      permission: ''
+      unlock-scope: PLAYER
+      costs:
+        - currency: vault
+          amount: 5000
+  BLAZE:              # optional: a track named after a mob gives it its own levels and prices
+    ...
+
+features:
+  virtual-storage: { enabled, availability, permission, unlock-scope, costs }
+  chest-link:      { ... }
+```
+
+The default track ships five example levels: level 4 costs money **and** XP levels, level 5 is store-only (`LOCKED`), and both features are store-only one-spawner credits. Add, remove and change levels freely; spawners above a removed level are shown and treated as the new maximum (their stored level is not rewritten).
+
+#### shop.yml
+
+```yaml
+title: "&8Spawner Shop"
+rows: 3
+categories:
+  passive:                       # category id
+    title: "&8Passive mob spawners"
+    icon:                        # a menu item (see "Menu items" below); {count} = spawners in it
+      slot: 11
+      material: PIG_SPAWN_EGG
+      name: "&aPassive mobs"
+      lore: [ "&8{count} spawners", "&eClick to browse" ]
+    entries:
+      pig:                       # entry id: unique across ALL categories (unlock id shop-pig)
+        entity: PIG
+        level: 1                 # level of the spawner sold
+        slot: 0                  # order inside the category (-1 = end)
+        enabled: true            # + the usual rule fields
+        availability: EVERYONE
+        permission: ''
+        unlock-scope: PLAYER
+        costs:                   # per spawner; multiplied by the quantity bought
+          - currency: vault
+            amount: 10000
+```
+
+The default shop has passive (pig, cow, chicken, sheep), hostile (zombie, skeleton, spider, creeper) and special categories, the last with a rank-only Blaze (`PERMISSION` with `bbspawners.shop.blaze`) and a store-only Iron Golem (`LOCKED`, `CREDIT`).
+
+#### loot.yml
+
+What virtual storage produces, **per mob "spawned"**. 26 mobs are preset with vanilla values (no Looting); unlisted mobs use `default`.
+
+```yaml
+default:
+  xp: 1
+  drops: []
+ZOMBIE:
+  xp: 5                       # a number or a range like "1-3"
+  drops:
+    - { material: ROTTEN_FLESH, amount: 0-2, chance: 100 }   # chance = percent per mob
+    - { material: IRON_INGOT,   amount: 1,   chance: 2.5 }
+```
+
+Preset: zombie, husk, drowned, zombified piglin, skeleton, stray, wither skeleton, spider, cave spider, creeper, enderman, blaze, slime, magma cube, witch, guardian, silverfish, pig, cow, mooshroom, chicken, sheep, rabbit, squid, glow squid, iron golem. Each mob is rolled individually for up to 256 mobs at a time; above that the totals are approximated statistically, so huge stacks stay cheap to compute.
+
+#### prices.yml
+
+```yaml
+enabled: true
+currency: vault            # any currency id
+multipliers:               # bbspawners.sell.multiplier.<name>; the highest one applies
+  vip: 1.25
+  mvp: 1.5
+prices:                    # price per single item; unlisted or 0 = can't be sold, only taken
+  ROTTEN_FLESH: 0.5
+  IRON_INGOT: 8
+  ...
+```
+
+39 drops are priced by default.
+
+#### gui.yml
+
+Every player menu, every button and every text in them. Each button is a **menu item**:
+
+```yaml
+upgrade:
+  slot: 12
+  material: EXPERIENCE_BOTTLE   # or "head-<base64 texture>" for a custom head
+  name: "&aUpgrade to level {next_level}"
+  lore:
+    - "&7Cost{stack_note}:"
+    - "{costs}"                 # multi-line placeholders expand into several lines
+  glow: true
+  amount: 1
+  custom-model-data: 0
+```
+
+Menus can also set `title`, `rows` and `filler` (the background pane; `AIR` for none). Contents:
+
+| Menu | Buttons | Placeholders |
+|---|---|---|
+| `spawner-menu` | `info`, `stack`, `upgrade`, `upgrade-locked`, `upgrade-no-permission`, `upgrade-disabled`, `upgrade-max`, `storage-open`, `storage-buy` / `-locked` / `-no-permission` / `-disabled`, `chest-link`, `chest-link-buy` / `-locked` / `-no-permission` / `-disabled` / `-requires`, `close`; option `show-disabled-features` | `{type} {level} {max_level} {stack} {max_stack} {owner} {mode} {storage_used} {storage_max} {xp} {chest}`, current stats `{min_delay} {max_delay} {mobs} {range} {nearby} {slots}`, next level `{next_level} {next_min_delay} {next_max_delay} {next_mobs} {next_range} {next_nearby} {next_slots}`, plus `{costs} {stack_note} {unlock} {credits}` |
+| `storage-menu` | `item` (every stored stack), `back`, `info`, `collect-xp`, `sell-all` | items: `{item} {amount}` (total stored) `{stack_amount}` (this stack) `{value}`; others: `{storage_used} {storage_max} {xp} {levels}` |
+| `shop-menu` | `close` (categories come from shop.yml) | |
+| `shop-category` | `entry`, `back` | `{type} {level} {max_level} {costs} {status} {unlock} {credits}` |
+| `shop-purchase` | `preview` (stack size shows the quantity), `confirm`, `back` | `{type} {level} {amount} {costs} {unit_costs}` |
+
+The admin editor is not themed by gui.yml.
+
+#### messages.yml
+
+Sections: `spawner`, `place`, `mining`, `limits`, `stack`, `access`, `upgrade`, `features`, `chest-link`, `eggs`, `storage`, `sell`, `shop`, `info`, `list`, `give`, `unlock`, `unlock-names` (friendly names for unlock ids), `admin`. Prefix `&8[&eSpawners&8] &r`.
+
+**Translating mob and item names:**
+
+```yaml
+entity-names:
+  ZOMBIE: "Zombi"
+material-names:
+  ROTTEN_FLESH: "Carne marcia"
+```
+
+#### spawners.db
+
+SQLite database with the spawners (position, mob, level, stack, owner, features, linked chest), their storage contents and XP, and player unlocks. Don't edit it while the server runs. Changed spawners are written in one batch every `storage.autosave-seconds` and on shutdown; unlocks are written immediately.
+
+### 4.6 The in-game editor (`/spawners admin`)
+
+Every change applies to the running server at once and is saved to the file about a second later.
+
+| Menu | What you can do |
+|---|---|
+| **Levels & upgrades** | The default track plus per-mob tracks. **Add a per-mob track** (e.g. Blaze with its own levels and prices). The two *cost scales with stack size* switches |
+| A track's levels | **Add a level** (copies the top level) · **Remove the top level** |
+| A level | Every stat: left-click +, right-click −, shift = ×10, Q = type an exact value. From level 2 on: the rule buttons — enabled, availability, permission, unlock scope, **costs** (bbCore's price editor: add a cost in any currency, change amounts, remove costs) |
+| Features | Virtual storage and chest link: their rule and costs |
+| **Shop** | Categories → entries (including disabled ones). Add an entry (pick a mob), set the level sold, its rule and price, or delete it. **New entries start disabled and free**, so nothing is given away before you set a price. Categories, icons and titles are edited in shop.yml |
+| **Settings** | Toggles for the most common config.yml switches: stacking, same-level stacking, holograms, limits, limits count stacks, Silk Touch, owner-only breaking, owner-only menu, drop to inventory, sneak breaks whole stack, adopt / mine dungeon spawners, spawn-egg mob change, virtual storage needs a player nearby / pauses when full / scales with stack, mobs without AI |
+| **Reload files** | Same as `/spawners reload` |
+
+### 4.7 For developers: API and events
 
 ```java
 SpawnersAPI api = Bukkit.getServicesManager().load(SpawnersAPI.class);
-api.getSpawner(block).ifPresent(info -> ...);
 
-@EventHandler
-public void onUpgrade(SpawnerUpgradeEvent e) { /* cancellable; fired before payment */ }
+Optional<SpawnerInfo> info = api.getSpawner(block);     // pos, type, level, maxLevel, stack, owner, virtualStorage, chestLink
+List<SpawnerInfo> owned    = api.getSpawners(playerUuid);
+ItemStack item             = api.createSpawnerItem(EntityType.ZOMBIE, 3, 1);  // same item the shop gives
+int max                    = api.getMaxLevel(EntityType.ZOMBIE);
+int limit                  = api.getLimit(player);
+int count                  = api.getCount(playerUuid);
+boolean unlocked           = api.hasUnlock(playerUuid, "virtual-storage");
+api.grantUnlock(playerUuid, "level-5", 1);              // same as /spawners unlock
 ```
 
-Events: `SpawnerPlaceEvent`, `SpawnerBreakEvent`, `SpawnerStackEvent`, `SpawnerUpgradeEvent`, `SpawnerPurchaseEvent`, `VirtualLootGenerateEvent`.
-Custom currencies: `BambooCore.get().currencies().register(yourPlugin, yourCurrency)`; every Bamboo price can then use it.
+All methods: main thread only. Add `softdepend: [bbSpawners]` (or `depend`) to your plugin.yml.
 
-New Bamboo plugin: extend `it.bamboo.core.plugin.BambooPlugin`, add `depend: [bbCore]`, use `BambooGui` / `GuiButton` exactly like in Trophies.
+Events (package `it.bamboo.spawners.api.event`). Every event is **cancellable**, fires **before** the change, and carries `getSpawner()` (a `SpawnerInfo`) and `getPlayer()` (null when no player is involved):
+
+| Event | When | Extra |
+|---|---|---|
+| `SpawnerPlaceEvent` | A spawner is placed | |
+| `SpawnerBreakEvent` | A spawner (or part of a stack) is broken | `getAmount()` |
+| `SpawnerStackEvent` | Spawners are added to a stack | `getAdded()` |
+| `SpawnerUpgradeEvent` | A level or feature is bought, before payment | `getType()` (`LEVEL`, `VIRTUAL_STORAGE`, `CHEST_LINK`), `getFromLevel()`, `getToLevel()` |
+| `SpawnerPurchaseEvent` | Spawners are bought in the shop, before payment | `getEntryId()`, `getQuantity()` |
+| `VirtualLootGenerateEvent` | A virtual spawner produces loot (player is null) | `getLoot()` (editable `Map<Material, Long>`), `getXp()` / `setXp()` |
+
+---
+
+## 5. bbTrophies
+
+Collectible trophies for your server. Admins design trophies in game; players unlock them (through your quests, events, store, other plugins via commands...) and place them in a personal **showcase**. Version 3.0.0 is the successor of Trophies 2.0.1 and continues its SpigotMC page and bStats.
+
+### 5.1 How it works for players
+
+- `/trophies` opens your **showcase**: one slot per trophy position (3 rows by default).
+- Each trophy slot shows one of three states:
+  - **Locked** — not unlocked yet: a barrier (or the trophy's own locked block) named *✖ Locked*.
+  - **Available** — unlocked (or "always placeable") but not placed yet: the slot's glass pane with the trophy's name, glowing, *"Trophy Available! Click to place"*.
+  - **Placed** — the trophy itself (its block or custom head, name and lore) with *✔ Placed*.
+- Slots without a trophy show coloured glass panes (*— Empty —*).
+
+**Placing a trophy** needs the physical trophy item, which an admin gives with `/trophies give` (that also unlocks it). Any of these places it and uses up one item:
+
+1. Drop the item from your cursor onto any slot of your open showcase.
+2. Shift-click the item in your inventory while the showcase is open.
+3. Click an *Available* slot while carrying the item.
+4. Click the item in your normal inventory screen (E) — it goes straight into your showcase.
+
+On placement, a sphere of particles in the trophy's colour appears around the player (visible to players within 50 blocks).
+
+**Rules:**
+
+- A trophy in *Unlock required* mode must be unlocked first (`bbtrophies.bypass-unlock` skips this); in *Always placeable* mode anyone with the item can place it, and placing also unlocks it.
+- A trophy can only be placed once per player.
+- Trophy items can't be put into chests or other containers (click, shift-click, number keys, off-hand key or drag), but one already inside can be taken out.
+- `/trophies player <name>` (with permission) shows another online player's showcase, read-only.
+
+### 5.2 Commands
+
+Main command `/trophies`, aliases `/trophy`, `/tr`, `/trofei`.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/trophies` | `bbtrophies.use` | Open your showcase (the console gets help) |
+| `/trophies help` | — | Commands you may use |
+| `/trophies player <name>` (`view`) | `bbtrophies.viewothers` | View an online player's showcase (read-only) |
+| `/trophies unlock <player> <trophy_id>` | `bbtrophies.unlock` | Unlock a trophy for an online player (console OK) |
+| `/trophies give <player> <trophy_id>` | `bbtrophies.give` | Give the trophy item and unlock it; drops at their feet if the inventory is full (console OK) |
+| `/trophies admin` (`editor`) | `bbtrophies.admin` | Open the editor |
+| `/trophies purge <player>` | `bbtrophies.admin` | Wipe a player's unlocked and placed trophies, after a confirmation screen (works for offline players) |
+| `/trophies reload` (`rl`) | `bbtrophies.admin` | Reload config.yml, messages.yml and trophies.yml |
+
+Trophy ids are case-insensitive in commands and tab-complete.
+
+### 5.3 Permissions
+
+| Permission | Default | Meaning |
+|---|---|---|
+| `bbtrophies.use` | everyone | Open your own showcase |
+| `bbtrophies.viewothers` | op | View other players' showcases |
+| `bbtrophies.unlock` | op | `/trophies unlock` |
+| `bbtrophies.give` | op | `/trophies give` |
+| `bbtrophies.bypass-unlock` | op | Place trophies without having unlocked them |
+| `bbtrophies.admin` | op | Editor, reload, purge; includes `viewothers`, `unlock` and `give` |
+
+> Coming from Trophies 2.x: the nodes were `trophies.*`. Update any groups that had them in your permission plugin.
+
+### 5.4 The editor (`/trophies admin`)
+
+| Menu | What you can do |
+|---|---|
+| **Manage Trophies** | Every trophy sorted by slot (ID, slot, material, mode). Left-click to edit, **shift-click to delete**, emerald to **create** a trophy (gets a unique ID and the first free slot) |
+| Trophy editor | **Name** (typed in chat) · **Showcase slot** (layout picker: yellow = current, red = taken, green = free) · **Display block** (material picker) · **Lore** (typed line by line, `done` to finish) · **Particle colour** (16 presets or typed `R,G,B`) · **Placement mode** (*Unlock required* ↔ *Always placeable*) · **Trophy ID** (read-only) · **Locked block** · **Delete** (shift-click the TNT) |
+| Material picker | Every item, page by page, or **search by name**. For the display block: **custom head** (paste a Base64 texture; `clear` removes it). For the locked block: **use config default** |
+| **Showcase Settings** | Rows (1–6; can't shrink below a trophy's slot), title, empty-slot block, locked-slot block. Saved to config.yml at once |
+| **View Player Showcase** | Online players: click to view their showcase, shift-click to purge their trophies, or search a name |
+
+### 5.5 config.yml
+
+```yaml
+auto-reload: true
+
+showcase:
+  title: "&6✦ &d&lTrophies Showcase &r&6✦"
+  rows: 3                          # 1-6
+  empty-slot:
+    name: "&7— Empty —"
+    material: GRAY_STAINED_GLASS_PANE   # for slots without their own colour below
+    slots:                         # optional block per slot number
+      '0': RED_STAINED_GLASS_PANE
+      '1': BLUE_STAINED_GLASS_PANE
+      ...                          # 54 entries, a rainbow pattern by default
+  locked-slot:
+    material: BARRIER              # a trophy can set its own in the editor
+    name: "&c✖ Locked"
+    lore:
+      - "&7This trophy has not been"
+      - "&7unlocked yet."
+  unlocked-slot-glow: true         # glint on available (unlocked, not placed) trophies
+
+particles:
+  enabled: true
+  min-client-protocol: 757         # skip older clients (needs ViaVersion); 0 = everyone
+  duration-seconds: 4
+  sphere-radius: 1.5
+  particles-per-tick: 15           # every 2 ticks
+```
+
+Protocol numbers: 767 = 1.21 · 766 = 1.20.5/6 · 765 = 1.20.3/4 · 764 = 1.20.2 · 763 = 1.20/1.20.1 · 762 = 1.19 · 757 = 1.18.
+
+Per-slot colours you delete stay deleted (that section is not auto-updated). In the default config every slot has its own colour, so `empty-slot.material` only matters for slots you remove from the list.
+
+### 5.6 trophies.yml
+
+Written by the editor; you can also edit it by hand (it auto-reloads). Same format as Trophies 2.x.
+
+```yaml
+trophies:
+  0b7c2f6e-...:                    # trophy id (the editor uses a random UUID)
+    name: "&6Gold Cup"
+    slot: 4                        # showcase slot (0 = top left)
+    material: GOLD_BLOCK
+    lore:
+      - "&7Won the summer event"
+    custom-head-texture: null      # Base64 texture: the trophy shows as that head
+    particle-color: { r: 255, g: 215, b: 0 }
+    placement-mode: UNLOCK_REQUIRED   # or ALWAYS_PLACEABLE
+    locked-material: null          # null = showcase.locked-slot.material
+```
+
+Missing fields get defaults (gold block, unlock required, gold particles), so short hand-written trophies work.
+
+### 5.7 Player data
+
+`playerdata/<uuid>.yml`, one file per player:
+
+```yaml
+unlocked: [ trophy-id-1, trophy-id-2 ]
+placed:   [ trophy-id-1 ]
+```
+
+Every change is written right away in the background; nothing waits for a save on quit or shutdown.
+
+### 5.8 messages.yml
+
+Prefix `&8[&6Trophies&8] &r`. Sections:
+
+- `trophy.*` — unlocked, placed, already placed, locked, not found, gone, need item, no storage, received, dropped (`{name}`)
+- `player-not-found`, `player-unknown` (`{input}`)
+- `unlock.success`, `unlock.already`, `give.success` (`{name} {player}`)
+- `showcase.placed-lore`, `showcase.available-lore` (lines added under trophies in the showcase)
+- `admin.*` — every editor prompt and confirmation
+
+### 5.9 Importing from Trophies 2.x
+
+On the first start, if `plugins/Trophies` exists, bbTrophies imports it:
+
+| What | How |
+|---|---|
+| `trophies.yml` | Copied as is (same format), unless bbTrophies already has one |
+| `playerdata/*.yml` | Copied; existing bbTrophies files are never overwritten |
+| `showcase.*`, `particles.*` settings | Copied into the new config.yml (your per-slot colours replace the defaults) |
+| `messages.*` | Copied into messages.yml **only if you had changed them**; untouched old defaults are skipped so the new texts (with the prefix) stay |
+| Trophy items players hold | Still work (old items are recognised) |
+
+The old folder is only read, never changed. The console summarises what was imported. A file `.imported-from-trophies` prevents a second import; delete it and restart to import again. If the old Trophies jar is still installed, the console and online admins are warned to remove it (both plugins use `/trophies`).
+
+### 5.10 Changes compared to Trophies 2.0.1
+
+- Built on bbCore: safer menus, messages in messages.yml, auto-reload, background saving, chat prompts with cancel and timeout.
+- Permission nodes renamed to `bbtrophies.*`; `bbtrophies.admin` now includes `viewothers`, `unlock` and `give`.
+- Fixed: locked trophies now use the configured locked block; `empty-slot.material` is used for slots without their own colour; trophies can't be dragged or off-hand-swapped into containers, and can be taken out of one; choosing a block for a trophy with a custom head replaces the head; the locked-block picker can reset to the default instead of overwriting the display head; cancelling a chat prompt reopens the menu; `purge` no longer looks up offline names on the main thread.
+- Removed: the unused `trophy:` word option, and the cleanup of pre-2.0 `languages` folders.
+
+---
+
+## 6. For developers
+
+### 6.1 Building
+
+```bash
+mvn clean package      # from the repository root: builds every module and runs the unit tests
+```
+
+| Module | Output |
+|---|---|
+| `bamboo-core` | `bamboo-core/target/bbCore-1.0.0.jar` |
+| `bamboo-spawners` | `bamboo-spawners/target/bbSpawners-1.0.0.jar` |
+| `bamboo-trophies` | `bamboo-trophies/target/bbTrophies-3.0.0.jar` |
+
+Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
+
+### 6.2 Repository layout
+
+```
+pom.xml                    parent: Java 21, dependency versions, modules
+bamboo-core/               it.bamboo.core       bbCore
+bamboo-spawners/           it.bamboo.spawners   bbSpawners
+bamboo-trophies/           it.bamboo.trophies   bbTrophies (own version, 3.0.0)
+system_architecture.md     design rules: read before changing the plugins
+implementation_plan.md     original design and exploit checklist
+docs/                      diagrams
+```
+
+Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
+
+### 6.3 Writing a new Bamboo plugin
+
+```java
+public final class MyPlugin extends BambooPlugin {
+
+    @Override protected int requiredCoreApi() { return 2; }       // refuse to start on an older bbCore
+    @Override protected int bStatsId() { return 12345; }          // 0 = no metrics
+    @Override protected int spigotResourceId() { return 0; }      // >0 = update check
+    @Override protected String[] configIgnoredPrefixes() { return new String[0]; }  // map sections admins edit
+
+    @Override
+    protected void onBambooEnable() {          // config.yml and messages.yml are already loaded
+        new MyCommand(this).register();
+        getServer().getPluginManager().registerEvents(new MyListener(this), this);
+    }
+
+    @Override
+    protected void onBambooDisable() { }       // still runs before bbCore shuts down
+}
+```
+
+`plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), bStats, the update check, safe enabling (an exception disables the plugin cleanly) and closing the plugin's menus on disable. Inside: `messages()`, `tasks()`, `core()`.
+
+### 6.4 bbCore API tour
+
+| Package | Main classes | Use |
+|---|---|---|
+| `plugin` | `BambooPlugin`, `ModuleRegistry` | Base class; list of loaded Bamboo plugins |
+| `gui` | `BambooGui<P>`, `PaginatedGui<P, T>`, `ConfirmGui`, `GuiButton`, `ItemTemplate` | Menus. `build()` fills the inventory; `refresh()` rebuilds in place; `navigate(() -> new Other(...))` switches menus safely; `abort(msg)` cancels opening. Hooks: `onTopClick`, `allowPlayerInventoryClicks`, `onPlayerInventoryClick`, `onClose`. `GuiButton.builder()` with `onLeft/onRight/onShiftLeft/...`. `ItemTemplate.from(section, default)` reads a configurable button |
+| `command` | `BambooCommand`, `SubCommand`, `CommandContext` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion |
+| `text` | `Messages`, `Text`, `PapiHook` | messages.yml access (`send`, `get`, `lines`, `raw`); colours and `{placeholder}` replacement |
+| `input` | `ChatInput` (`BambooCore.get().chatInput()`) | `prompt(plugin, player, text, onInput, onCancel)` |
+| `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game |
+| `config` | `YamlFile`, `ConfigUpdater`, `FileWatcher` | Extra YAML files with async save; add new default keys; auto-reload with own-write detection |
+| `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase` | Ordered background file writes (atomic: temp file + move); SQLite helper |
+| `hologram` | `HologramService`, `Hologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays |
+| `item` | `ItemBuilder`, `Skulls` | Item creation (names, lore, glint, flags, PDC, heads from Base64) |
+| `compat` | `ServerVersion`, `ClientVersion` | Server version; client protocol through ViaVersion |
+| `scheduler` | `Tasks` | `sync/later/timer/async` that become no-ops once the plugin is disabled |
+| `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos` | Give-or-drop, inventory space, async name→player lookups, number formatting, cooldowns, positions |
+| `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
+
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+
+**Rules worth knowing** (details in `system_architecture.md`):
+
+- bStats is shaded once, in bbCore (`it.bamboo.core.libs.bstats`). Don't add bStats to a plugin's pom; return your id from `bStatsId()`.
+- Write files through `AsyncWriter` or `YamlFile.saveAsync()` so auto-reload recognises your own saves.
+- Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
+- Everything except file I/O runs on the main thread.
+
+### 6.5 Tests
+
+`mvn test` runs 53 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies). Server-side behaviour (menus, events, placement) needs testing in game.
+
+---
+
+## 7. Troubleshooting and FAQ
+
+**A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 2+" → update bbCore to the same release as the plugin.
+
+**My edit to a .yml file isn't applied.** Look for a YAML error in the console (admins also get it in chat). Until the file is fixed, the previous version stays in use. Indentation must use spaces.
+
+**A new option from an update is missing.** It is added automatically, except in the files listed in [2.3](#23-config-files-update-themselves). Compare with the default in the jar, or delete the file to regenerate it.
+
+**Players can do things they shouldn't, or locked upgrades are free.** You are probably testing as an operator ([2.9](#29-operators-and-permissions)).
+
+**Stacked spawners don't spawn more mobs.** Normal spawners are capped at `stacking.max-spawn-count` (24 by default); the delay never changes with the stack. See [the stacking table](#stacking).
+
+**A broken spawner lost its virtual storage.** Expected: the item keeps the mob and level only; features belong to the block. With `items-on-break: BLOCK`, a spawner can't be broken while it still holds items.
+
+**Money prices show as unavailable.** Install Vault (or VaultUnlocked) **and** an economy plugin; check `/bbcore currencies`.
+
+**Trophy particles don't show for some players.** Clients below `particles.min-client-protocol` are skipped when ViaVersion is installed; set it to `0` to send to everyone.
+
+**Two plugins fight over `/trophies`.** The old Trophies jar is still installed; remove it after the import.
+
+**Command aliases `/pcore` and `/pspawners`?** Short aliases kept from the plugins' earlier names; they work like `/bbcore` and `/spawners`.
