@@ -1,0 +1,42 @@
+name: bbBattlepass
+version: '${project.version}'
+main: it.bamboo.battlepass.BambooBattlepass
+api-version: '1.20'
+description: Seasonal battle passes with free and premium rewards
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ Vault, PlayerPoints, PlaceholderAPI ]
+
+commands:
+  battlepass:
+    description: Open the battle pass
+    usage: /battlepass help
+    aliases: [ bp, pass ]
+
+permissions:
+  bbbattlepass.use:
+    description: Open battle passes and claim rewards
+    default: true
+  bbbattlepass.earn.playtime:
+    description: Earn XP by playing (see playtime-xp in config.yml)
+    default: true
+  bbbattlepass.xp:
+    description: /battlepass xp give|take|set
+    default: op
+  bbbattlepass.give-premium:
+    description: /battlepass premium
+    default: op
+  bbbattlepass.reset:
+    description: /battlepass reset
+    default: op
+  bbbattlepass.check:
+    description: /battlepass check
+    default: op
+  bbbattlepass.admin:
+    description: Editor and reload
+    default: op
+    children:
+      bbbattlepass.xp: true
+      bbbattlepass.give-premium: true
+      bbbattlepass.reset: true
+      bbbattlepass.check: true

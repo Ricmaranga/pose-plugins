@@ -1,0 +1,195 @@
+# ===========================================================
+#  Player menus. Every button: slot, material (or "head-<base64>"),
+#  name, lore, glow, amount, custom-model-data.
+#  The track itself (rows 2-4) has a fixed layout; the other
+#  buttons can be moved with "slot".
+# ===========================================================
+
+# How each item or currency of a reward is listed in lore.
+content-line: "&8 • &f{content}"
+# How each cost of the premium price is listed ({costs} placeholder).
+cost-line: "&8 • &f{cost}"
+
+# {bar} placeholder
+progress-bar:
+  length: 10
+  filled: "&a▮"
+  empty: "&7▮"
+
+# {premium} placeholder
+premium-status:
+  active: "&aActive"
+  locked: "&cNot owned"
+
+# {status} placeholder
+status:
+  active: "&aActive"
+  ended: "&cEnded"
+  upcoming: "&eStarting soon"
+  disabled: "&cDisabled"
+
+# {time_left} for passes without an end date
+no-end: "&fno end date"
+
+# The main menu. Placeholders everywhere: {player} {pass} {level} {max_level} {xp} {xp_needed} {percent} {bar}
+# {premium} {claimable} {status} {time_left} {end} {page} {pages} {costs}
+# On level and reward buttons {level} is that column's level; rewards also get {reward}.
+track-menu:
+  title: "&8{pass}"
+  filler: BLACK_STAINED_GLASS_PANE
+  help:
+    slot: 0
+    material: BOOK
+    name: "&eHow it works"
+    lore:
+      - "&7Earn XP to level up."
+      - "&7Each level unlocks a free reward"
+      - "&7and a premium reward."
+      - ""
+      - "&7Click a glowing reward to claim it."
+      - "&7Right-click any reward to see"
+      - "&7everything it gives."
+  player:
+    slot: 4
+    material: PLAYER_HEAD
+    name: "&e{player}"
+    lore:
+      - "&7Level: &f{level}&7/&f{max_level}"
+      - "&7{bar} &f{percent}%"
+      - "&7XP: &f{xp}&7/&f{xp_needed}"
+      - ""
+      - "&7Premium: {premium}"
+      - "&7Rewards to claim: &f{claimable}"
+  season:
+    slot: 8
+    material: CLOCK
+    name: "&6{pass}"
+    lore:
+      - "&7Status: {status}"
+      - "&7Ends in: &f{time_left}"
+  premium-label:
+    material: ORANGE_STAINED_GLASS_PANE
+    name: "&6&lPREMIUM"
+    lore:
+      - "&7Premium: {premium}"
+  free-label:
+    material: WHITE_STAINED_GLASS_PANE
+    name: "&f&lFREE"
+  previous:
+    material: ARROW
+    name: "&e← Previous levels"
+    lore:
+      - "&7Shift-click: first levels"
+  next:
+    material: SPECTRAL_ARROW
+    name: "&eNext levels →"
+    lore:
+      - "&7Shift-click: last levels"
+  # The level bar. {xp_to_reach} = total XP to reach the level, {xp_for_level} = XP of that level alone.
+  level-reached:
+    material: LIME_STAINED_GLASS_PANE
+    name: "&aLevel {level}"
+    lore:
+      - "&7Reached"
+  level-current:
+    material: YELLOW_STAINED_GLASS_PANE
+    name: "&eLevel {level}"
+    lore:
+      - "&7{bar} &f{percent}%"
+      - "&7XP: &f{xp}&7/&f{xp_needed}"
+  level-locked:
+    material: GRAY_STAINED_GLASS_PANE
+    name: "&7Level {level}"
+    lore:
+      - "&7Total XP needed: &f{xp_to_reach}"
+  # Rewards show their own item. Lines added under it, by state:
+  reward-lore:
+    locked:
+      - ""
+      - "&cUnlocks at level {level}"
+      - "&7Right-click to see everything"
+    premium-required:
+      - ""
+      - "&6Premium reward"
+      - "&7Unlock premium to claim it."
+    claimable:
+      - ""
+      - "&a▶ Click to claim!"
+      - "&7Right-click to see everything"
+  claimed:
+    material: LIME_STAINED_GLASS_PANE
+    name: "&a✔ {reward}"
+    lore:
+      - "&7Claimed."
+      - ""
+      - "&7Right-click to see what it gave."
+  no-reward:
+    material: LIGHT_GRAY_STAINED_GLASS_PANE
+    name: "&8No reward"
+  # Icon for rewards with no items and no custom icon (e.g. only commands or money).
+  default-icon:
+    material: CHEST
+    name: "{reward}"
+  unnamed-reward: "&fReward"
+  jump:
+    slot: 38
+    material: COMPASS
+    name: "&eGo to my level"
+    lore:
+      - "&7You are level &f{level}&7."
+  claim-all:
+    slot: 40
+    material: HOPPER
+    name: "&aClaim all"
+    lore:
+      - "&7Rewards ready: &f{claimable}"
+  # Shown when premium can be bought in game (the pass has a premium price).
+  premium-buy:
+    slot: 42
+    material: GOLD_INGOT
+    name: "&6Unlock premium"
+    lore:
+      - "&7Price:"
+      - "{costs}"
+      - ""
+      - "&e▶ Click to buy"
+  premium-active:
+    slot: 42
+    material: NETHER_STAR
+    name: "&6Premium active"
+    lore:
+      - "&7You get every premium reward."
+  # Shown when premium has no price (permission, store or /battlepass premium only).
+  premium-store:
+    slot: 42
+    material: GOLD_NUGGET
+    name: "&6Premium"
+    lore:
+      - "&7Premium is available"
+      - "&7from the server store."
+  close:
+    slot: 44
+    material: BARRIER
+    name: "&cClose"
+
+# Right-click on a reward.
+preview-menu:
+  title: "&8Level {level} reward"
+  free: "&fFree reward"
+  premium: "&6Premium reward"
+  # Shown when the reward also runs commands ("" to hide).
+  extras: "&7...and more extras!"
+
+# /battlepass when more than one pass is open.
+pass-picker:
+  title: "&8Battle passes"
+  entry:
+    material: NETHER_STAR
+    name: "{pass}"
+    lore:
+      - "&7Level: &f{level}&7/&f{max_level}"
+      - "&7Status: {status}"
+      - "&7Ends in: &f{time_left}"
+      - "&7Rewards to claim: &f{claimable}"
+      - ""
+      - "&e▶ Click to open"

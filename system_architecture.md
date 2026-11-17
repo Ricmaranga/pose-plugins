@@ -53,6 +53,22 @@
 - Edits mutate in-memory config objects immediately; `scheduleUpgradesSave/scheduleShopSave/saveSettings` debounce
   the disk write + re-apply by 1 s. Pending saves are flushed in `onBambooDisable`.
 
+## bbBattlepass
+- Source of truth: `passes.yml` (`PassStore`, not auto-updated, saved async after every edit) and
+  `playerdata/<uuid>.yml` (`PlayerDataStore`, saved async after every change). Player progress = total XP per pass;
+  levels are always recomputed from `XpCurve`, so curve edits never lose progress.
+- Claims: `RewardService.tryClaim` checks state and currency availability, then **marks claimed + saves before giving**.
+  Unknown/unavailable currency = claim refused (nothing marked), never a silent loss.
+- Offline edits (`/bp xp|premium|reset` from console/stores) go through `PlayerDataStore.edit`; the cached copy is only
+  released 10 s after its last write (`release`), because re-reading the file before the async write lands would
+  overwrite the previous change.
+- Premium = progress flag (purchase/command) OR the pass's permission (default `bbbattlepass.premium.<id>`), so the
+  admin node is `bbbattlepass.give-premium`, never `bbbattlepass.premium.*`.
+- `TrackMenu` is both the player menu and the admin reward editor (edit mode); pass and data are looked up on every
+  build. `ProgressService` refreshes an open `TrackMenu` (found via `GuiManager`, not `getHolder()`) on XP changes.
+- `Material.isItem()`/`isAir()` and `ItemStack` meta need a server in 1.20.6: keep that out of unit-tested code paths
+  (`PassCodec.parseSpec` is the pure part of item parsing).
+
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
   one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

@@ -16,6 +16,7 @@
         <module>bamboo-core</module>
         <module>bamboo-spawners</module>
         <module>bamboo-trophies</module>
+        <module>bamboo-battlepass</module>
     </modules>
 
     <properties>

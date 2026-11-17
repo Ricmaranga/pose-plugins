@@ -7,6 +7,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbCore** | `bbCore-1.0.0.jar` | 1.0.0 | Shared library every Bamboo plugin needs: menus, currencies, chat prompts, holograms, messages, config handling, storage, commands. Does nothing on its own. | 35284 |
 | **bbSpawners** | `bbSpawners-1.0.0.jar` | 1.0.0 | Upgradable, stackable spawners with a GUI shop, levels, virtual loot storage, selling, chest output, per-player limits, store-only (Tebex) upgrades and a full in-game editor. | 35285 |
 | **bbTrophies** | `bbTrophies-3.0.0.jar` | 3.0.0 | Collectible trophies: players unlock trophies and place them in a personal showcase GUI; admins design trophies in game. Successor of *Trophies 2.x* (imports its data). | 25989 |
+| **bbBattlepass** | `bbBattlepass-1.0.0.jar` | 1.0.0 | Seasonal battle passes: players earn XP, level up and claim free and premium rewards; admins build passes and rewards in game. | — |
 
 ---
 
@@ -17,8 +18,9 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 3. [bbCore](#3-bbcore)
 4. [bbSpawners](#4-bbspawners)
 5. [bbTrophies](#5-bbtrophies)
-6. [For developers](#6-for-developers)
-7. [Troubleshooting and FAQ](#7-troubleshooting-and-faq)
+6. [bbBattlepass](#6-bbbattlepass)
+7. [For developers](#7-for-developers)
+8. [Troubleshooting and FAQ](#8-troubleshooting-and-faq)
 
 ---
 
@@ -45,14 +47,15 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 ### Install
 
 1. Stop the server.
-2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`).
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`).
 3. Start the server. Each plugin creates its own folder:
 
 ```
 plugins/
 ├── bbCore/        config.yml, messages.yml
 ├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
-└── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
+├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
+└── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
 ```
 
 4. Check `/bbcore modules` — it lists every Bamboo plugin that loaded — and `/bbcore currencies` to see which currencies are usable.
@@ -90,9 +93,9 @@ Each plugin has a `messages.yml` with every text it sends.
 
 When a plugin update adds an option, it is added to your existing file **with its comment**, and your existing values are never changed. A file with a YAML error is never touched ("has a YAML error and was NOT updated" in the console).
 
-Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, and bbTrophies' `trophies.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`).
+Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml` and bbBattlepass' `passes.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`).
 
-### 2.4 Automatic reload (bbSpawners, bbTrophies)
+### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass)
 
 With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
 
@@ -147,7 +150,7 @@ Some admin actions ask you to type something in chat ("type the new name"). The 
 
 ### 2.9 Operators and permissions
 
-Bukkit gives operators **every permission that isn't explicitly denied**, including the dynamic ones below. In practice: ops bypass `LOCKED` and `PERMISSION` rules, have no spawner limit, get the highest sell multiplier and can place locked trophies. Test player-facing behaviour with a non-op account.
+Bukkit gives operators **every permission that isn't explicitly denied**, including the dynamic ones below. In practice: ops bypass `LOCKED` and `PERMISSION` rules, have no spawner limit, get the highest sell multiplier, can place locked trophies and are premium in every battle pass. Test player-facing behaviour with a non-op account.
 
 ---
 
@@ -447,7 +450,7 @@ Purchases run in a safe order: check access → use credits → take payment →
 
 | Section / option | Default | Meaning |
 |---|---|---|
-| `auto-reload` | `true` | Reload when a file is saved ([2.4](#24-automatic-reload-bbspawners-bbtrophies)) |
+| `auto-reload` | `true` | Reload when a file is saved ([2.4](#24-automatic-reload-bbspawners-bbtrophies-bbbattlepass)) |
 | **`entities`** | | |
 | `allowed` | `[]` | Empty = every mob that can exist in a spawner; otherwise only these |
 | `blocked` | `ENDER_DRAGON, WITHER, ARMOR_STAND` | Never allowed (shop, placing, give) |
@@ -942,9 +945,171 @@ The old folder is only read, never changed. The console summarises what was impo
 
 ---
 
-## 6. For developers
+## 6. bbBattlepass
 
-### 6.1 Building
+Seasonal battle passes. Players earn XP, go up levels, and at every level claim a **free** reward and, with premium, a **premium** reward. Admins build passes in game (`/battlepass admin`) or in `passes.yml`: items, console commands and any bbCore currency as rewards, optional start and end dates, and premium sold in game for any bbCore price, granted by a permission, or given by a store command.
+
+### 6.1 How it works for players
+
+- `/battlepass` (`/bp`, `/pass`) opens the running pass. When several passes run at once, a picker lists them.
+- The menu is a track with one column per level, 7 levels per page:
+
+```
+  help  ·  ·  · [you] ·  ·  · season
+  PREM  P  P  P  P  P  P  P  PREM     ← premium rewards
+   ◀    ▓  ▓  ▒  ░  ░  ░  ░   ▶       ← level bar
+  FREE  F  F  F  F  F  F  F  FREE     ← free rewards
+  ·  · go to my level · claim all · premium · close
+```
+
+- **Level bar:** green = reached, yellow = the level you are working on (progress bar in the lore), grey = locked. The stack size is the level number (up to 64).
+- **Rewards** always show the real item, so players see what they are working towards. Their lore says the state: *Unlocks at level N*, *Premium reward*, or **glowing** with *Click to claim!*. Claimed rewards turn into a green *✔ Claimed* pane.
+- **Left-click** a glowing reward to claim it; **right-click** any reward to see everything it gives. *Claim all* takes every reward that is ready.
+- The menu opens on the first reward waiting to be claimed, or else on the level being worked on. The arrows move 7 levels; shift-click jumps to the first or last page.
+- If the inventory is full, items are dropped at the player's feet.
+- Players are told when they level up (chat, title, sound) and, on join, when they have rewards waiting.
+
+**XP** comes from playing (50 XP every 5 minutes by default, only while the player moves their camera, so AFK pools earn nothing) and from `/battlepass xp give`, which any quest plugin, event or store can run from the console.
+
+**Premium** counts if *any* of these is true:
+
+1. The player has the pass's premium permission (default `bbbattlepass.premium.<pass id>`, e.g. from a rank).
+2. They bought it in the menu (only when the pass has a price; all-or-nothing bbCore payment, with a confirmation screen).
+3. An admin or a store ran `/battlepass premium <player> on`.
+
+Premium is retroactive: buying it at level 20 unlocks the premium rewards of levels 1-20.
+
+**Safety:** a claim is saved before anything is given, so double clicks, lag or closing the menu can never give a reward twice. A reward that pays a currency that is currently unavailable (e.g. Vault without an economy plugin) is refused instead of being lost; the console says which currency.
+
+### 6.2 Commands
+
+Main command `/battlepass`, aliases `/bp`, `/pass`. `[pass]` can be left out while exactly one pass is active. Commands that take a player work for **offline players** too, so a store can run them.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/battlepass` | `bbbattlepass.use` | Open the running pass (or the picker) |
+| `/battlepass open <pass>` | `bbbattlepass.use` | Open a specific pass |
+| `/battlepass xp <give\|take\|set> <player> <amount> [pass]` | `bbbattlepass.xp` | Change XP (console OK). The player is told about new levels |
+| `/battlepass premium <player> <on\|off> [pass]` | `bbbattlepass.give-premium` | Give or remove premium (console OK; doesn't touch permission-based premium) |
+| `/battlepass reset <player> [pass]` | `bbbattlepass.reset` | XP and claimed rewards back to zero; premium is kept |
+| `/battlepass check <player> [pass]` (`info`) | `bbbattlepass.check` | Level, XP, premium and claims of a player |
+| `/battlepass admin` (`editor`) | `bbbattlepass.admin` | Open the editor |
+| `/battlepass reload` (`rl`) | `bbbattlepass.admin` | Reload config.yml, gui.yml, messages.yml and passes.yml |
+
+Example store (Tebex) commands: `bp premium {username} on season-1`, `bp xp give {username} 5000 season-1`.
+
+### 6.3 Permissions
+
+| Permission | Default | Meaning |
+|---|---|---|
+| `bbbattlepass.use` | everyone | Open passes and claim rewards |
+| `bbbattlepass.earn.playtime` | everyone | Earn playtime XP |
+| `bbbattlepass.premium.<pass id>` | nobody | Premium in that pass (each pass can use another permission, see `passes.yml`) |
+| `bbbattlepass.xp` | op | `/battlepass xp` |
+| `bbbattlepass.give-premium` | op | `/battlepass premium` |
+| `bbbattlepass.reset` | op | `/battlepass reset` |
+| `bbbattlepass.check` | op | `/battlepass check` |
+| `bbbattlepass.admin` | op | Editor and reload; includes `xp`, `give-premium`, `reset` and `check` |
+
+Operators have every premium permission, so **ops are premium in every pass** ([2.9](#29-operators-and-permissions)). Test the free track with a non-op account.
+
+### 6.4 The editor (`/battlepass admin`)
+
+| Menu | What you can do |
+|---|---|
+| **Pass list** | Every pass with its status (green = active, clock = not started, grey = ended, red = disabled). Left-click: settings. Right-click: rewards. Emerald: **create** a pass (type an id in chat; new passes start **disabled** so they never go live half-built) |
+| **Pass settings** | Name · **Enabled** · Levels (1-1000) · XP for level 1 · Extra XP per level · **Start** and **End** (`2026-12-01` or `2026-12-01 18:00`, `none` removes) · Premium permission (`default` resets) · **Premium price** (bbCore's price editor; no price = premium can't be bought in game) · **Rewards** · Delete (shift-click the TNT) |
+| **Rewards** | The same track players see. Click any reward slot to edit it |
+| **Reward editor** | Top 3 rows: the items. Put an item on your cursor and click an empty slot, or shift-click it in your inventory: a **copy** is added (your item stays yours, enchantments, names and custom data included). Click an item to remove it. Below: **Icon** (click with an item on your cursor; right-click for automatic) · **Name** · **Console commands** (add in chat, right-click removes the last one) · **Currencies** (bbCore's price editor, used as "amount to give") · **Clear** (shift-click) |
+
+Every change is saved immediately.
+
+### 6.5 config.yml
+
+```yaml
+auto-reload: true
+timezone: ""                 # zone of the dates in passes.yml, e.g. Europe/Rome; "" = the server's
+claims-after-end: true       # after a pass ends, players can still claim what they reached (no more XP)
+
+playtime-xp:
+  enabled: true
+  amount: 50                 # XP for every active pass...
+  every-minutes: 5           # ...per this many minutes played
+  require-movement: true     # only minutes in which the player moved the camera count
+
+level-up:
+  sound: "entity.player.levelup"   # "" for none
+  title: true
+
+join-reminder: true          # "you have N rewards to claim" on join
+```
+
+### 6.6 passes.yml
+
+Written by the editor; you can also edit it by hand (it auto-reloads). Not auto-updated, so deleted passes and rewards stay deleted.
+
+```yaml
+passes:
+  season-1:                      # id: a-z, 0-9, - and _
+    name: "&6&lSeason 1"
+    enabled: true
+    start: "2026-12-01"          # optional; "2026-12-01 18:00" for a time
+    end: "2027-02-01"            # optional
+    levels: 30
+    xp:
+      per-level: 1000            # XP for level 1
+      increase-per-level: 0      # each next level needs this much more (0 = flat)
+    premium:
+      permission: ""             # "" = bbbattlepass.premium.season-1
+      price:                     # any bbCore price; [] = can't be bought in game
+        - currency: vault
+          amount: 50000
+    rewards:
+      '1':
+        free:
+          items: ["BREAD 16"]
+        premium:
+          items: ["IRON_INGOT 16", "COOKED_BEEF 32"]
+      '10':
+        premium:
+          name: "&dMilestone crate"        # optional, shown in the menu
+          icon: ENDER_CHEST                # optional, default: the first item
+          items: ["DIAMOND 16"]            # "MATERIAL amount", or full items saved by the editor
+          commands:                        # run from the console
+            - "crate give {player} rare 1" # {player} {uuid} {level} {pass}
+          currencies:                      # any bbCore currency
+            - currency: vault
+              amount: 1000
+```
+
+Levels without a reward show a grey *No reward* pane. Lowering `levels` hides the rewards above it without deleting them. Players start at level 0; level *n* needs `per-level + (n - 1) × increase-per-level` XP. Progress is stored as total XP, so changing the curve moves players to the matching level without losing anything.
+
+A pass is **active** while it is enabled and between its start and end. After the end it stays visible for claiming if `claims-after-end` is on; premium can only be bought while it is active.
+
+### 6.7 gui.yml
+
+Titles, materials, names and lore of every player menu button, with placeholders: `{player} {pass} {level} {max_level} {xp} {xp_needed} {percent} {bar} {premium} {claimable} {status} {time_left} {end} {costs}`. On level and reward buttons `{level}` is that column's level. The progress bar look (`progress-bar`), the lines added under rewards per state (`track-menu.reward-lore`) and the status words are configurable too. The track layout itself (rows 2-4) is fixed; the other buttons have a `slot`.
+
+### 6.8 Player data and messages.yml
+
+`playerdata/<uuid>.yml`, one file per player, written in the background after every change:
+
+```yaml
+passes:
+  season-1:
+    xp: 12500
+    premium: true
+    claimed-free: [1, 2, 3]
+    claimed-premium: [1, 2]
+```
+
+`messages.yml` (prefix `&8[&6Battle Pass&8] &r`): `pass.*` (not found, not open), `level-up.*` (chat, title, subtitle, rewards ready), `join-reminder`, `claim.*`, `premium.*` (including the confirmation screen), `xp.*` (`xp.playtime` is sent on every playtime payout; set it to `""` to silence it), `reset.done`, `check.result`, `admin.*`.
+
+---
+
+## 7. For developers
+
+### 7.1 Building
 
 ```bash
 mvn clean package      # from the repository root: builds every module and runs the unit tests
@@ -955,16 +1120,18 @@ mvn clean package      # from the repository root: builds every module and runs 
 | `bamboo-core` | `bamboo-core/target/bbCore-1.0.0.jar` |
 | `bamboo-spawners` | `bamboo-spawners/target/bbSpawners-1.0.0.jar` |
 | `bamboo-trophies` | `bamboo-trophies/target/bbTrophies-3.0.0.jar` |
+| `bamboo-battlepass` | `bamboo-battlepass/target/bbBattlepass-1.0.0.jar` |
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 
-### 6.2 Repository layout
+### 7.2 Repository layout
 
 ```
 pom.xml                    parent: Java 21, dependency versions, modules
 bamboo-core/               it.bamboo.core       bbCore
 bamboo-spawners/           it.bamboo.spawners   bbSpawners
 bamboo-trophies/           it.bamboo.trophies   bbTrophies (own version, 3.0.0)
+bamboo-battlepass/         it.bamboo.battlepass bbBattlepass
 system_architecture.md     design rules: read before changing the plugins
 implementation_plan.md     original design and exploit checklist
 docs/                      diagrams
@@ -972,7 +1139,7 @@ docs/                      diagrams
 
 Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
 
-### 6.3 Writing a new Bamboo plugin
+### 7.3 Writing a new Bamboo plugin
 
 ```java
 public final class MyPlugin extends BambooPlugin {
@@ -995,7 +1162,7 @@ public final class MyPlugin extends BambooPlugin {
 
 `plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), bStats, the update check, safe enabling (an exception disables the plugin cleanly) and closing the plugin's menus on disable. Inside: `messages()`, `tasks()`, `core()`.
 
-### 6.4 bbCore API tour
+### 7.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
@@ -1023,13 +1190,13 @@ public final class MyPlugin extends BambooPlugin {
 - Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
 - Everything except file I/O runs on the main thread.
 
-### 6.5 Tests
+### 7.5 Tests
 
-`mvn test` runs 53 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies). Server-side behaviour (menus, events, placement) needs testing in game.
+`mvn test` runs 96 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
-## 7. Troubleshooting and FAQ
+## 8. Troubleshooting and FAQ
 
 **A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 3+" → update bbCore to the same release as the plugin.
 
@@ -1048,6 +1215,12 @@ public final class MyPlugin extends BambooPlugin {
 **A custom currency (tokens, gems) shows as unavailable or every payment fails.** Run `/bbcore testcurrency custom:<key>`. If the placeholder prints itself (e.g. `coinsengine_balance_raw_gems`), its PlaceholderAPI expansion is missing or the name is wrong. If *Give* or *Take* fails, run the command from the console by hand. If it works there, the placeholder updates late or prints a shortened number: use the raw placeholder or set `verify: false`. See [Custom currencies](#custom-currencies).
 
 **Trophy particles don't show for some players.** Clients below `particles.min-client-protocol` are skipped when ViaVersion is installed; set it to `0` to send to everyone.
+
+**Everyone gets premium battle pass rewards.** Operators have every permission, including `bbbattlepass.premium.<pass>`. Test with a non-op account, and check that no group has `bbbattlepass.premium.*` or `*`.
+
+**Players don't get playtime XP.** XP only goes to *active* passes (enabled, between start and end), needs `bbbattlepass.earn.playtime`, and with `require-movement: true` only counts minutes in which the player moved the camera.
+
+**A battle pass reward says "can't be given right now".** It pays a currency that is unknown or unavailable (e.g. `vault` without an economy plugin). Check `/bbcore currencies`; the console names the currency. Nothing was marked as claimed.
 
 **Two plugins fight over `/trophies`.** The old Trophies jar is still installed; remove it after the import.
 

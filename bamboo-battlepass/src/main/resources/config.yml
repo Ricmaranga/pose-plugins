@@ -1,0 +1,38 @@
+# ===========================================================
+#                  bbBattlepass configuration
+#  Passes and rewards: passes.yml (or in game: /battlepass admin)
+#  Menu look: gui.yml        Texts: messages.yml
+# ===========================================================
+
+# Reload by itself a few seconds after you save any of these .yml files (no /battlepass reload needed).
+# A file with a YAML error is not loaded: the previous version stays in use and online admins are told what's wrong.
+auto-reload: true
+
+# Time zone of the start/end dates in passes.yml, e.g. "Europe/Rome" or "America/New_York".
+# Empty = the server's time zone.
+timezone: ""
+
+# After a pass ends, players can still open it and claim the rewards they reached (but earn no more XP).
+# false = the pass disappears when it ends.
+claims-after-end: true
+
+# XP for playing. Needs the bbbattlepass.earn.playtime permission (everyone has it by default).
+# Other XP sources: /battlepass xp give <player> <amount> from any plugin, quest system or store.
+playtime-xp:
+  enabled: true
+  # XP given to every active pass...
+  amount: 50
+  # ...after this many minutes of play.
+  every-minutes: 5
+  # Only count minutes in which the player moved their camera, so AFK pools earn nothing.
+  require-movement: true
+
+# What happens when a player reaches a new level.
+level-up:
+  # Sound key (https://minecraft.wiki/w/Sounds.json), "" for none.
+  sound: "entity.player.levelup"
+  # Big title on screen (texts in messages.yml: level-up.title / level-up.subtitle).
+  title: true
+
+# Tell players on join when they have rewards waiting.
+join-reminder: true

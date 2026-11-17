@@ -1,0 +1,98 @@
+# ===========================================================
+#  Battle passes. Edit here or in game with /battlepass admin.
+#  This file is never auto-updated: deleted passes and rewards stay deleted.
+#
+#  name       display name (colour codes allowed)
+#  enabled    false hides the pass completely
+#  start/end  optional: "2026-12-01" or "2026-12-01 18:00" (zone: timezone in config.yml)
+#  levels     number of levels (1-1000)
+#  xp         per-level: XP for level 1; increase-per-level: extra XP each next level needs
+#  premium    permission: grants premium ("" = bbbattlepass.premium.<id>)
+#             price: buy premium in game, any bbCore currency (empty = can't be bought, only granted)
+#  rewards    '<level>': free / premium, each with any of:
+#               name        shown in the menu (default: the first item)
+#               icon        a material, shown instead of the first item
+#               items       "MATERIAL amount", or full items saved by the in-game editor
+#               commands    console commands; {player} {uuid} {level} {pass}
+#               currencies  any bbCore currency, like prices: [{currency: vault, amount: 1000}]
+# ===========================================================
+passes:
+  season-1:
+    name: "&6&lSeason 1"
+    enabled: true
+    start: ""
+    end: ""
+    levels: 30
+    xp:
+      per-level: 1000
+      increase-per-level: 0
+    premium:
+      permission: ""
+      # Example price in XP levels so it works without an economy plugin; use vault for money.
+      price:
+        - currency: exp_levels
+          amount: 30
+    rewards:
+      '1':
+        free:
+          items:
+            - "BREAD 16"
+        premium:
+          items:
+            - "IRON_INGOT 16"
+            - "COOKED_BEEF 32"
+      '2':
+        free:
+          currencies:
+            - currency: exp_levels
+              amount: 5
+        premium:
+          items:
+            - "GOLD_INGOT 16"
+      '3':
+        free:
+          items:
+            - "IRON_PICKAXE 1"
+        premium:
+          items:
+            - "DIAMOND 3"
+      '5':
+        free:
+          items:
+            - "DIAMOND 2"
+        premium:
+          name: "&bDiamond pack"
+          items:
+            - "DIAMOND 10"
+            - "EMERALD 10"
+      '10':
+        free:
+          items:
+            - "GOLDEN_APPLE 3"
+        premium:
+          name: "&dMilestone crate"
+          icon: ENDER_CHEST
+          items:
+            - "ENCHANTED_GOLDEN_APPLE 1"
+            - "DIAMOND 16"
+          commands:
+            - "minecraft:give {player} cake 1"
+      '20':
+        free:
+          items:
+            - "NETHERITE_SCRAP 2"
+        premium:
+          items:
+            - "NETHERITE_INGOT 2"
+      '30':
+        free:
+          name: "&6Season finisher"
+          icon: NETHER_STAR
+          items:
+            - "TOTEM_OF_UNDYING 1"
+        premium:
+          name: "&6&lSeason champion"
+          icon: DRAGON_HEAD
+          items:
+            - "ELYTRA 1"
+            - "NETHERITE_INGOT 4"

@@ -1,0 +1,91 @@
+# bbBattlepass messages. Set any message to "" to disable it. Lists send several lines.
+# Shared messages (command.*, chat-input.*, economy.*) come from bbCore's messages.yml unless you copy them here.
+prefix: "&8[&6Battle Pass&8] &r"
+
+# {input} = what was typed, {pass} = pass name, {passes} = list of ids
+pass:
+  not-found: "{prefix}&cThere is no battle pass '&f{input}&c'."
+  not-available: "{prefix}&c{pass} &cis not open right now."
+  none-open: "{prefix}&7There is no battle pass running right now."
+  none-active: "{prefix}&cNo pass is active. Add the pass id at the end of the command."
+  specify: "{prefix}&cMore than one pass is active: add one of &f{passes}&c at the end of the command."
+
+player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
+
+# {pass}, {level}, {max_level}, {count}
+level-up:
+  chat: "{prefix}&aYou reached level &f{level}&a/&f{max_level}&a in {pass}&a!"
+  title: "&6Level {level}"
+  subtitle: "&7{pass}"
+  rewards-ready: "{prefix}&eYou have &f{count}&e reward(s) to claim: &f/battlepass"
+
+join-reminder: "{prefix}&eYou have &f{count}&e unclaimed reward(s) in {pass}&e. Open it with &f/battlepass&e."
+
+# {reward}, {level}, {count}, {pass}
+claim:
+  success: "{prefix}&aClaimed: {reward}"
+  dropped: "{prefix}&eYour inventory was full: &f{count}&e item(s) were dropped at your feet."
+  locked: "{prefix}&cReach level &f{level}&c to claim this reward."
+  premium-required: "{prefix}&6This is a premium reward. Unlock premium to claim it."
+  already: "{prefix}&7You already claimed this reward."
+  closed: "{prefix}&c{pass} &cis closed: rewards can't be claimed anymore."
+  unavailable: "{prefix}&cThis reward can't be given right now. Please tell an admin."
+  all-success: "{prefix}&aClaimed &f{count}&a reward(s)!"
+  all-none: "{prefix}&7Nothing to claim right now."
+
+# {pass}, {player}, {costs}
+premium:
+  confirm-title: "&8Unlock premium?"
+  confirm-lore:
+    - "&7Unlock premium for {pass}&7."
+    - "&7Price: &f{costs}"
+    - ""
+    - "&7You get every premium reward,"
+    - "&7including the levels you already reached."
+  bought: "{prefix}&6Premium unlocked for {pass}&6! Claim your premium rewards in the menu."
+  already: "{prefix}&7You already have premium for {pass}&7."
+  not-for-sale: "{prefix}&7Premium for {pass}&7 can't be bought in game."
+  closed: "{prefix}&c{pass}&c is not active, premium can't be bought now."
+  price-changed: "{prefix}&eThe premium price was just changed. Check the new price and try again."
+  granted: "{prefix}&aGave premium for {pass}&a to &f{player}&a."
+  removed: "{prefix}&aRemoved premium for {pass}&a from &f{player}&a (permission-based premium is not affected)."
+  received: "{prefix}&6You now have premium for {pass}&6!"
+
+# {xp}, {minutes}, {player}, {pass}, {level}
+xp:
+  playtime: "{prefix}&7+&f{xp} XP &7for playing."
+  changed: "{prefix}&f{player}&7 now has &f{xp} XP&7 (level &f{level}&7) in {pass}&7."
+
+reset:
+  done: "{prefix}&aReset &f{player}&a's XP and claimed rewards in {pass}&a. Premium was kept."
+
+check:
+  result:
+    - "{prefix}&f{player} &7in {pass}&7:"
+    - "&8 • &7Level: &f{level}&7/&f{max_level} &8(&f{xp} XP&8)"
+    - "&8 • &7Premium: {premium}"
+    - "&8 • &7Claimed: &f{claimed_free}&7 free, &f{claimed_premium}&7 premium"
+
+admin:
+  reloaded: "{prefix}&aConfiguration, menus, messages and passes reloaded."
+  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
+  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
+  enter-id: "&eType an id for the new pass (a-z, 0-9, - and _), e.g. &fseason-1&e:"
+  invalid-id: "{prefix}&c'{input}' is not a valid id. Use a-z, 0-9, - and _ (at most 32 characters)."
+  id-taken: "{prefix}&cA pass with id &f{id}&c already exists."
+  created: "{prefix}&aCreated pass &f{id}&a. It is disabled until you enable it."
+  enter-name: "&eType the display name (colour codes allowed):"
+  enter-levels: "&eType the number of levels (1-1000):"
+  enter-xp: "&eType the XP needed for level 1:"
+  enter-xp-increase: "&eType how much more XP each next level needs (0 = all levels cost the same):"
+  enter-date: "&eType the date as &f2026-12-01&e or &f2026-12-01 18:00&e, or &fnone&e to remove it:"
+  enter-permission: "&eType the permission that grants premium, or &fdefault&e:"
+  enter-reward-name: "&eType the reward name (colour codes allowed), or &fnone&e for automatic:"
+  enter-command: "&eType a console command without the / (placeholders: {player} {uuid} {level} {pass}):"
+  saved: "{prefix}&aSaved."
+  invalid-value: "{prefix}&c'{input}' is not a valid value."
+  end-before-start: "{prefix}&cThe end must be after the start."
+  delete-confirm: "{prefix}&eShift-click the TNT to delete the pass."
+  deleted: "{prefix}&cDeleted pass &f{id}&c."
+  clear-confirm: "{prefix}&eShift-click the TNT to clear this reward."
+  reward-full: "{prefix}&cA reward can hold at most {max} items."
