@@ -57,7 +57,7 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
     }
 
     /** One icon: {@code amount} items of {@code material}, out of {@code total} stored. */
-    record Stack(Material material, int amount, long total) {
+    public record Stack(Material material, int amount, long total) {
     }
 
     /**
