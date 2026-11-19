@@ -1,0 +1,117 @@
+# bbCasino messages. Set any message to "" to disable it. Lists send several lines.
+# Shared messages (command.*, chat-input.*, economy.*) come from bbCore's messages.yml unless you copy them here.
+prefix: "&8[&6Casino&8] &r"
+
+# Game names, used in menus, results, broadcasts and stats. Slot machines use their name from slots.yml.
+games:
+  blackjack: "Blackjack"
+  roulette: "Roulette"
+  slots: "Slots"
+  baccarat: "Baccarat"
+  crash: "Crash"
+  wheel: "Wheel of Fortune"
+  plinko: "Plinko"
+  coinflip: "Coinflip"
+
+player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
+
+game:
+  disabled: "{prefix}&c{game} &cis closed right now."
+
+# {min}, {max}, {amount}, {currency}, {game}, {input}
+bet:
+  limits: "{prefix}&cBets here go from &f{min} &cto &f{max}&c."
+  currency-unavailable: "{prefix}&cThe casino currency '&f{currency}&c' is not available right now. Please tell an admin."
+  busy: "{prefix}&cFinish your {game} &cround first: &f/casino &cbrings you back to it."
+  enter: "&eType your bet (&f{min}&e - &f{max}&e). Shortcuts: 1.5k, 2M."
+  enter-chip: "&eType a chip value (up to &f{max}&e). Shortcuts: 1.5k, 2M."
+  invalid: "{prefix}&c'{input}' is not a valid amount."
+  table-full: "{prefix}&cThe table limit is &f{max}&c for all your bets together."
+  payout-delayed: "{prefix}&eYour payout of &f{amount}&e couldn't be paid right now. You'll get it when you next join."
+  refunded: "{prefix}&aA round of yours was interrupted by a restart: your bet of &f{amount}&a was refunded."
+  owed-paid: "{prefix}&aYou received &f{amount}&a the casino owed you."
+
+# Sent after a round. {game}, {amount} (paid), {bet}, {profit}
+# lose/partial/push are only sent when you closed the menu before the end (in the menu the result is on screen).
+result:
+  win: "{prefix}&aYou won &f{amount}&a on {game}&a!"
+  partial: "{prefix}&7{game}&7: &f{amount}&7 back of your &f{bet}&7 bet."
+  push: "{prefix}&7{game}&7: push, your &f{bet}&7 bet was returned."
+  lose: "{prefix}&7{game}&7: you lost &f{bet}&7."
+
+# Sent to everyone. {player}, {amount}, {game}, {multiplier}
+broadcast:
+  big-win: "{prefix}&6&l{player} &ejust won &6&l{amount} &eon {game}&e! &7({multiplier}x)"
+  jackpot: "{prefix}&6&l★ JACKPOT ★ &e{player} &ewon &6&l{amount} &eon {game}&e!"
+
+blackjack:
+  waiting: "{prefix}&eYour blackjack hand is waiting: &f/casino &eto continue. You stand automatically in &f{seconds}s&e."
+  timed-out: "{prefix}&7Time's up: you stand."
+
+roulette:
+  no-bets: "{prefix}&cPut some chips on the table first."
+
+crash:
+  enter-auto: "&eType the multiplier to cash out at automatically, e.g. &f2&e or &f1.5&e:"
+  invalid-auto: "{prefix}&c'{input}' is not a valid multiplier (at least 1.01)."
+
+slots:
+  unknown: "{prefix}&cThere is no slot machine '&f{input}&c'."
+  unavailable: "{prefix}&c{machine} &cis not available to you."
+  none: "{prefix}&cThere are no slot machines right now."
+
+# {amount}, {player}, {opponent}, {max}
+coinflip:
+  created: "{prefix}&aCoinflip for &f{amount}&a created. You'll be told when someone accepts it."
+  accepted: "{prefix}&e{player} &7accepted your coinflip for &f{amount}&7. Flipping..."
+  announce: "{prefix}&e{player} &7started a coinflip for &f{amount}&7: &f/casino coinflip"
+  cancelled: "{prefix}&7Coinflip cancelled: &f{amount}&7 refunded."
+  expired: "{prefix}&7Nobody accepted your coinflip: &f{amount}&7 refunded."
+  too-many: "{prefix}&cYou can have at most &f{max}&c open coinflips."
+  gone: "{prefix}&cThat coinflip was already taken or cancelled."
+  won: "{prefix}&aYou beat &f{opponent}&a and won &f{amount}&a!"
+  lost: "{prefix}&7{opponent} &7won the flip. You lost &f{amount}&7."
+
+stats:
+  header: "{prefix}&7Casino stats of &f{player}&7:"
+  line: "&8 • &f{game}&7: &f{plays}&7 played, &f{wins}&7 won, bet &f{wagered}&7, profit {profit}&7, best &f{biggest}"
+  empty: "&8 • &7No games played yet."
+
+top:
+  header: "{prefix}&7Top players by &f{board}&7:"
+  line: "&8 {rank}. &f{player} &7- &e{value}"
+  empty: "&8 • &7Nobody has played yet."
+  boards:
+    profit: "profit"
+    wagered: "total bet"
+    biggest: "biggest payout"
+
+jackpot:
+  line: "{prefix}&7{machine}&7: &6{amount}"
+  none: "{prefix}&7No machine has a jackpot."
+  no-jackpot: "{prefix}&c'{input}' is not a machine with a jackpot."
+  set: "{prefix}&aThe jackpot of {machine}&a is now &f{amount}&a."
+
+rtp:
+  header: "{prefix}&7Average share of every bet paid back (the house keeps the rest):"
+  line: "&8 • &f{game}&7: &a{rtp}% {note}"
+  note-blackjack: "&8(with perfect basic strategy)"
+  note-jackpot: "&8(+{contribution}% into the jackpot, hit about every {spins} spins)"
+
+house:
+  header: "{prefix}&7What each game took (bets minus payouts) so far:"
+  line: "&8 • &f{game}&7: &f{plays}&7 rounds, bet &f{wagered}&7, house &e{profit}&7, paid back &a{rtp}%"
+
+link:
+  done: "{prefix}&aRight-clicking this {block} now opens &f{target}&a."
+  invalid: "{prefix}&c'{input}' is not a game. Use a game id or slots:<machine>."
+  no-block: "{prefix}&cLook at a block (within 6 blocks)."
+  not-linked: "{prefix}&7That block doesn't open a game."
+  removed: "{prefix}&aThat block no longer opens &f{target}&a."
+  removed-by-break: "{prefix}&7The block you broke opened &f{target}&7; the link was removed."
+  broken: "{prefix}&cThis block opens '&f{target}&c', which doesn't exist anymore. An admin can /casino unlink it."
+
+admin:
+  reloaded: "{prefix}&aConfiguration, slot machines ({machines}), menus and messages reloaded."
+  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
+  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."

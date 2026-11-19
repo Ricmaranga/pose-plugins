@@ -1,0 +1,181 @@
+# ===========================================================
+#                  bbCasino slot machines
+#  Add, remove or change machines here; /casino reload (or just save: auto-reload).
+#  This file is never auto-updated, so machines you delete stay deleted.
+#  Check the maths of every machine with /casino rtp.
+# ===========================================================
+#
+# machines:
+#   <id>:                          # a-z, 0-9, - and _ ; players open it with /casino slots <id>
+#     name: "&cFruit Frenzy"
+#     icon: SWEET_BERRIES          # item in the machine list (material or head-<base64>)
+#     description: ["&7..."]       # lore in the machine list
+#     permission: ""               # "" = everyone with bbcasino.play.slots
+#     currency / min-bet / max-bet / chips   # optional, override the slots settings in config.yml
+#     reels: 3                     # 3 or 5. There are always 3 rows.
+#     lines:                       # paylines: the row (0 top, 1 middle, 2 bottom) on each reel
+#       - [1, 1, 1]
+#     symbols:
+#       <symbol id>:
+#         material: SWEET_BERRIES  # or head-<base64>
+#         name: "&cCherry"
+#         custom-model-data: 0     # for resource packs
+#         weight: 30               # chance on every reel, or one per reel: [30, 30, 20]
+#         pays:                    # matching symbols from the LEFT on a line -> times the TOTAL bet
+#           2: 0.5                 #   a count without an entry uses the closest lower one,
+#           3: 2                   #   so "1: 1" means "one or more"
+#         wild: false              # stands in for every symbol except the scatter (max one wild)
+#         scatter: false           # pays by how many are anywhere on screen, lines don't matter (max one)
+#     jackpot:                     # optional progressive jackpot
+#       symbol: seven              # a line of this symbol...
+#       count: 3                   # ...at least this long also wins the jackpot pool
+#       seed: 10000                # the pool starts here (and restarts here after a win)
+#       contribution: 0.02         # share of every bet added to the pool
+#
+# Every visible cell is drawn on its own from its reel's weights. Payouts are multiples of the TOTAL bet,
+# so players read "3 x Bell = 10x" exactly as it pays.
+
+machines:
+
+  fruits:
+    name: "&c&lFruit Frenzy"
+    icon: SWEET_BERRIES
+    description:
+      - "&7The classic: 3 reels, 5 lines."
+      - "&7Two cherries already pay!"
+    reels: 3
+    lines:
+      - [1, 1, 1]
+      - [0, 0, 0]
+      - [2, 2, 2]
+      - [0, 1, 2]
+      - [2, 1, 0]
+    symbols:
+      cherry:
+        material: SWEET_BERRIES
+        name: "&cCherry"
+        weight: 24
+        pays: {2: 0.25, 3: 2}
+      apple:
+        material: APPLE
+        name: "&cApple"
+        weight: 20
+        pays: {3: 2.5}
+      melon:
+        material: MELON_SLICE
+        name: "&aMelon"
+        weight: 16
+        pays: {3: 5}
+      golden-apple:
+        material: GOLDEN_APPLE
+        name: "&6Golden Apple"
+        weight: 10
+        pays: {3: 10}
+      bell:
+        material: BELL
+        name: "&eBell"
+        weight: 6
+        pays: {3: 25}
+      diamond:
+        material: DIAMOND
+        name: "&bDiamond"
+        weight: 3
+        pays: {3: 80}
+
+  gems:
+    name: "&b&lGem Mine"
+    icon: DIAMOND_PICKAXE
+    description:
+      - "&75 reels, 9 lines."
+      - "&7The &bPickaxe &7is wild,"
+      - "&7Nether Stars pay anywhere."
+    reels: 5
+    lines:
+      - [1, 1, 1, 1, 1]
+      - [0, 0, 0, 0, 0]
+      - [2, 2, 2, 2, 2]
+      - [0, 1, 2, 1, 0]
+      - [2, 1, 0, 1, 2]
+      - [0, 0, 1, 2, 2]
+      - [2, 2, 1, 0, 0]
+      - [1, 0, 0, 0, 1]
+      - [1, 2, 2, 2, 1]
+    symbols:
+      coal:
+        material: COAL
+        name: "&8Coal"
+        weight: 30
+        pays: {3: 0.4, 4: 1.2, 5: 4}
+      iron:
+        material: IRON_INGOT
+        name: "&fIron"
+        weight: 25
+        pays: {3: 0.5, 4: 2, 5: 5}
+      gold:
+        material: GOLD_INGOT
+        name: "&6Gold"
+        weight: 20
+        pays: {3: 1, 4: 3, 5: 10}
+      emerald:
+        material: EMERALD
+        name: "&aEmerald"
+        weight: 14
+        pays: {3: 2, 4: 6, 5: 25}
+      diamond:
+        material: DIAMOND
+        name: "&bDiamond"
+        weight: 9
+        pays: {3: 3.5, 4: 15, 5: 60}
+      pickaxe:
+        material: DIAMOND_PICKAXE
+        name: "&b&lPickaxe &7(wild)"
+        weight: 4
+        wild: true
+        pays: {3: 6, 4: 30, 5: 200}
+      star:
+        material: NETHER_STAR
+        name: "&e&lNether Star &7(scatter)"
+        weight: 4
+        scatter: true
+        pays: {3: 1.5, 4: 10, 5: 50}
+
+  sevens:
+    name: "&e&lLucky Sevens"
+    icon: NETHER_STAR
+    description:
+      - "&73 reels, 1 line, big wins."
+      - "&7Three &eLucky 7s &7win the"
+      - "&6progressive jackpot&7!"
+    reels: 3
+    lines:
+      - [1, 1, 1]
+    symbols:
+      blank:
+        material: LIGHT_GRAY_STAINED_GLASS_PANE
+        name: "&8-"
+        weight: 30
+      cherry:
+        material: SWEET_BERRIES
+        name: "&cCherry"
+        weight: 14
+        pays: {1: 2, 2: 5, 3: 15}
+      bar:
+        material: IRON_BARS
+        name: "&7BAR"
+        weight: 12
+        pays: {3: 30}
+      bell:
+        material: BELL
+        name: "&eBell"
+        weight: 7
+        pays: {3: 60}
+      seven:
+        material: NETHER_STAR
+        name: "&e&lLucky 7"
+        weight: 3
+        pays: {3: 200}
+    jackpot:
+      symbol: seven
+      count: 3
+      seed: 10000
+      contribution: 0.02

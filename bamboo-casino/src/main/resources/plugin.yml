@@ -1,0 +1,55 @@
+name: bbCasino
+version: '${project.version}'
+main: it.bamboo.casino.BambooCasino
+api-version: '1.20'
+description: Casino games in animated menus
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ Vault, PlayerPoints, PlaceholderAPI ]
+
+commands:
+  casino:
+    description: Open the casino
+    usage: /casino help
+    aliases: [ cas, gamble ]
+
+permissions:
+  bbcasino.use:
+    description: Open the casino, see stats, the leaderboard and jackpots
+    default: true
+  bbcasino.play.*:
+    description: Play every game
+    default: true
+    children:
+      bbcasino.play.blackjack: true
+      bbcasino.play.roulette: true
+      bbcasino.play.slots: true
+      bbcasino.play.baccarat: true
+      bbcasino.play.crash: true
+      bbcasino.play.wheel: true
+      bbcasino.play.plinko: true
+      bbcasino.play.coinflip: true
+  bbcasino.play.blackjack:
+    default: true
+  bbcasino.play.roulette:
+    default: true
+  bbcasino.play.slots:
+    default: true
+  bbcasino.play.baccarat:
+    default: true
+  bbcasino.play.crash:
+    default: true
+  bbcasino.play.wheel:
+    default: true
+  bbcasino.play.plinko:
+    default: true
+  bbcasino.play.coinflip:
+    default: true
+  bbcasino.stats.others:
+    description: /casino stats <player>
+    default: op
+  bbcasino.admin:
+    description: rtp, house, jackpot set, link, unlink, reload
+    default: op
+    children:
+      bbcasino.stats.others: true

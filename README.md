@@ -8,6 +8,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbSpawners** | `bbSpawners-1.0.0.jar` | 1.0.0 | Upgradable, stackable spawners with a GUI shop, levels, virtual loot storage, selling, chest output, per-player limits, store-only (Tebex) upgrades and a full in-game editor. | 35285 |
 | **bbTrophies** | `bbTrophies-3.0.0.jar` | 3.0.0 | Collectible trophies: players unlock trophies and place them in a personal showcase GUI; admins design trophies in game. Successor of *Trophies 2.x* (imports its data). | 25989 |
 | **bbBattlepass** | `bbBattlepass-1.0.0.jar` | 1.0.0 | Seasonal battle passes: players earn XP, level up and claim free and premium rewards; admins build passes and rewards in game. | — |
+| **bbCasino** | `bbCasino-1.0.0.jar` | 1.0.0 | Casino games in animated menus: blackjack, roulette, slot machines (with progressive jackpots), baccarat, crash, wheel of fortune, plinko and player-vs-player coinflip. Crash-safe bets, stats and leaderboards. | — |
 
 ---
 
@@ -19,8 +20,9 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 4. [bbSpawners](#4-bbspawners)
 5. [bbTrophies](#5-bbtrophies)
 6. [bbBattlepass](#6-bbbattlepass)
-7. [For developers](#7-for-developers)
-8. [Troubleshooting and FAQ](#8-troubleshooting-and-faq)
+7. [bbCasino](#7-bbcasino)
+8. [For developers](#8-for-developers)
+9. [Troubleshooting and FAQ](#9-troubleshooting-and-faq)
 
 ---
 
@@ -47,7 +49,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 ### Install
 
 1. Stop the server.
-2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`).
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`).
 3. Start the server. Each plugin creates its own folder:
 
 ```
@@ -55,7 +57,8 @@ plugins/
 ├── bbCore/        config.yml, messages.yml
 ├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
 ├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
-└── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
+├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
+└── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
 ```
 
 4. Check `/bbcore modules` — it lists every Bamboo plugin that loaded — and `/bbcore currencies` to see which currencies are usable.
@@ -93,9 +96,9 @@ Each plugin has a `messages.yml` with every text it sends.
 
 When a plugin update adds an option, it is added to your existing file **with its comment**, and your existing values are never changed. A file with a YAML error is never touched ("has a YAML error and was NOT updated" in the console).
 
-Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml` and bbBattlepass' `passes.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`).
+Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml`, bbBattlepass' `passes.yml` and bbCasino's `slots.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`, bbCasino's `games.wheel.segments` and `games.plinko.boards`).
 
-### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass)
+### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino)
 
 With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
 
@@ -450,7 +453,7 @@ Purchases run in a safe order: check access → use credits → take payment →
 
 | Section / option | Default | Meaning |
 |---|---|---|
-| `auto-reload` | `true` | Reload when a file is saved ([2.4](#24-automatic-reload-bbspawners-bbtrophies-bbbattlepass)) |
+| `auto-reload` | `true` | Reload when a file is saved ([2.4](#24-automatic-reload-bbspawners-bbtrophies-bbbattlepass-bbcasino)) |
 | **`entities`** | | |
 | `allowed` | `[]` | Empty = every mob that can exist in a spawner; otherwise only these |
 | `blocked` | `ENDER_DRAGON, WITHER, ARMOR_STAND` | Never allowed (shop, placing, give) |
@@ -1107,9 +1110,177 @@ passes:
 
 ---
 
-## 7. For developers
+## 7. bbCasino
 
-### 7.1 Building
+Casino games played in **animated menus**: reels that spin and stop one by one, a roulette wheel that slows down under the pointer, cards dealt face down and turned over, a light running around a wheel of fortune, a Plinko ball bouncing down the pegs, a rocket climbing until it explodes, and a coin turning between two players' heads. Bets use any bbCore currency (Vault money by default), with limits per game, and the house edge of every game can be checked with `/casino rtp`.
+
+| Game | How it plays | Pays back on average (defaults) |
+|---|---|---|
+| **Blackjack** | Against the dealer. Hit, stand, double, split (one split), optional surrender. 6 decks, blackjack pays 3:2, dealer stands on soft 17 and peeks for blackjack | ~99.5% with perfect strategy |
+| **Roulette** | European (one 0) or American (0 and 00). Red/black, odd/even, 1-18/19-36, dozens, columns and single numbers, several bets at once | 97.3% (European) |
+| **Slot machines** | Any number of machines in `slots.yml`: 3 or 5 reels, your own paylines, wild and scatter symbols, optional progressive jackpot. Three ship by default (below) | 94.5–96.2% |
+| **Baccarat** | Punto Banco with the standard drawing rules. Bet on Player (1:1), Banker (0.95:1) or Tie (8:1) | 98.9% banker, 98.8% player, 85.6% tie |
+| **Crash** | The multiplier climbs until the rocket explodes; cash out in time (or set an auto cash-out) | 97% |
+| **Wheel of Fortune** | 26 cells around the menu, each with the same chance; you win your bet times the cell | 96.2% |
+| **Plinko** | 9 bins, three risk levels (low / medium / high), edges pay the most | 96.3–96.7% |
+| **Coinflip** | Player against player: put up a bet, another player matches it, the coin decides. The winner gets both bets minus the house tax | 95% (5% tax) |
+
+The three default slot machines:
+
+| Machine | Reels / lines | Special | Pays back |
+|---|---|---|---|
+| **Fruit Frenzy** (`fruits`) | 3 reels, 5 lines | Two cherries already pay | 94.9% |
+| **Gem Mine** (`gems`) | 5 reels, 9 lines | Pickaxe is wild, Nether Stars pay anywhere | 96.2% |
+| **Lucky Sevens** (`sevens`) | 3 reels, 1 line | Three Lucky 7s win the progressive jackpot (2% of every bet goes into it) | 92.5% + 2% jackpot |
+
+### 7.1 How it works for players
+
+- `/casino` opens the lobby: every game, the player's totals (games, wins, total bet, profit, biggest payout) and the leaderboard. `/casino <game>` opens a game directly, e.g. `/casino blackjack`, `/casino slots gems`.
+- Every game has the same **bet bar** at the bottom: chips (left-click adds, right-click removes, shift = ten chips), the bet with the balance and limits (click to type an amount such as `2.5k`, right-click for the minimum, shift-click for the maximum), a back button, and the game's button (SPIN, DEAL, LAUNCH, DROP...). The last bet is remembered per game until the restart.
+- **Roulette** is different: the chips *select* a value, then each click on the table puts one chip on that bet (right-click takes it back, shift-right-click clears the bet). Single numbers are on their own screen. Chips stay on the table, so SPIN again plays the same bets; *Clear* takes them back.
+- **Baccarat**: click *Bet on PLAYER / TIE / BANKER* to bet and deal; *Deal again* repeats the last bet.
+- **Crash**: closing the menu mid-flight cashes out at the current multiplier. The auto cash-out button takes a multiplier typed in chat.
+- **Coinflip**: `/casino coinflip` lists open coinflips (click one to accept, click your own to cancel), *Create* opens a bet bar, `/casino coinflip <amount>` creates one directly. Up to 3 open per player; they are refunded when they expire (30 minutes), when the creator logs out, and on restart.
+- Big wins (10x the bet or more by default) and jackpots are announced to the whole server.
+
+**Closing a menu never costs anything.** The result of a round is drawn when it starts; the animation only shows it. Close the menu mid-spin and the round finishes at once and pays, and the result is sent in chat. A blackjack hand waiting for a decision is kept instead: `/casino` brings the player back to it, and after 60 seconds without a decision (or on logout) the hand stands by itself.
+
+**One round at a time.** A player can't start a game while a round is running in another one.
+
+### 7.2 Commands
+
+Main command `/casino`, aliases `/cas`, `/gamble`.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/casino` | `bbcasino.use` | Lobby (or back to the round left running) |
+| `/casino blackjack\|roulette\|baccarat\|crash\|wheel\|plinko` | `bbcasino.use` + `bbcasino.play.<game>` | Open a game |
+| `/casino slots [machine]` | `bbcasino.use` + `bbcasino.play.slots` | Machine list, or one machine |
+| `/casino coinflip [amount]` (`cf`) | `bbcasino.use` + `bbcasino.play.coinflip` | Open coinflips, or create one |
+| `/casino stats [player]` | `bbcasino.use` (`bbcasino.stats.others` for others) | Stats per game (console OK with a player) |
+| `/casino top [profit\|wagered\|biggest]` | `bbcasino.use` | Top 10 in the `leaderboard-currency` |
+| `/casino jackpot [machine]` | `bbcasino.use` | Current jackpots |
+| `/casino jackpot <machine> <amount>` | `bbcasino.admin` | Set a jackpot pool (events, compensation) |
+| `/casino rtp` (`odds`) | `bbcasino.admin` | Theoretical return of every game, board and machine, from the current config |
+| `/casino house` | `bbcasino.admin` | What every game actually took and paid back so far |
+| `/casino link <game\|slots:machine>` | `bbcasino.admin` | The block you look at opens that game when right-clicked |
+| `/casino unlink` | `bbcasino.admin` | Remove the link from the block you look at (breaking the block removes it too) |
+| `/casino reload` (`rl`) | `bbcasino.admin` | Reload config.yml, slots.yml, gui.yml, messages.yml, links.yml |
+
+**Building a casino floor:** put a block (a jukebox, a lectern, a dispenser...) where a machine should be, look at it and run `/casino link slots:sevens`. Right-clicking it opens Lucky Sevens; the block itself can't be used any more.
+
+### 7.3 Permissions
+
+| Permission | Default | Meaning |
+|---|---|---|
+| `bbcasino.use` | everyone | Lobby, stats, leaderboard, jackpots, linked blocks |
+| `bbcasino.play.<game>` | everyone | Play a game (`blackjack`, `roulette`, `slots`, `baccarat`, `crash`, `wheel`, `plinko`, `coinflip`). `bbcasino.play.*` = all |
+| `bbcasino.stats.others` | op | `/casino stats <player>` |
+| `bbcasino.admin` | op | rtp, house, jackpot set, link, unlink, reload; includes `stats.others` |
+
+A slot machine can also require its own permission (`permission:` in `slots.yml`), e.g. a VIP-only machine.
+
+### 7.4 Money safety
+
+- **Fair draws.** Outcomes use `SecureRandom`, and cards come from a freshly shuffled shoe every round (no card counting, no streaks between rounds).
+- **Paid exactly once.** A round is settled by the last step of its animation, which runs exactly once whether the player watches, closes the menu, logs out, or the server stops (`/stop` pays every running round first).
+- **Crash-safe ledger.** Every bet is written to `ledger.yml` as soon as it is taken and removed when the round is settled. Bets still there at startup belong to rounds a crash interrupted: they are **refunded** when the player next joins (and logged in the console).
+- **Never paid twice.** The bet is closed in the ledger before the payout is deposited. A payout that can't be made right now (player offline, currency unavailable) is recorded as owed and paid on the next join.
+- **Limits** are checked on every bet (roulette: all bets on the table together). Doubling and splitting at blackjack take the extra bet like at a real table, even above the maximum.
+- Whole-number currencies (XP levels, items, PlayerPoints) pay rounded **down**; money pays to the cent.
+
+### 7.5 config.yml
+
+```yaml
+auto-reload: true
+defaults:                    # every game, unless the game's own section says otherwise
+  currency: vault            # any bbCore currency
+  min-bet: 10
+  max-bet: 100000
+  chips: [10, 100, 1000, 10000, 50000]    # up to 5
+decision-timeout-seconds: 60 # blackjack hand left waiting -> stand
+broadcast: {enabled: true, min-multiplier: 10, min-amount: 0}
+leaderboard-currency: vault
+
+games:
+  blackjack: {decks: 6, blackjack-pays: 1.5, dealer-hits-soft-17: false, dealer-peeks: true,
+              double: true, double-after-split: true, split: true, split-aces-one-card: true, surrender: false}
+  roulette: {type: european}               # or american
+  slots: {}                                # machines are in slots.yml
+  baccarat: {decks: 8, banker-pays: 0.95, tie-pays: 8, tie-pushes: true}
+  crash: {house-edge: 0.03, max-multiplier: 100, speed: 0.07}
+  wheel:
+    segments:                              # what each kind of cell pays and looks like
+      lose: {multiplier: 0, material: GRAY_CONCRETE, name: "&7Lose"}
+      x2: {multiplier: 2, material: LIGHT_BLUE_CONCRETE, name: "&b2x"}
+    layout: [lose, x2, ...]                # the 26 cells, clockwise from the top-left corner
+  plinko:
+    boards:
+      low: {name: "&aLow risk", multipliers: [9 numbers], weights: [9 numbers]}
+  coinflip: {tax: 0.05, max-open-per-player: 3, expire-minutes: 30, announce-min: 10000}
+
+sounds:                      # "key volume pitch", "" = silent
+  win: "entity.player.levelup 0.8 1.4"
+```
+
+Every game section accepts `enabled`, `currency`, `min-bet`, `max-bet` and `chips`. For example, crash paid in PlayerPoints with its own limits: `crash: {currency: playerpoints, min-bet: 1, max-bet: 500, chips: [1, 10, 50, 100]}`.
+
+**Tuning the odds.** The wheel's odds are how many of the 26 cells each segment has. Plinko weights are relative (`[1, 8, 28, 56, 70, 56, 28, 8, 1]` is the classic bell curve). After any change, `/casino rtp` shows the new return; keep it below 100% or the server prints money.
+
+### 7.6 slots.yml
+
+```yaml
+machines:
+  fruits:                       # id: a-z, 0-9, - and _
+    name: "&c&lFruit Frenzy"
+    icon: SWEET_BERRIES
+    description: ["&7The classic: 3 reels, 5 lines."]
+    permission: ""              # "" = anyone with bbcasino.play.slots
+    # currency / min-bet / max-bet / chips / enabled: optional, override the slots settings
+    reels: 3                    # 3 or 5; there are always 3 rows
+    lines:                      # one row per reel: 0 top, 1 middle, 2 bottom
+      - [1, 1, 1]
+      - [0, 1, 2]
+    symbols:
+      cherry:
+        material: SWEET_BERRIES # or head-<base64>
+        name: "&cCherry"
+        weight: 24              # or one per reel: [24, 24, 20]
+        pays: {2: 0.25, 3: 2}   # matching from the LEFT on a line -> times the TOTAL bet
+      pickaxe: {material: DIAMOND_PICKAXE, name: "&bWild", weight: 4, wild: true, pays: {3: 6}}
+      star: {material: NETHER_STAR, name: "&eScatter", weight: 4, scatter: true, pays: {3: 1.5}}
+    jackpot:                    # optional
+      symbol: seven
+      count: 3                  # a line of at least this many also wins the pool
+      seed: 10000               # the pool starts (and restarts) here
+      contribution: 0.02        # share of every bet added to the pool
+```
+
+- Each visible cell is drawn on its own from its reel's weights; payouts are multiples of the **total** bet, so the pay table in the menu reads exactly as it pays.
+- A count without its own entry uses the closest lower one: `{1: 2}` on a cherry means "one or more cherries from the left".
+- The **wild** stands in for every symbol except the scatter, and pays its own line when that's worth more. The **scatter** pays by how many are anywhere on screen. At most one of each per machine.
+- Broken machines are skipped with the reason in the console. The file is never auto-updated, so deleted machines stay deleted.
+
+### 7.7 gui.yml, messages.yml and data files
+
+`gui.yml` holds menu titles, the lobby buttons (slot, material, name, lore), the bet bar, the playing cards (material per suit, colours, and `custom-model-data-start` so a resource pack can give every card its own texture), and the materials of every board (felt, sky, rocket, wheel light, pegs, ball, lamps). Every key has a built-in default, so you can delete what you don't change.
+
+`messages.yml` (prefix `&8[&6Casino&8] &r`): game names (`games.*`), bet errors (`bet.*`), round results (`result.*`; `lose`, `partial` and `push` are only sent when the player closed the menu before the end), broadcasts, coinflip, stats, top, rtp, house and link messages.
+
+Data files, all written in the background:
+
+| File | Holds |
+|---|---|
+| `stats.db` | SQLite: plays, wins, total bet, total paid and biggest payout per player, game (each slot machine separately) and currency |
+| `ledger.yml` | Bets in play and money owed to players (see [7.4](#74-money-safety)). Don't edit it while the server runs |
+| `jackpots.yml` | Jackpot pool of each machine (saved every 5 seconds and on shutdown) |
+| `links.yml` | Blocks that open a game |
+
+---
+
+## 8. For developers
+
+### 8.1 Building
 
 ```bash
 mvn clean package      # from the repository root: builds every module and runs the unit tests
@@ -1121,10 +1292,11 @@ mvn clean package      # from the repository root: builds every module and runs 
 | `bamboo-spawners` | `bamboo-spawners/target/bbSpawners-1.0.0.jar` |
 | `bamboo-trophies` | `bamboo-trophies/target/bbTrophies-3.0.0.jar` |
 | `bamboo-battlepass` | `bamboo-battlepass/target/bbBattlepass-1.0.0.jar` |
+| `bamboo-casino` | `bamboo-casino/target/bbCasino-1.0.0.jar` |
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 
-### 7.2 Repository layout
+### 8.2 Repository layout
 
 ```
 pom.xml                    parent: Java 21, dependency versions, modules
@@ -1132,6 +1304,7 @@ bamboo-core/               it.bamboo.core       bbCore
 bamboo-spawners/           it.bamboo.spawners   bbSpawners
 bamboo-trophies/           it.bamboo.trophies   bbTrophies (own version, 3.0.0)
 bamboo-battlepass/         it.bamboo.battlepass bbBattlepass
+bamboo-casino/             it.bamboo.casino     bbCasino
 system_architecture.md     design rules: read before changing the plugins
 implementation_plan.md     original design and exploit checklist
 docs/                      diagrams
@@ -1139,7 +1312,7 @@ docs/                      diagrams
 
 Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
 
-### 7.3 Writing a new Bamboo plugin
+### 8.3 Writing a new Bamboo plugin
 
 ```java
 public final class MyPlugin extends BambooPlugin {
@@ -1162,7 +1335,7 @@ public final class MyPlugin extends BambooPlugin {
 
 `plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), bStats, the update check, safe enabling (an exception disables the plugin cleanly) and closing the plugin's menus on disable. Inside: `messages()`, `tasks()`, `core()`.
 
-### 7.4 bbCore API tour
+### 8.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
@@ -1190,13 +1363,13 @@ public final class MyPlugin extends BambooPlugin {
 - Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
 - Everything except file I/O runs on the main thread.
 
-### 7.5 Tests
+### 8.5 Tests
 
-`mvn test` runs 96 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 140 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the RTP of every shipped default, animation timelines (bbCasino). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
-## 8. Troubleshooting and FAQ
+## 9. Troubleshooting and FAQ
 
 **A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 3+" → update bbCore to the same release as the plugin.
 
@@ -1221,6 +1394,12 @@ public final class MyPlugin extends BambooPlugin {
 **Players don't get playtime XP.** XP only goes to *active* passes (enabled, between start and end), needs `bbbattlepass.earn.playtime`, and with `require-movement: true` only counts minutes in which the player moved the camera.
 
 **A battle pass reward says "can't be given right now".** It pays a currency that is unknown or unavailable (e.g. `vault` without an economy plugin). Check `/bbcore currencies`; the console names the currency. Nothing was marked as claimed.
+
+**A casino game says the currency is not available.** The game's `currency` (default `vault`) needs Vault and an economy plugin, or the plugin behind it; check `/bbcore currencies`. Nothing was taken.
+
+**A player says the server took their casino bet during a crash.** It is refunded automatically on their next join (the console logged the interrupted round at startup). Money the casino owes is kept in `ledger.yml` until paid.
+
+**I changed the casino payouts and want to know if the house still wins.** Run `/casino rtp`: every game, wheel, Plinko board and slot machine below 100% keeps money with the house on average. `/casino house` shows what actually happened so far.
 
 **Two plugins fight over `/trophies`.** The old Trophies jar is still installed; remove it after the import.
 

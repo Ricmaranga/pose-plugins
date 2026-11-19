@@ -69,6 +69,30 @@
 - `Material.isItem()`/`isAir()` and `ItemStack` meta need a server in 1.20.6: keep that out of unit-tested code paths
   (`PassCodec.parseSpec` is the pure part of item parsing).
 
+## bbCasino
+- Game rules are pure Java in `engine/*` (no Bukkit; unit tested). Menus in `gui/game/*` extend `GameMenu`, which owns the
+  bet bar and the round lifecycle: `startRound` (Bank.take + SessionManager.begin) → animate → `settle` (Bank.settle).
+- **The outcome is decided before the animation starts.** Animations are `Timeline`s (frames + one final step) or a
+  `Tickable` (Crash's flight) on the single shared `Animator` task. The final step settles; `finish()` skips the frames and
+  runs it, so closing the menu, quitting and `/stop` all pay exactly once. Never put state needed for the result in frames.
+- `BambooGui.fillEmpty` only skips slots with *buttons*: menus fill the background first, then `put()` board items.
+- Closing a menu fires `onClose` while the view still shows it, so `GameMenu` tracks `closed` itself (`isWatching()`).
+- One round per player (`SessionManager`); `/casino` resumes it. Blackjack overrides `onClosedMidRound` to keep a hand
+  waiting for a decision (timeout = stand all); everything else skips to the end. Crash: close = cash out now
+  (instant-crash rounds stay lost).
+- Money: `Bank` is the only place that withdraws/deposits. Every stake is in `ledger.yml` (`Ledger`) from withdrawal to
+  settlement; settle closes the ledger entry **before** depositing; failed/offline deposits become `owed` (paid on join);
+  stakes still open at startup become refunds. Whole-number currencies pay rounded down.
+- Coinflip offers are escrowed stakes, not sessions. Both players' stakes are settled (winner: pot x (1 - tax), loser: 0);
+  offers are refunded on expiry, creator quit and shutdown. The flip view opens for the creator only if they are idle.
+- Slots: each visible cell is drawn independently from per-reel weights, so `SlotMath` computes the exact RTP by
+  enumerating one line (symbols^reels) x lines, plus a DP for the scatter count. Payouts are multiples of the total bet.
+  The jackpot pool gets its contribution and is taken at spin time; `JackpotStore` flushes every 5 s.
+- Tests assert every shipped default (3 machines, wheel, 3 Plinko boards) keeps an RTP between 90% and 99%.
+- Disable order: `sessions.endAll()` → `animator.finishAll()` → `coinflips.shutdown()` → flush jackpots/ledger → close
+  `stats.db`. bbCore's GuiListener closes our menus on `PluginDisableEvent` *before* `onDisable`, which already settles
+  instant games via `onClose`.
+
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
   one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

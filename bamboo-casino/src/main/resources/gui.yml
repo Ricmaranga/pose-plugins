@@ -1,0 +1,213 @@
+# ===========================================================
+#  bbCasino menus. Buttons: slot, material (or "head-<base64>"),
+#  name, lore, glow, amount, custom-model-data.
+#  Game boards (reels, wheel, table, sky...) have a fixed layout;
+#  their materials and texts can be changed here. Every key also
+#  has a built-in default, so you can delete what you don't change.
+# ===========================================================
+
+# ---------------------------------------------------------------- shared
+
+# Under every game. Chips: left-click adds, right-click removes, shift = 10 chips.
+bet-bar:
+  # One material per chip, smallest first.
+  chip-materials: [IRON_NUGGET, GOLD_NUGGET, EMERALD, DIAMOND, NETHERITE_SCRAP]
+  chip:
+    name: "&e{chip}"
+    lore:
+      - "&7Left-click: &a+{chip}"
+      - "&7Right-click: &c-{chip}"
+      - "&8Shift: ten at once"
+  bet:
+    material: GOLD_INGOT
+    name: "&6&lBet: &e{bet}"
+    lore:
+      - "&7Balance: &f{balance}"
+      - "&7Limits: &f{min} &7- &f{max}"
+      - ""
+      - "&eClick: type an amount"
+      - "&eRight-click: minimum"
+      - "&eShift-click: maximum"
+  back:
+    material: ARROW
+    name: "&c← Casino"
+    lore: ["&7Back to the casino lobby"]
+  running:
+    material: CLOCK
+    name: "&7Playing..."
+    lore: ["&8Good luck!"]
+  locked-filler: GRAY_STAINED_GLASS_PANE
+
+# Playing cards (blackjack, baccarat).
+cards:
+  name: "{color}&l{rank}{suit}"
+  red-color: "&c"
+  black-color: "&f"
+  materials:
+    spades: PAPER
+    hearts: PAPER
+    diamonds: PAPER
+    clubs: PAPER
+  back: BLUE_TERRACOTTA
+  back-name: "&9&l?"
+  # Resource packs: > 0 gives every card its own custom model data: start + 0..51 (spades A-K, hearts, diamonds,
+  # clubs), and start + 52 for the back.
+  custom-model-data-start: 0
+
+# ---------------------------------------------------------------- lobby (/casino)
+
+lobby:
+  title: "&8&lCasino"
+  rows: 5
+  filler: BLACK_STAINED_GLASS_PANE
+  player:
+    slot: 4
+    material: PLAYER_HEAD
+    name: "&e{player}"
+    lore:
+      - "&7Games played: &f{plays}"
+      - "&7Won: &f{wins}"
+      - "&7Total bet: &f{wagered}"
+      - "&7Profit: {profit}"
+      - "&7Biggest payout: &f{biggest}"
+  # {min} {max} = bet limits; slots: {machines}; wheel: {wheel_max}; coinflip: {coinflips}
+  games:
+    blackjack:
+      slot: 10
+      material: PAPER
+      name: "&f&lBlackjack"
+      lore: ["&7Beat the dealer to 21.", "&7Blackjack pays 3:2.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    roulette:
+      slot: 12
+      material: CLOCK
+      name: "&c&lRoulette"
+      lore: ["&7Red or black? Pick a number", "&7and watch the wheel.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    baccarat:
+      slot: 14
+      material: MAP
+      name: "&9&lBaccarat"
+      lore: ["&7Player, Banker or Tie:", "&7closest to 9 wins.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    slots:
+      slot: 16
+      material: GOLD_BLOCK
+      name: "&e&lSlot machines"
+      lore: ["&7Spin the reels on {machines}", "&7different machines.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    crash:
+      slot: 28
+      material: FIREWORK_ROCKET
+      name: "&a&lCrash"
+      lore: ["&7Cash out before the", "&7rocket explodes!", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    wheel:
+      slot: 30
+      material: SUNFLOWER
+      name: "&6&lWheel of Fortune"
+      lore: ["&7Spin the wheel for", "&7up to {wheel_max}.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    plinko:
+      slot: 32
+      material: SNOWBALL
+      name: "&b&lPlinko"
+      lore: ["&7Drop the ball, hit the", "&7edges for big wins.", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+    coinflip:
+      slot: 34
+      material: GOLD_NUGGET
+      name: "&d&lCoinflip"
+      lore: ["&7Bet against another player.", "&7Open coinflips: &f{coinflips}", "", "&7Bet: &f{min} &7- &f{max}", "", "&aClick to play"]
+  no-permission: "&cYou can't play this game."
+  top:
+    slot: 40
+    material: GOLDEN_HELMET
+    name: "&6&lTop players"
+    lore: ["&7Click to see who won the most."]
+  close:
+    slot: 44
+    material: BARRIER
+    name: "&cClose"
+
+slots-picker:
+  title: "&8Slot machines"
+  jackpot-line: "&6Jackpot: &e{jackpot}"
+
+# ---------------------------------------------------------------- games
+
+slots-menu:
+  title: "&8{machine}"
+  filler: BLACK_STAINED_GLASS_PANE
+  frame: GRAY_STAINED_GLASS_PANE
+  # Cabinet lamps under the reels; they chase each other while the reels spin.
+  lamp-a: YELLOW_STAINED_GLASS_PANE
+  lamp-b: RED_STAINED_GLASS_PANE
+  pay-line: "&8{count}x &7→ &f{multiplier}"
+  win-line: "&7Line {line}: &f{count}x {symbol} &7= &a{multiplier}"
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lSPIN"
+    lore: ["&7Bet: &e{bet}"]
+
+roulette-menu:
+  title: "&8Roulette"
+  numbers-title: "&8Roulette: numbers"
+  felt: GREEN_STAINED_GLASS_PANE
+  pocket:
+    red: RED_CONCRETE
+    black: BLACK_CONCRETE
+    green: LIME_CONCRETE
+  colors:
+    red: "&cRed"
+    black: "&8Black"
+    green: "&aGreen"
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lSPIN"
+    lore: ["&7On the table: &e{total}"]
+
+blackjack-menu:
+  title: "&8Blackjack"
+  felt: GREEN_STAINED_GLASS_PANE
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lDEAL"
+    lore: ["&7Bet: &e{bet}"]
+
+baccarat-menu:
+  title: "&8Baccarat"
+  felt: GREEN_STAINED_GLASS_PANE
+
+crash-menu:
+  title: "&8Crash"
+  rocket: FIREWORK_ROCKET
+  explosion: FIRE_CHARGE
+  star: GLOWSTONE_DUST
+  sky:
+    low: LIGHT_BLUE_STAINED_GLASS_PANE
+    mid: BLUE_STAINED_GLASS_PANE
+    high: PURPLE_STAINED_GLASS_PANE
+    space: BLACK_STAINED_GLASS_PANE
+    crashed: RED_STAINED_GLASS_PANE
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lLAUNCH"
+    lore: ["&7Bet: &e{bet}"]
+
+wheel-menu:
+  title: "&8Wheel of Fortune"
+  # The light running around the wheel.
+  light: SEA_LANTERN
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lSPIN"
+    lore: ["&7Bet: &e{bet}"]
+
+plinko-menu:
+  title: "&8Plinko"
+  ball: SNOWBALL
+  peg: WHITE_STAINED_GLASS_PANE
+  board-background: GRAY_STAINED_GLASS_PANE
+  play:
+    material: LIME_CONCRETE
+    name: "&a&lDROP"
+    lore: ["&7Bet: &e{bet}"]
+
+coinflip-menu:
+  title: "&8Coinflip"
+  create-title: "&8New coinflip"
+  flip-title: "&8Coinflip"

@@ -1,0 +1,86 @@
+package it.bamboo.casino.gui;
+
+import it.bamboo.casino.BambooCasino;
+import it.bamboo.casino.config.GuiConfig;
+import it.bamboo.casino.engine.cards.Card;
+import it.bamboo.core.gui.ItemTemplate;
+import it.bamboo.core.item.ItemBuilder;
+import it.bamboo.core.item.Skulls;
+import it.bamboo.core.text.Text;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Items the menus draw: material specs from the configs, playing cards, panes. */
+public final class Icons {
+
+    private Icons() {
+    }
+
+    /** A material name or {@code head-<base64>}; {@code def} when it isn't a valid item. */
+    public static ItemStack of(String spec, Material def) {
+        if (spec != null && spec.regionMatches(true, 0, "head-", 0, 5)) return Skulls.fromBase64(spec.substring(5));
+        Material m = spec == null ? null : Material.matchMaterial(spec.trim());
+        return new ItemStack(m != null && m.isItem() ? m : def);
+    }
+
+    public static ItemStack named(ItemStack base, String name, List<String> lore, int amount, boolean glow, int customModelData) {
+        ItemBuilder b = ItemBuilder.of(base).name(name).hideExtras().amount(Math.max(1, amount)).glow(glow);
+        if (lore != null && !lore.isEmpty()) b.lore(lore);
+        if (customModelData != 0) b.customModelData(customModelData);
+        return b.build();
+    }
+
+    public static ItemStack named(ItemStack base, String name, List<String> lore) {
+        return named(base, name, lore, 1, false, 0);
+    }
+
+    /** A plain pane (or any item) with a blank name: background, frames, lamps. */
+    public static ItemStack pane(Material m) {
+        if (m == null || m.isAir()) return null;
+        return ItemBuilder.of(m).name(" ").hideExtras().build();
+    }
+
+    public static ItemStack pane(Material m, String name) {
+        if (m == null || m.isAir()) return null;
+        return ItemBuilder.of(m).name(name).hideExtras().build();
+    }
+
+    public static ItemStack glow(ItemStack item, boolean glow) {
+        if (item == null) return null;
+        return ItemBuilder.of(item).glow(glow).build();
+    }
+
+    /** Template item with placeholders, without click handlers. */
+    public static ItemStack template(ItemTemplate t, Object... placeholders) {
+        return t.toBuilder(placeholders).build().getItemStack();
+    }
+
+    // ------------------------------------------------------------------ cards
+
+    /**
+     * A face-up card. Material per suit and name from gui.yml ({@code cards.*}); with
+     * {@code cards.custom-model-data-start > 0} every card gets its own model id (start + 0..51) for resource packs.
+     */
+    public static ItemStack card(BambooCasino plugin, Card card) {
+        GuiConfig g = plugin.gui();
+        String suit = card.suit().name().toLowerCase(Locale.ROOT);
+        Material m = g.material("cards.materials." + suit, Material.PAPER);
+        String color = card.suit().red() ? g.string("cards.red-color", "&c") : g.string("cards.black-color", "&f");
+        String name = Text.apply(g.string("cards.name", "{color}&l{rank}{suit}"), "color", color,
+                "rank", card.rank().label(), "suit", String.valueOf(card.suit().symbol()));
+        int value = card.rank().value();
+        int amount = card.rank().isFace() || value == 1 ? 1 : value;
+        int start = g.number("cards.custom-model-data-start", 0);
+        return named(new ItemStack(m), name, List.of(), amount, false, start > 0 ? start + card.index() : 0);
+    }
+
+    public static ItemStack cardBack(BambooCasino plugin) {
+        GuiConfig g = plugin.gui();
+        int start = g.number("cards.custom-model-data-start", 0);
+        return named(new ItemStack(g.material("cards.back", Material.BLUE_TERRACOTTA)), g.string("cards.back-name", "&9&l?"),
+                List.of(), 1, false, start > 0 ? start + 52 : 0);
+    }
+}
