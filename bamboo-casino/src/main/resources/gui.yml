@@ -122,6 +122,10 @@ lobby:
     slot: 44
     material: BARRIER
     name: "&cClose"
+  # Added under wheel and crash while their live (server-wide) table is open. {players} {seconds}
+  live-betting: "&c● LIVE &7· {players} player(s) · bets close in {seconds}s"
+  live-playing: "&c● LIVE &7· round in progress"
+  live-idle: "&c● LIVE &7· everyone plays the same round"
 
 slots-picker:
   title: "&8Slot machines"
@@ -167,6 +171,28 @@ blackjack-menu:
     material: LIME_CONCRETE
     name: "&a&lDEAL"
     lore: ["&7Bet: &e{bet}"]
+  # The pane left of each hand; its stack shows the hand's total (the green dye on top shows the hand being played,
+  # the dealer's skull what the dealer shows).
+  hand-colors:
+    active: LIGHT_BLUE_STAINED_GLASS_PANE
+    waiting: WHITE_STAINED_GLASS_PANE
+    doubled: YELLOW_STAINED_GLASS_PANE
+    win: LIME_STAINED_GLASS_PANE
+    push: YELLOW_STAINED_GLASS_PANE
+    lose: RED_STAINED_GLASS_PANE
+  # When the dealer's last card decides the round it lands face down and turns over after this many beats
+  # (half a second each). 0 = no suspense.
+  suspense-beats: 3
+  # The shoe (the player's own; it carries over between rounds). Its stack = decks left.
+  # {cards} left, {total}, {decks}, {cut} = % dealt before a new shoe comes.
+  shoe-name: "&9Shoe &7· &f{cards} cards"
+  shoe-lore:
+    - "&7{decks} decks shuffled together."
+    - "&7Cards left: &f{cards}&7/&f{total}"
+    - ""
+    - "&7A new shoe comes when &f{cut}%"
+    - "&7of it is dealt (the cut card)."
+  shoe-raise: "&7Raising your bet also gets a new one."
 
 baccarat-menu:
   title: "&8Baccarat"
@@ -190,6 +216,8 @@ crash-menu:
 
 wheel-menu:
   title: "&8Wheel of Fortune"
+  # The second screen, where the bet is chosen (chips, amount, what the wheel pays).
+  bet-title: "&8Wheel of Fortune: bet"
   # The light running around the wheel.
   light: SEA_LANTERN
   play:
@@ -211,3 +239,14 @@ coinflip-menu:
   title: "&8Coinflip"
   create-title: "&8New coinflip"
   flip-title: "&8Coinflip"
+
+# ---------------------------------------------------------------- live (server-wide) tables
+# Same look as the solo games (wheel-menu, crash-menu); these are the extra parts.
+
+live-wheel:
+  title: "&8Live Wheel of Fortune"
+
+live-crash:
+  title: "&8Live Crash"
+  # Free places in the players' column on the right.
+  panel: GRAY_STAINED_GLASS_PANE

@@ -5,8 +5,10 @@ import it.bamboo.casino.command.CasinoCommand;
 import it.bamboo.casino.config.CasinoSettings;
 import it.bamboo.casino.config.GameSettings;
 import it.bamboo.casino.config.MachineStore;
+import it.bamboo.casino.engine.cards.PlayerShoe;
 import it.bamboo.casino.link.LinkStore;
 import it.bamboo.casino.listener.PlayerListener;
+import it.bamboo.casino.live.LiveService;
 import it.bamboo.casino.money.Bank;
 import it.bamboo.casino.money.Ledger;
 import it.bamboo.casino.session.Animator;
@@ -35,6 +37,7 @@ public final class BambooCasino extends BambooPlugin {
 
     private final RandomGenerator rng = new SecureRandom();
     private final Map<UUID, Map<String, Double>> lastBets = new HashMap<>();
+    private final Map<UUID, PlayerShoe> shoes = new HashMap<>();
 
     private CasinoSettings settings;
     private MachineStore machines;
@@ -45,6 +48,7 @@ public final class BambooCasino extends BambooPlugin {
     private Animator animator;
     private SessionManager sessions;
     private CoinflipService coinflips;
+    private LiveService live;
     private LinkStore links;
 
     @Override
@@ -76,6 +80,7 @@ public final class BambooCasino extends BambooPlugin {
         sessions = new SessionManager(this);
         coinflips = new CoinflipService(this);
         coinflips.start();
+        live = new LiveService(this);
         links = new LinkStore(this);
 
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
@@ -95,8 +100,10 @@ public final class BambooCasino extends BambooPlugin {
 
     @Override
     protected void onBambooDisable() {
-        // Rounds first (they pay), then whatever still animates, then the coinflips nobody accepted (refunded).
+        // Rounds first (they pay), the live tables (bets waiting are refunded, a round being played pays), then
+        // whatever still animates, then the coinflips nobody accepted (refunded).
         if (sessions != null) sessions.endAll();
+        if (live != null) live.shutdown();
         if (animator != null) animator.finishAll();
         if (coinflips != null) coinflips.shutdown();
         if (jackpots != null) jackpots.saveNow();
@@ -140,8 +147,14 @@ public final class BambooCasino extends BambooPlugin {
         lastBets.computeIfAbsent(player.getUniqueId(), k -> new HashMap<>()).put(table, amount);
     }
 
+    /** The player's blackjack shoe, which carries over between their rounds until they log out. */
+    public PlayerShoe shoe(UUID player) {
+        return shoes.computeIfAbsent(player, k -> new PlayerShoe());
+    }
+
     public void forget(UUID player) {
         lastBets.remove(player);
+        shoes.remove(player);
         stats.forget(player);
     }
 
@@ -181,6 +194,10 @@ public final class BambooCasino extends BambooPlugin {
 
     public CoinflipService coinflips() {
         return coinflips;
+    }
+
+    public LiveService live() {
+        return live;
     }
 
     public LinkStore links() {

@@ -3,11 +3,13 @@ package it.bamboo.casino.gui;
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.config.GameSettings;
+import it.bamboo.casino.live.LiveTable;
 import it.bamboo.casino.stats.StatsStore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
+import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -76,6 +78,17 @@ public final class LobbyMenu extends BambooGui<BambooCasino> {
             if (!allowed) b.addLore(g.string(MENU + ".no-permission", "&cYou can't play this game."));
             // open() defers itself while a click is being handled, so this is safe from a click.
             else b.onClick(e -> Menus.open(plugin, viewer, game, null));
+            LiveTable live = plugin.live().table(game);
+            if (live != null && live.isOpen()) {
+                String line = switch (live.phase()) {
+                    case BETTING -> g.string(MENU + ".live-betting", "&c● LIVE &7· {players} player(s) · bets close in {seconds}s");
+                    case PLAYING, RESULT -> g.string(MENU + ".live-playing", "&c● LIVE &7· round in progress");
+                    case IDLE -> g.string(MENU + ".live-idle", "&c● LIVE &7· everyone plays the same round");
+                };
+                b.addLore("");
+                b.addLore(Text.apply(line, "players", live.bets().size(), "seconds", live.secondsLeft()));
+                if (live.phase() == LiveTable.Phase.BETTING) b.glow(true);
+            }
             setButton(b.build());
         }
 

@@ -1112,16 +1112,16 @@ passes:
 
 ## 7. bbCasino
 
-Casino games played in **animated menus**: reels that spin and stop one by one, a roulette wheel that slows down under the pointer, cards dealt face down and turned over, a light running around a wheel of fortune, a Plinko ball bouncing down the pegs, a rocket climbing until it explodes, and a coin turning between two players' heads. Bets use any bbCore currency (Vault money by default), with limits per game, and the house edge of every game can be checked with `/casino rtp`.
+Casino games played in **animated menus**: reels that spin and stop one by one, a roulette wheel that slows down under the pointer, cards dealt face down and turned over, a light running around a wheel of fortune, a Plinko ball bouncing down the pegs, a rocket climbing until it explodes, and a coin turning between two players' heads. Bets use any bbCore currency (Vault money by default), with limits per game, and the house edge of every game can be checked with `/casino rtp`. The wheel of fortune and crash can also be played **live**: one round for the whole server, where everyone sees the same spin or rocket and every player's bet.
 
 | Game | How it plays | Pays back on average (defaults) |
 |---|---|---|
-| **Blackjack** | Against the dealer. Hit, stand, double, split (one split), optional surrender. 6 decks, blackjack pays 3:2, dealer stands on soft 17 and peeks for blackjack | ~99.5% with perfect strategy |
+| **Blackjack** | Against the dealer. Hit, stand, double, split (one split), optional surrender. 6 decks in each player's own shoe, blackjack pays 3:2, dealer stands on soft 17 and peeks for blackjack | ~99.5% with perfect strategy |
 | **Roulette** | European (one 0) or American (0 and 00). Red/black, odd/even, 1-18/19-36, dozens, columns and single numbers, several bets at once | 97.3% (European) |
 | **Slot machines** | Any number of machines in `slots.yml`: 3 or 5 reels, your own paylines, wild and scatter symbols, optional progressive jackpot. Three ship by default (below) | 94.5–96.2% |
 | **Baccarat** | Punto Banco with the standard drawing rules. Bet on Player (1:1), Banker (0.95:1) or Tie (8:1) | 98.9% banker, 98.8% player, 85.6% tie |
-| **Crash** | The multiplier climbs until the rocket explodes; cash out in time (or set an auto cash-out) | 97% |
-| **Wheel of Fortune** | 26 cells around the menu, each with the same chance; you win your bet times the cell | 96.2% |
+| **Crash** | The multiplier climbs, faster and faster, until the rocket explodes; cash out in time (or set an auto cash-out). Solo or live | 97% |
+| **Wheel of Fortune** | 26 cells around the menu, each with the same chance; you win your bet times the cell. Solo or live | 96.2% |
 | **Plinko** | 9 bins, three risk levels (low / medium / high), edges pay the most | 96.3–96.7% |
 | **Coinflip** | Player against player: put up a bet, another player matches it, the coin decides. The winner gets both bets minus the house tax | 95% (5% tax) |
 
@@ -1138,10 +1138,18 @@ The three default slot machines:
 - `/casino` opens the lobby: every game, the player's totals (games, wins, total bet, profit, biggest payout) and the leaderboard. `/casino <game>` opens a game directly, e.g. `/casino blackjack`, `/casino slots gems`.
 - Every game has the same **bet bar** at the bottom: chips (left-click adds, right-click removes, shift = ten chips), the bet with the balance and limits (click to type an amount such as `2.5k`, right-click for the minimum, shift-click for the maximum), a back button, and the game's button (SPIN, DEAL, LAUNCH, DROP...). The last bet is remembered per game until the restart.
 - **Roulette** is different: the chips *select* a value, then each click on the table puts one chip on that bet (right-click takes it back, shift-right-click clears the bet). Single numbers are on their own screen. Chips stay on the table, so SPIN again plays the same bets; *Clear* takes them back.
+- **Blackjack**: the totals are on the stacks, so nobody has to hover: the green dye on top shows the hand being played, the pane left of each hand that hand's total, the dealer's skull what the dealer shows. Jacks, queens and kings show as 10 cards. A doubled hand gets a yellow pane. When the dealer's last card decides the round, it lands face down and turns over after a few beats. The **shoe** (top right) is the box the dealer draws from: each player has their own, 6 decks shuffled together, and it shows how many cards are left (its stack = decks left). It carries over between rounds and a new shoe comes at the cut card (75% dealt) or when the player raises their bet (see [7.4](#74-money-safety)).
 - **Baccarat**: click *Bet on PLAYER / TIE / BANKER* to bet and deal; *Deal again* repeats the last bet.
-- **Crash**: closing the menu mid-flight cashes out at the current multiplier. The auto cash-out button takes a multiplier typed in chat.
+- **Wheel of Fortune** has two screens: the wheel (result, last results, what it pays, SPIN) and the bet screen (chips, amount), opened by clicking the bet. SPIN on the bet screen goes back to the wheel and spins.
+- **Crash**: the multiplier grows faster the higher it gets (by default 2x after ~9 s, 10x after ~22 s, 100x after ~34 s). Closing the menu mid-flight cashes out at the current multiplier. The auto cash-out button takes a multiplier typed in chat.
 - **Coinflip**: `/casino coinflip` lists open coinflips (click one to accept, click your own to cancel), *Create* opens a bet bar, `/casino coinflip <amount>` creates one directly. Up to 3 open per player; they are refunded when they expire (30 minutes), when the creator logs out, and on restart.
 - Big wins (10x the bet or more by default) and jackpots are announced to the whole server.
+
+**Live wheel and crash.** A live table is one round for the whole server: everyone who opens the game watches the same spin or rocket, and a head for every player shows their bet and, at the end, what they won (crash: who cashed out at what multiplier, and who was still in when it exploded). A round opens with a countdown (20 s wheel, 10 s crash) during which anyone can bet or add to their bet; then bets close and the round plays out. Closing the menu changes nothing: the bet stays in and the result comes in chat. At live crash every player cashes out on their own (button or auto cash-out); logging out mid-flight cashes out at the current multiplier.
+
+There are two ways to run live rounds:
+- **Live mode** (`live.enabled: true` under the game in config.yml): the game is always the shared table. The first bet starts the countdown.
+- **Events**: an admin runs `/casino live wheel start [seconds]` (or `crash`). Everyone gets an announcement, and while that round runs, opening the game joins it. Afterwards the game is solo again. This works whether or not the game is in live mode.
 
 **Closing a menu never costs anything.** The result of a round is drawn when it starts; the animation only shows it. Close the menu mid-spin and the round finishes at once and pays, and the result is sent in chat. A blackjack hand waiting for a decision is kept instead: `/casino` brings the player back to it, and after 60 seconds without a decision (or on logout) the hand stands by itself.
 
@@ -1157,6 +1165,9 @@ Main command `/casino`, aliases `/cas`, `/gamble`.
 | `/casino blackjack\|roulette\|baccarat\|crash\|wheel\|plinko` | `bbcasino.use` + `bbcasino.play.<game>` | Open a game |
 | `/casino slots [machine]` | `bbcasino.use` + `bbcasino.play.slots` | Machine list, or one machine |
 | `/casino coinflip [amount]` (`cf`) | `bbcasino.use` + `bbcasino.play.coinflip` | Open coinflips, or create one |
+| `/casino live <wheel\|crash>` | `bbcasino.use` + `bbcasino.play.<game>` | Join the live round (when there is one) |
+| `/casino live <wheel\|crash> start [seconds]` | `bbcasino.live.start` | Open a live round for everyone now, announced to the server (default 30 s to bet) |
+| `/casino live <wheel\|crash> cancel` | `bbcasino.live.start` | Cancel a live round that hasn't started and refund every bet |
 | `/casino stats [player]` | `bbcasino.use` (`bbcasino.stats.others` for others) | Stats per game (console OK with a player) |
 | `/casino top [profit\|wagered\|biggest]` | `bbcasino.use` | Top 10 in the `leaderboard-currency` |
 | `/casino jackpot [machine]` | `bbcasino.use` | Current jackpots |
@@ -1176,13 +1187,15 @@ Main command `/casino`, aliases `/cas`, `/gamble`.
 | `bbcasino.use` | everyone | Lobby, stats, leaderboard, jackpots, linked blocks |
 | `bbcasino.play.<game>` | everyone | Play a game (`blackjack`, `roulette`, `slots`, `baccarat`, `crash`, `wheel`, `plinko`, `coinflip`). `bbcasino.play.*` = all |
 | `bbcasino.stats.others` | op | `/casino stats <player>` |
-| `bbcasino.admin` | op | rtp, house, jackpot set, link, unlink, reload; includes `stats.others` |
+| `bbcasino.live.start` | op | Start and cancel live rounds |
+| `bbcasino.admin` | op | rtp, house, jackpot set, link, unlink, reload; includes `stats.others` and `live.start` |
 
 A slot machine can also require its own permission (`permission:` in `slots.yml`), e.g. a VIP-only machine.
 
 ### 7.4 Money safety
 
-- **Fair draws.** Outcomes use `SecureRandom`, and cards come from a freshly shuffled shoe every round (no card counting, no streaks between rounds).
+- **Fair draws.** Outcomes use `SecureRandom`. Baccarat deals from a freshly shuffled shoe every round. Blackjack keeps one shoe per player between rounds (so "cards left" means something), reshuffled at the cut card (`cut-card`, 75% dealt) and whenever the player raises their bet (`reshuffle-on-raise`). That second rule is what keeps **card counting** from paying: a counter has to bet more when the cards left are good, and a higher bet gets a fresh shoe. Turning it off lets skilled players beat the house. The shoe is dropped when the player logs out.
+- **Live rounds.** Every live bet is taken and written to the ledger like any other. Bets waiting for the countdown are refunded if an admin cancels the round, if their player logs out before it starts, and on shutdown. A round already playing when the server stops jumps to its end and pays (crash: everyone still in cashes out at the current multiplier).
 - **Paid exactly once.** A round is settled by the last step of its animation, which runs exactly once whether the player watches, closes the menu, logs out, or the server stops (`/stop` pays every running round first).
 - **Crash-safe ledger.** Every bet is written to `ledger.yml` as soon as it is taken and removed when the round is settled. Bets still there at startup belong to rounds a crash interrupted: they are **refunded** when the player next joins (and logged in the console).
 - **Never paid twice.** The bet is closed in the ledger before the payout is deposited. A payout that can't be made right now (player offline, currency unavailable) is recorded as owed and paid on the next join.
@@ -1204,16 +1217,23 @@ leaderboard-currency: vault
 
 games:
   blackjack: {decks: 6, blackjack-pays: 1.5, dealer-hits-soft-17: false, dealer-peeks: true,
-              double: true, double-after-split: true, split: true, split-aces-one-card: true, surrender: false}
+              double: true, double-after-split: true, split: true, split-aces-one-card: true, surrender: false,
+              cut-card: 0.75, reshuffle-on-raise: true}
   roulette: {type: european}               # or american
   slots: {}                                # machines are in slots.yml
   baccarat: {decks: 8, banker-pays: 0.95, tie-pays: 8, tie-pushes: true}
-  crash: {house-edge: 0.03, max-multiplier: 100, speed: 0.07}
+  crash:
+    house-edge: 0.03
+    max-multiplier: 100
+    speed: 0.05                            # growth per second at take-off
+    acceleration: 0.005                    # how much faster it gets every second (0 = steady)
+    live: {enabled: false, betting-seconds: 10, result-seconds: 4, announce: false, event-seconds: 30}
   wheel:
     segments:                              # what each kind of cell pays and looks like
       lose: {multiplier: 0, material: GRAY_CONCRETE, name: "&7Lose"}
       x2: {multiplier: 2, material: LIGHT_BLUE_CONCRETE, name: "&b2x"}
     layout: [lose, x2, ...]                # the 26 cells, clockwise from the top-left corner
+    live: {enabled: false, betting-seconds: 20, result-seconds: 5, announce: false, event-seconds: 30}
   plinko:
     boards:
       low: {name: "&aLow risk", multipliers: [9 numbers], weights: [9 numbers]}
@@ -1222,6 +1242,8 @@ games:
 sounds:                      # "key volume pitch", "" = silent
   win: "entity.player.levelup 0.8 1.4"
 ```
+
+`live` (wheel and crash): `enabled` makes the game always live; `betting-seconds` is the countdown after the first bet; `result-seconds` how long the result stays up; `announce` tells the server whenever a live-mode round opens (rounds an admin starts are always announced); `event-seconds` is the countdown of `/casino live <game> start` without a time.
 
 Every game section accepts `enabled`, `currency`, `min-bet`, `max-bet` and `chips`. For example, crash paid in PlayerPoints with its own limits: `crash: {currency: playerpoints, min-bet: 1, max-bet: 500, chips: [1, 10, 50, 100]}`.
 
@@ -1263,9 +1285,9 @@ machines:
 
 ### 7.7 gui.yml, messages.yml and data files
 
-`gui.yml` holds menu titles, the lobby buttons (slot, material, name, lore), the bet bar, the playing cards (material per suit, colours, and `custom-model-data-start` so a resource pack can give every card its own texture), and the materials of every board (felt, sky, rocket, wheel light, pegs, ball, lamps). Every key has a built-in default, so you can delete what you don't change.
+`gui.yml` holds menu titles, the lobby buttons (slot, material, name, lore), the bet bar, the playing cards (material per suit, colours, and `custom-model-data-start` so a resource pack can give every card its own texture), and the materials of every board (felt, sky, rocket, wheel light, pegs, ball, lamps). Blackjack also has `hand-colors` (the pane next to each hand: active, waiting, doubled, win, push, lose), `suspense-beats` (0 turns the dealer's slow last card off) and the shoe's texts; the wheel's bet screen has `bet-title`; the live tables have their own sections (`live-wheel`, `live-crash`). Every key has a built-in default, so you can delete what you don't change.
 
-`messages.yml` (prefix `&8[&6Casino&8] &r`): game names (`games.*`), bet errors (`bet.*`), round results (`result.*`; `lose`, `partial` and `push` are only sent when the player closed the menu before the end), broadcasts, coinflip, stats, top, rtp, house and link messages.
+`messages.yml` (prefix `&8[&6Casino&8] &r`): game names (`games.*`), bet errors (`bet.*`), round results (`result.*`; `lose`, `partial` and `push` are only sent when the player closed the menu before the end), broadcasts, coinflip, live rounds (`live.*`, including the event announcement), stats, top, rtp, house and link messages.
 
 Data files, all written in the background:
 
@@ -1372,7 +1394,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 8.5 Tests
 
-`mvn test` runs 140 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the RTP of every shipped default, animation timelines (bbCasino). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 153 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines (bbCasino). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 

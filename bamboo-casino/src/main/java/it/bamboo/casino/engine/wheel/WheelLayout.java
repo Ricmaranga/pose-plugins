@@ -43,6 +43,21 @@ public final class WheelLayout {
         return rng.nextInt(cells.size());
     }
 
+    /**
+     * Ticks before each step of the light going from cell {@code from} to {@code target}: one full turn at full speed,
+     * then it slows down until it stops on the target. The light moves one cell per step.
+     */
+    public int[] spinDelays(int from, int target) {
+        int n = cells.size();
+        int steps = n + Math.floorMod(target - from, n);
+        int[] delays = new int[steps];
+        for (int i = 1; i <= steps; i++) {
+            double progress = i / (double) steps;
+            delays[i - 1] = progress < 0.55 ? 1 : 1 + (int) Math.round(Math.pow((progress - 0.55) / 0.45, 2) * 7);
+        }
+        return delays;
+    }
+
     public double rtp() {
         double sum = 0;
         for (Segment s : cells) sum += s.multiplier();

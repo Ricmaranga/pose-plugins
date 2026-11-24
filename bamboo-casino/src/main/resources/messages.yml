@@ -101,6 +101,25 @@ house:
   header: "{prefix}&7What each game took (bets minus payouts) so far:"
   line: "&8 • &f{game}&7: &f{plays}&7 rounds, bet &f{wagered}&7, house &e{profit}&7, paid back &a{rtp}%"
 
+# Server-wide wheel and crash rounds. {game} = the game's name, {id} = wheel or crash, {seconds}, {amount}, {total},
+# {max}, {count}, {input}
+live:
+  # Sent to everyone when an admin starts a round (/casino live <game> start).
+  event: "{prefix}&6&l★ LIVE {game} &6&l★ &eEveryone can bet for the next &f{seconds}s&e: &f/casino {id}"
+  # Sent to everyone when a round opens at a live table (only with live.announce: true in config.yml).
+  round-open: "{prefix}&eA live {game} &eround starts in &f{seconds}s&e: &f/casino {id} &eto join."
+  bet-placed: "{prefix}&aYour bet on the live {game}&a: &f{total}"
+  bets-closed: "{prefix}&cBets are closed: wait for the next round."
+  max-bet: "{prefix}&cYour bets in one round can't go over &f{max}&c."
+  cancelled: "{prefix}&7The live {game} &7round was cancelled: &f{amount}&7 refunded."
+  no-bets: "{prefix}&7Nobody bet on the live {game}&7: no round this time."
+  unknown: "{prefix}&c'{input}' has no live table. Use wheel or crash."
+  not-live: "{prefix}&7There's no live {game} &7round right now."
+  started: "{prefix}&aStarted a live {game} &around: bets close in &f{seconds}s&a."
+  busy: "{prefix}&cA live {game} &cround is already running."
+  cancel-done: "{prefix}&aCancelled the live {game} &around: {count} bet(s) refunded."
+  nothing-to-cancel: "{prefix}&7No live {game} &7round is taking bets."
+
 link:
   done: "{prefix}&aRight-clicking this {block} now opens &f{target}&a."
   invalid: "{prefix}&c'{input}' is not a game. Use a game id or slots:<machine>."

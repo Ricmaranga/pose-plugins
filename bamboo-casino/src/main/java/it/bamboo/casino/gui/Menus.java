@@ -7,6 +7,8 @@ import it.bamboo.casino.gui.coinflip.CoinflipListMenu;
 import it.bamboo.casino.gui.game.BaccaratMenu;
 import it.bamboo.casino.gui.game.BlackjackMenu;
 import it.bamboo.casino.gui.game.CrashMenu;
+import it.bamboo.casino.gui.game.LiveCrashMenu;
+import it.bamboo.casino.gui.game.LiveWheelMenu;
 import it.bamboo.casino.gui.game.PlinkoMenu;
 import it.bamboo.casino.gui.game.RouletteMenu;
 import it.bamboo.casino.gui.game.SlotsMenu;
@@ -62,8 +64,9 @@ public final class Menus {
             case BLACKJACK -> new BlackjackMenu(plugin, player);
             case ROULETTE -> new RouletteMenu(plugin, player);
             case BACCARAT -> new BaccaratMenu(plugin, player);
-            case CRASH -> new CrashMenu(plugin, player);
-            case WHEEL -> new WheelMenu(plugin, player);
+            // While a server-wide round runs (or always, in live mode) everyone opening the game joins it.
+            case CRASH -> plugin.live().opensLive(game) ? new LiveCrashMenu(plugin, player) : new CrashMenu(plugin, player);
+            case WHEEL -> plugin.live().opensLive(game) ? new LiveWheelMenu(plugin, player) : new WheelMenu(plugin, player);
             case PLINKO -> new PlinkoMenu(plugin, player);
             case COINFLIP -> new CoinflipListMenu(plugin, player, 0);
             case SLOTS -> slots(plugin, player, machineId);

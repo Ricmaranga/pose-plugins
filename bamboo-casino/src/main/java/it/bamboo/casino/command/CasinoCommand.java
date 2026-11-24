@@ -7,6 +7,7 @@ import it.bamboo.casino.config.MachineStore;
 import it.bamboo.casino.engine.plinko.PlinkoBoard;
 import it.bamboo.casino.engine.slots.SlotMath;
 import it.bamboo.casino.gui.Menus;
+import it.bamboo.casino.live.LiveTable;
 import it.bamboo.casino.stats.StatsStore;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.CommandContext;
@@ -32,6 +33,7 @@ import java.util.logging.Level;
 public final class CasinoCommand {
 
     private static final String STATS_OTHERS = "bbcasino.stats.others";
+    private static final String LIVE_START = "bbcasino.live.start";
     private static final int TOP_SIZE = 10;
 
     private final BambooCasino plugin;
@@ -79,6 +81,55 @@ public final class CasinoCommand {
                 Double amount = Numbers.parseDouble(ctx.arg(0));
                 if (amount == null || amount <= 0) ctx.reply("command.invalid-number", "input", ctx.arg(0));
                 else plugin.coinflips().create(p, amount);
+            }
+        });
+
+        cmd.add(new SubCommand("live", List.of(), BambooCasino.USE_PERMISSION, "<wheel|crash> [start [seconds]|cancel]",
+                "Join a live round; admins start or cancel one", false, 1) {
+            @Override
+            public void execute(CommandContext ctx) {
+                Game game = Game.parse(ctx.arg(0));
+                LiveTable t = game == null ? null : plugin.live().table(game);
+                if (t == null) {
+                    ctx.reply("live.unknown", "input", ctx.arg(0));
+                    return;
+                }
+                String action = ctx.arg(1);
+                if (action == null) {
+                    if (ctx.player() == null) ctx.reply("command.usage", "usage", "/" + ctx.label() + " live " + usage());
+                    else if (!t.isOpen()) ctx.reply("live.not-live", "game", t.name());
+                    else Menus.open(plugin, ctx.player(), game, null);
+                    return;
+                }
+                if (!ctx.sender().hasPermission(LIVE_START)) {
+                    ctx.reply("command.no-permission");
+                    return;
+                }
+                switch (action.toLowerCase(Locale.ROOT)) {
+                    case "start" -> {
+                        Integer seconds = ctx.intArg(2, t.live().eventSeconds());
+                        if (seconds == null) return;
+                        seconds = Math.max(5, Math.min(600, seconds));
+                        if (!t.betting().enabled()) ctx.reply("game.disabled", "game", t.name());
+                        else if (t.startEvent(seconds)) ctx.reply("live.started", "game", t.name(), "seconds", seconds);
+                        else ctx.reply("live.busy", "game", t.name());
+                    }
+                    case "cancel" -> {
+                        int n = t.cancel();
+                        if (n < 0) ctx.reply("live.nothing-to-cancel", "game", t.name());
+                        else ctx.reply("live.cancel-done", "game", t.name(), "count", n);
+                    }
+                    default -> ctx.reply("command.usage", "usage", "/" + ctx.label() + " live " + usage());
+                }
+            }
+
+            @Override
+            public List<String> tabComplete(CommandContext ctx) {
+                if (ctx.size() == 1) return List.of("wheel", "crash");
+                if (!ctx.sender().hasPermission(LIVE_START)) return List.of();
+                if (ctx.size() == 2) return List.of("start", "cancel");
+                if (ctx.size() == 3 && "start".equalsIgnoreCase(ctx.arg(1))) return List.of("30", "60");
+                return List.of();
             }
         });
 

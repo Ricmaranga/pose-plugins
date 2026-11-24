@@ -48,6 +48,12 @@ games:
     split-aces-one-card: true
     # Give up the first two cards for half the bet back.
     surrender: false
+    # Each player has their own shoe, which carries over between their rounds (the shoe in the menu shows how many
+    # cards are left). It is reshuffled once this share of it has been dealt: the cut card.
+    cut-card: 0.75
+    # A round with a higher bet than the last one gets a freshly shuffled shoe. This keeps card counting from paying
+    # off (a counter has to bet more when the cards left are good). With false, skilled players can beat the house.
+    reshuffle-on-raise: true
 
   roulette:
     enabled: true
@@ -74,8 +80,25 @@ games:
     house-edge: 0.03
     # Rounds stop here and everyone still in is paid this.
     max-multiplier: 100
-    # How fast the multiplier grows (per second): 0.07 = 2x after 10 s, 10x after 33 s.
-    speed: 0.07
+    # How fast the multiplier grows. speed: growth per second at take-off (0.05 = +5% a second).
+    # acceleration: how much that growth rises every second, so the higher it gets, the faster it climbs
+    # (0 = steady growth). Defaults: 2x after ~9 s, 10x after ~22 s, 100x after ~34 s.
+    speed: 0.05
+    acceleration: 0.005
+    # Server-wide rounds: everyone watches the same rocket and sees every player's bet and cash-out.
+    live:
+      # true: /casino crash always opens the shared rocket. A round starts when someone bets, after a countdown
+      # for others to join. false: crash is solo, except rounds an admin starts with /casino live crash start
+      # (announced to everyone; while one runs, /casino crash joins it).
+      enabled: false
+      # Countdown after the first bet of a round.
+      betting-seconds: 10
+      # How long the result stays on screen before the next round can start.
+      result-seconds: 4
+      # Tell the whole server when a round opens. Rounds an admin starts are always announced.
+      announce: false
+      # Countdown of /casino live crash start without a time.
+      event-seconds: 30
 
   wheel:
     enabled: true
@@ -92,6 +115,13 @@ games:
              lose, x1_5, lose, x2,
              lose, x1_5, lose, lose, x3, lose, lose, x1_5, lose,
              x2, lose, x1_5, lose]
+    # Server-wide rounds: everyone watches the same wheel and sees every player's bet (same keys as crash).
+    live:
+      enabled: false
+      betting-seconds: 20
+      result-seconds: 5
+      announce: false
+      event-seconds: 30
 
   plinko:
     enabled: true
@@ -128,6 +158,8 @@ sounds:
   tick: "block.note_block.hat 0.5 1.8"
   reel-stop: "block.note_block.basedrum 0.8 1.0"
   card: "item.book.page_turn 1.0 1.2"
+  # Blackjack: the beats before the dealer's last card turns over (played with a rising pitch).
+  suspense: "block.note_block.hat 0.7 0.8"
   bounce: "block.note_block.pling 0.6 1.0"
   coin: "block.chain.place 0.8 1.4"
   win: "entity.player.levelup 0.8 1.4"

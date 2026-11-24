@@ -6,81 +6,90 @@ import it.bamboo.casino.engine.wheel.WheelLayout;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
+import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
-import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 /**
- * Wheel of fortune: the segments run around the edge of the menu and a light chases around them, slowing down until
- * it stops on the winning cell. Bet controls are inside the ring.
+ * Wheel of fortune, the wheel screen: the segments run around the edge of the menu and a light chases around them,
+ * slowing down until it stops on the winning cell. The bet is chosen on its own screen ({@link WheelBetMenu}), so the
+ * wheel stays uncluttered. The server-wide wheel is {@link LiveWheelMenu}.
  * <pre>
  *  S S S S S S S S S        S = a wheel cell (26 in all, clockwise from the top-left)
- *  S help · [result] · · S
- *  S legend legend ...    S
- *  S chip chip chip [bet] chip chip · S
- *  S back · · SPIN · · · S
+ *  S last · · [result] · · odds S
+ *  S                       S
+ *  S                       S
+ *  S back · [bet] · SPIN · · S
  *  S S S S S S S S S
  * </pre>
  */
 public final class WheelMenu extends GameMenu {
 
-    public static final String MENU = "wheel-menu";
-    /** The ring, clockwise from the top-left corner. */
-    static final int[] RING = {0, 1, 2, 3, 4, 5, 6, 7, 8, 17, 26, 35, 44, 53, 52, 51, 50, 49, 48, 47, 46, 45, 36, 27, 18, 9};
-    private static final BarSlots INNER_BAR = new BarSlots(37, new int[]{28, 29, 30, 32, 33}, 31, 40);
-    private static final int RESULT = 13;
-    private static final int HELP = 10;
-    private static final int[] LEGEND = {19, 20, 21, 22, 23, 24, 25};
+    public static final String MENU = WheelArt.MENU;
+    static final int HISTORY = 10, RESULT = 13, ODDS = 16, BACK = 37, BET = 39, SPIN = 41;
+    private static final int MAX_HISTORY = 10;
 
     private final WheelLayout wheel;
+    private final Deque<WheelLayout.Segment> history = new ArrayDeque<>();
     private int light;
     private boolean lightOn;
     private String lastSegment;
     private double lastPaid = -1;
+    /** The bet screen's SPIN: spin as soon as this screen is open again. */
+    private boolean spinOnOpen;
 
     public WheelMenu(BambooCasino plugin, Player viewer) {
         super(plugin, viewer, Game.WHEEL, Game.WHEEL.id(), plugin.settings().game(Game.WHEEL), title(plugin, MENU, "&8Wheel of Fortune"), 6);
         this.wheel = plugin.settings().wheel();
-        this.light = plugin.rng().nextInt(RING.length);
+        this.light = plugin.rng().nextInt(wheel.size());
+    }
+
+    @Override
+    public void open() {
+        // The bet screen changes the remembered bet.
+        if (!roundRunning()) bet = plugin.lastBet(viewer, table, settings);
+        super.open();
+        if (spinOnOpen && isWatching()) {
+            spinOnOpen = false;
+            spin();
+        }
+    }
+
+    /** Called by the bet screen's SPIN before it comes back here. */
+    void spinWhenOpen() {
+        spinOnOpen = true;
     }
 
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
         fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
-        for (int i = 0; i < RING.length; i++) drawCell(i, i == light && lightOn);
+        WheelArt.paintRing(plugin, wheel, lightOn ? light : -1, this::put);
 
-        setButton(g.template(MENU + ".help", ItemTemplate.of(HELP, Material.BOOK, "&eHow to play",
-                "&7Spin the wheel: the light stops", "&7on one of the &f26 &7cells.", "&7Every cell has the same chance.", "",
-                "&7You win your bet times the", "&7multiplier of the cell.")).toBuilder().build());
+        setButton(GuiButton.builder().slot(HISTORY).material(Material.PAPER).name(g.string(MENU + ".history-name", "&eLast results"))
+                .lore(WheelArt.history(plugin, history)).build());
         drawResult();
-        List<WheelLayout.Segment> segs = wheel.distinct();
-        for (int i = 0; i < segs.size() && i < LEGEND.length; i++) {
-            WheelLayout.Segment s = segs.get(i);
-            int count = wheel.count(s.id());
-            put(LEGEND[i], Icons.named(Icons.of(s.material(), Material.WHITE_CONCRETE), s.name(), List.of(
-                    "&7Pays: &f" + (s.multiplier() <= 0 ? "-" : times(s.multiplier())),
-                    "&7Chance: &f" + Numbers.format(100.0 * count / wheel.size()) + "% &8(" + count + "/" + wheel.size() + ")")));
-        }
-        drawBetBar(INNER_BAR);
-        playButton(MENU, INNER_BAR.play(), ItemTemplate.of(0, Material.LIME_CONCRETE, "&a&lSPIN", "&7Bet: &e{bet}"), this::spin);
+        setButton(GuiButton.builder().slot(ODDS).material(Material.BOOK).name(g.string(MENU + ".odds-name", "&eWhat the wheel pays"))
+                .lore(WheelArt.odds(plugin, wheel)).build());
+
+        boolean spinning = roundRunning();
+        if (spinning) setButton(GuiButton.filler(BACK, g.material("bet-bar.locked-filler", Material.GRAY_STAINED_GLASS_PANE)));
+        else setButton(Icons.lobbyBack(g).withSlot(BACK).toBuilder(betPlaceholders()).onClick(e -> back()).build());
+        GuiButton.Builder b = g.template(MENU + ".bet", ItemTemplate.of(BET, Material.GOLD_INGOT, "&6&lBet: &e{bet}",
+                        "&7Balance: &f{balance}", "", "&eClick to change the bet"))
+                .withSlot(BET).toBuilder(betPlaceholders());
+        if (!spinning) b.onClick(e -> navigate(() -> new WheelBetMenu(plugin, viewer, this)));
+        setButton(b.build());
+        playButton(MENU, SPIN, ItemTemplate.of(0, Material.LIME_CONCRETE, "&a&lSPIN", "&7Bet: &e{bet}"), this::spin);
     }
 
     private void drawCell(int index, boolean lit) {
-        WheelLayout.Segment s = wheel.cell(index);
-        ItemStack item;
-        if (lit) {
-            item = Icons.named(new ItemStack(plugin.gui().material(MENU + ".light", Material.SEA_LANTERN)), s.name(), List.of(), 1, true, 0);
-        } else {
-            item = Icons.named(Icons.of(s.material(), Material.WHITE_CONCRETE), s.name(),
-                    List.of("&7Pays: &f" + (s.multiplier() <= 0 ? "-" : times(s.multiplier()))), 1, s.multiplier() >= 5, 0);
-        }
-        put(RING[index], item);
+        put(WheelArt.RING[index], WheelArt.cell(plugin, wheel.cell(index), lit));
     }
 
     private void drawResult() {
@@ -111,14 +120,12 @@ public final class WheelMenu extends GameMenu {
         lightOn = true;
         refresh();
 
-        int n = RING.length;
-        int steps = n + Math.floorMod(target - light, n);
+        int n = wheel.size();
+        int[] delays = wheel.spinDelays(light, target);
         Timeline t = new Timeline();
-        for (int i = 1; i <= steps; i++) {
-            double progress = i / (double) steps;
-            int delay = progress < 0.55 ? 1 : 1 + (int) Math.round(Math.pow((progress - 0.55) / 0.45, 2) * 7);
-            float pitch = 2f - (float) progress;
-            t.then(delay, () -> {
+        for (int i = 0; i < delays.length; i++) {
+            float pitch = 2f - (float) ((i + 1) / (double) delays.length);
+            t.then(delays[i], () -> {
                 drawCell(light, false);
                 light = (light + 1) % n;
                 drawCell(light, true);
@@ -131,6 +138,8 @@ public final class WheelMenu extends GameMenu {
         t.onDone(() -> {
             light = target;
             lastSegment = seg.name();
+            history.addFirst(seg);
+            while (history.size() > MAX_HISTORY) history.removeLast();
             lastPaid = settle(payout);
             if (isWatching()) refresh();
         });

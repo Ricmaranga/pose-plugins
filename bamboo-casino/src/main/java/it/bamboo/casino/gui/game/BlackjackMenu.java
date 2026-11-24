@@ -2,21 +2,26 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
+import it.bamboo.casino.config.CasinoSettings;
 import it.bamboo.casino.engine.blackjack.BlackjackRound;
 import it.bamboo.casino.engine.blackjack.Hand;
 import it.bamboo.casino.engine.cards.Card;
+import it.bamboo.casino.engine.cards.PlayerShoe;
 import it.bamboo.casino.engine.cards.Shoe;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
+import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
+import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -30,8 +35,11 @@ import java.util.Locale;
  *  row 4   HAND 2  c  c  c  c  c  c  c  ·     (after a split)
  *  row 5   bet bar + DEAL, or HIT STAND DOUBLE [bet] SPLIT SURRENDER during the round
  * </pre>
- * Cards are replayed from the round's event log: each one lands face down and flips over. A hand waiting for a
- * decision survives closing the menu ({@code /casino} reopens it) until the decision timeout stands for the player.
+ * Totals are the stack sizes: the status dye shows the hand being played, each hand's pane its own total and the
+ * dealer's skull what the dealer shows. Cards are replayed from the round's event log; when the dealer's last card
+ * decides the round, it lands face down and turns over after a few beats. The shoe is the player's own and carries
+ * over between rounds ({@link PlayerShoe}). A hand waiting for a decision survives closing the menu ({@code /casino}
+ * reopens it) until the decision timeout stands for the player.
  */
 public final class BlackjackMenu extends GameMenu {
 
@@ -43,6 +51,8 @@ public final class BlackjackMenu extends GameMenu {
     private static final int CARDS_SHOWN = 7;
     private static final int DEAL_TICKS = 8;
     private static final int DEALER_TICKS = 14;
+    /** Ticks between two beats of the suspense before the dealer's last card turns over. */
+    private static final int BEAT_TICKS = 10;
 
     private BlackjackRound round;
     private double unit;
@@ -51,6 +61,8 @@ public final class BlackjackMenu extends GameMenu {
     private int dealerShown;
     private final int[] handShown = new int[2];
     private boolean holeShown;
+    /** A dealer card lying face down until the suspense is over (-1 = none). */
+    private int dealerFaceDown = -1;
     private Timeline dealing;
     private BukkitTask timeout;
 
@@ -77,7 +89,7 @@ public final class BlackjackMenu extends GameMenu {
                 "&7Double: {double} &8· &7Split: {split}")).toBuilder(
                 "bj_pays", payoutRatio(rules.blackjackPays()), "soft17", rules.dealerHitsSoft17() ? "&chits" : "&astands",
                 "decks", rules.decks(), "double", yesNo(rules.allowDouble()), "split", yesNo(rules.allowSplit())).build());
-        put(SHOE, Icons.named(Icons.cardBack(plugin), g.string(MENU + ".shoe-name", "&9Shoe"), List.of()));
+        drawShoe();
 
         drawStatus();
         drawDealer();
@@ -119,7 +131,10 @@ public final class BlackjackMenu extends GameMenu {
         Object[] ph = {"hand", round == null ? 1 : round.activeIndex() + 1,
                 "total", round == null || round.phase() != BlackjackRound.Phase.PLAYER ? "-" : totalText(round.activeHand(), round.activeHand().cards().size()),
                 "result", resultText(), "paid", round == null || round.phase() != BlackjackRound.Phase.DONE ? "-" : money(round.totalReturnUnits() * unit)};
-        setButton(t.withSlot(STATUS).toBuilder(ph).glow("your-turn".equals(key)).build());
+        GuiButton.Builder b = t.withSlot(STATUS).toBuilder(ph).glow("your-turn".equals(key));
+        // The stack shows the total of the hand being played, readable without hovering.
+        if ("your-turn".equals(key)) b.amount(round.activeHand().total());
+        setButton(b.build());
     }
 
     private String resultText() {
@@ -136,17 +151,65 @@ public final class BlackjackMenu extends GameMenu {
     private void drawDealer() {
         GuiConfig g = plugin.gui();
         Hand d = round == null ? null : round.dealer();
-        String total = d == null || dealerShown == 0 ? "-" : holeShown ? totalText(d, dealerShown) : String.valueOf(d.totalOf(1));
+        int faceUp = d == null ? 0 : dealerFaceUp();
+        String total = faceUp == 0 ? "-" : faceUp >= d.cards().size() ? totalText(d, faceUp) : String.valueOf(d.totalOf(faceUp));
+        // The skull's stack is what the dealer shows: the up card until the hole card turns over, then the hand.
         setButton(g.template(MENU + ".dealer", ItemTemplate.of(DEALER_LABEL, Material.SKELETON_SKULL, "&c&lDealer &7· &f{total}"))
-                .withSlot(DEALER_LABEL).toBuilder("total", total).build());
+                .withSlot(DEALER_LABEL).toBuilder("total", total).amount(faceUp == 0 ? 1 : d.totalOf(faceUp)).build());
         if (d == null) return;
         List<Card> cards = d.cards();
         int shown = Math.min(dealerShown, cards.size());
         int from = Math.max(0, shown - CARDS_SHOWN);
         for (int i = from; i < shown; i++) {
-            boolean hidden = i == 1 && !holeShown;
+            boolean hidden = (i == 1 && !holeShown) || i == dealerFaceDown;
             put(DEALER_LABEL + 1 + (i - from), hidden ? Icons.cardBack(plugin) : Icons.card(plugin, cards.get(i)));
         }
+    }
+
+    /** Dealer cards lying face up: only the first until the hole card turns over, never one still face down. */
+    private int dealerFaceUp() {
+        if (!holeShown) return Math.min(1, dealerShown);
+        return dealerFaceDown >= 0 ? Math.min(dealerShown, dealerFaceDown) : dealerShown;
+    }
+
+    /** The player's shoe: cards left (the stack is the decks left), its size and when it is reshuffled. */
+    private void drawShoe() {
+        GuiConfig g = plugin.gui();
+        PlayerShoe ps = plugin.shoe(viewer.getUniqueId());
+        Shoe s = ps.shoe();
+        int decks = s != null ? s.decks() : plugin.settings().blackjack().decks();
+        int total = decks * 52;
+        // Cards already drawn for this round but not on the table yet are still "in the shoe" for the player.
+        int left = s == null ? total : Math.min(total, s.remaining() + drawnNotShown());
+        CasinoSettings.ShoeRules rules = plugin.settings().shoe();
+        Object[] ph = {"cards", left, "total", total, "decks", decks, "cut", Numbers.format(rules.cutCard() * 100)};
+        List<String> lore = new ArrayList<>(Text.applyLines(g.lines(MENU + ".shoe-lore", List.of(
+                "&7{decks} decks shuffled together.", "&7Cards left: &f{cards}&7/&f{total}", "",
+                "&7A new shoe comes when &f{cut}%", "&7of it is dealt (the cut card).")), ph));
+        if (rules.reshuffleOnRaise()) lore.add(g.string(MENU + ".shoe-raise", "&7Raising your bet also gets a new one."));
+        String note = round == null ? "" : switch (ps.lastShuffle()) {
+            case NEW -> g.string(MENU + ".shoe-new", "&eNew shoe.");
+            case CUT_CARD -> g.string(MENU + ".shoe-cut", "&eThe cut card came out: new shoe.");
+            case BET_RAISED -> g.string(MENU + ".shoe-raised", "&eYou raised your bet: new shoe.");
+            case NONE -> "";
+        };
+        if (!note.isEmpty()) {
+            lore.add("");
+            lore.add(note);
+        }
+        String name = Text.apply(g.string(MENU + ".shoe-name", "&9Shoe &7· &f{cards} cards"), ph);
+        put(SHOE, Icons.named(Icons.cardBack(plugin), name, lore, Math.max(1, (left + 51) / 52), false, 0));
+    }
+
+    /** Cards the round has taken from the shoe that the animation hasn't put on the table yet. */
+    private int drawnNotShown() {
+        if (round == null) return 0;
+        int drawn = round.dealer().cards().size(), shown = dealerShown;
+        for (int h = 0; h < round.hands().size(); h++) {
+            drawn += round.hands().get(h).cards().size();
+            shown += h < handShown.length ? handShown[h] : 0;
+        }
+        return Math.max(0, drawn - shown);
     }
 
     private void drawHand(int h) {
@@ -165,16 +228,19 @@ public final class BlackjackMenu extends GameMenu {
             BlackjackRound.Outcome o = round.outcome(h);
             state = o.name().toLowerCase(Locale.ROOT);
             m = switch (o) {
-                case BLACKJACK, WIN -> Material.LIME_STAINED_GLASS_PANE;
-                case PUSH -> Material.YELLOW_STAINED_GLASS_PANE;
-                default -> Material.RED_STAINED_GLASS_PANE;
+                case BLACKJACK, WIN -> handColor("win", Material.LIME_STAINED_GLASS_PANE);
+                case PUSH -> handColor("push", Material.YELLOW_STAINED_GLASS_PANE);
+                default -> handColor("lose", Material.RED_STAINED_GLASS_PANE);
             };
+        } else if (hand.doubled()) {
+            state = "doubled";
+            m = handColor("doubled", Material.YELLOW_STAINED_GLASS_PANE);
         } else if (round.phase() == BlackjackRound.Phase.PLAYER && round.activeIndex() == h && dealing == null) {
             state = "active";
-            m = Material.LIGHT_BLUE_STAINED_GLASS_PANE;
+            m = handColor("active", Material.LIGHT_BLUE_STAINED_GLASS_PANE);
         } else {
             state = "waiting";
-            m = Material.WHITE_STAINED_GLASS_PANE;
+            m = handColor("waiting", Material.WHITE_STAINED_GLASS_PANE);
         }
         String stateText = g.string(MENU + ".hand-state." + state, switch (state) {
             case "blackjack" -> "&6&lBLACKJACK!";
@@ -184,14 +250,21 @@ public final class BlackjackMenu extends GameMenu {
             case "bust" -> "&cBust";
             case "surrender" -> "&7Surrendered";
             case "active" -> "&b▶ Your move";
+            case "doubled" -> "&6Doubled";
             default -> "";
         });
         String name = g.string(MENU + ".hand-name", "&fHand {hand} &7· &f{total}")
                 .replace("{hand}", String.valueOf(h + 1)).replace("{total}", shown == 0 ? "-" : totalText(hand, shown));
+        // The pane's stack is the hand's total.
+        int amount = shown == 0 ? 1 : shown >= hand.cards().size() ? hand.total() : hand.totalOf(shown);
         put(label, Icons.named(new ItemStack(m), name, List.of(stateText,
-                "&7Bet: &f" + money(unit * hand.stakeUnits()) + (hand.doubled() ? " &6(doubled)" : "")), 1, "active".equals(state), 0));
+                "&7Bet: &f" + money(unit * hand.stakeUnits()) + (hand.doubled() ? " &6(doubled)" : "")), amount, "active".equals(state), 0));
         int from = Math.max(0, shown - CARDS_SHOWN);
         for (int i = from; i < shown; i++) put(label + 1 + (i - from), Icons.card(plugin, hand.cards().get(i)));
+    }
+
+    private Material handColor(String state, Material def) {
+        return plugin.gui().material(MENU + ".hand-colors." + state, def);
     }
 
     /** "15", "soft 17" (only for the cards already shown). */
@@ -245,12 +318,16 @@ public final class BlackjackMenu extends GameMenu {
             return;
         }
         unit = stake.amount();
-        round = new BlackjackRound(plugin.settings().blackjack(), Shoe.shuffled(plugin.settings().blackjack().decks(), plugin.rng()));
+        PlayerShoe shoe = plugin.shoe(viewer.getUniqueId());
+        CasinoSettings.ShoeRules rules = plugin.settings().shoe();
+        shoe.prepare(plugin.settings().blackjack().decks(), rules.cutCard(), rules.reshuffleOnRaise(), unit, plugin.rng());
+        round = new BlackjackRound(plugin.settings().blackjack(), shoe.shoe());
         round.deal();
         played = 0;
         dealerShown = 0;
         handShown[0] = handShown[1] = 0;
         holeShown = false;
+        dealerFaceDown = -1;
         playEvents();
     }
 
@@ -283,11 +360,16 @@ public final class BlackjackMenu extends GameMenu {
     private void playEvents() {
         Timeline t = new Timeline();
         List<BlackjackRound.Event> events = round.events();
+        int suspense = suspenseIndex(events);
         boolean revealed = false;
         for (int i = played; i < events.size(); i++) {
             BlackjackRound.Event ev = events.get(i);
             int delay = i == played ? 4 : ev.hand() == BlackjackRound.DEALER && revealed ? DEALER_TICKS : DEAL_TICKS;
             if (ev.kind() == BlackjackRound.Event.Kind.REVEAL_HOLE) revealed = true;
+            if (i == suspense) {
+                suspense(t, ev, delay);
+                continue;
+            }
             t.then(delay, () -> {
                 apply(ev);
                 sound("card", ev.hand() == BlackjackRound.DEALER ? 0.9f : 1.2f);
@@ -298,6 +380,7 @@ public final class BlackjackMenu extends GameMenu {
         t.pause(4).onDone(() -> {
             // Skipped (menu closed): show every card at once.
             while (played < last) apply(events.get(played));
+            dealerFaceDown = -1;
             dealing = null;
             if (round.phase() == BlackjackRound.Phase.DONE) {
                 settle(round.totalReturnUnits() * unit);
@@ -309,6 +392,56 @@ public final class BlackjackMenu extends GameMenu {
         dealing = t;
         refresh();
         animate(t);
+    }
+
+    /**
+     * The event of the dealer's last card, when it decides the round: after the player's decisions (not the opening
+     * deal), with at least one hand still in play. -1 when there is no suspense to build.
+     */
+    private int suspenseIndex(List<BlackjackRound.Event> events) {
+        if (played == 0 || round.phase() != BlackjackRound.Phase.DONE || suspenseBeats() == 0) return -1;
+        boolean inPlay = false;
+        for (Hand h : round.hands()) if (!h.bust() && !h.surrendered()) inPlay = true;
+        if (!inPlay) return -1;
+        int index = -1;
+        boolean dealerTurn = false;
+        for (int i = played; i < events.size(); i++) {
+            BlackjackRound.Event ev = events.get(i);
+            if (ev.kind() == BlackjackRound.Event.Kind.REVEAL_HOLE) dealerTurn = true;
+            if (dealerTurn && ev.hand() == BlackjackRound.DEALER) index = i;
+        }
+        return index;
+    }
+
+    private int suspenseBeats() {
+        return Math.max(0, Math.min(10, plugin.gui().number(MENU + ".suspense-beats", 3)));
+    }
+
+    /**
+     * The dealer's last card: a drawn card lands face down (the hole card already is), a few beats tick with a
+     * rising pitch, then it turns over.
+     */
+    private void suspense(Timeline t, BlackjackRound.Event ev, int delay) {
+        boolean drawn = ev.kind() == BlackjackRound.Event.Kind.DEAL;
+        t.then(delay, () -> {
+            if (drawn) {
+                apply(ev);
+                dealerFaceDown = dealerShown - 1;
+                sound("card", 0.9f);
+            }
+            if (isWatching()) refresh();
+        });
+        int beats = suspenseBeats();
+        for (int b = 0; b < beats; b++) {
+            float pitch = 0.8f + 0.3f * b;
+            t.then(BEAT_TICKS, () -> sound("suspense", pitch));
+        }
+        t.then(BEAT_TICKS, () -> {
+            if (drawn) dealerFaceDown = -1;
+            else apply(ev); // the hole card turns over
+            sound("card", 0.7f);
+            if (isWatching()) refresh();
+        });
     }
 
     private void apply(BlackjackRound.Event ev) {

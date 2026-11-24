@@ -13,14 +13,13 @@ import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
 
-import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Crash: a rocket climbs and the multiplier grows until it explodes at a point drawn before take-off. Cash out before
- * that to win bet x multiplier. Closing the menu mid-flight cashes out at the current multiplier.
+ * Crash: a rocket climbs and the multiplier grows, faster and faster, until it explodes at a point drawn before
+ * take-off. Cash out before that to win bet x multiplier. Closing the menu mid-flight cashes out at the current
+ * multiplier. The server-wide version is {@code LiveCrashMenu}.
  * <pre>
  *  rows 0-4   the sky, scrolling down faster and faster; [multiplier] on top, the rocket in the middle
  *  row 5      bet bar · auto cash-out · START / CASH OUT
@@ -28,14 +27,13 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class CrashMenu extends GameMenu {
 
-    public static final String MENU = "crash-menu";
+    public static final String MENU = CrashArt.MENU;
     private static final int DISPLAY = 4;
     private static final int ROCKET = 31;
     private static final int FLAME = 40;
     private static final int AUTO = 52;
-    private static final int SKY_ROWS = 5;
 
-    private final boolean[][] stars = new boolean[SKY_ROWS][9];
+    private final CrashArt.Stars stars;
     private Flight flight;
     /** Auto cash-out target, 0 = off. */
     private double auto;
@@ -44,8 +42,7 @@ public final class CrashMenu extends GameMenu {
 
     public CrashMenu(BambooCasino plugin, Player viewer) {
         super(plugin, viewer, Game.CRASH, Game.CRASH.id(), plugin.settings().game(Game.CRASH), title(plugin, MENU, "&8Crash"), 6);
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        for (boolean[] row : stars) for (int c = 0; c < 9; c++) row[c] = r.nextInt(7) == 0;
+        this.stars = new CrashArt.Stars(9, ThreadLocalRandom.current());
     }
 
     @Override
@@ -65,50 +62,22 @@ public final class CrashMenu extends GameMenu {
         return flight == null ? lastMultiplier : flight.multiplier;
     }
 
-    private Material skyFor(double m, boolean crashed) {
-        GuiConfig g = plugin.gui();
-        if (crashed) return g.material(MENU + ".sky.crashed", Material.RED_STAINED_GLASS_PANE);
-        if (m < 1.5) return g.material(MENU + ".sky.low", Material.LIGHT_BLUE_STAINED_GLASS_PANE);
-        if (m < 3) return g.material(MENU + ".sky.mid", Material.BLUE_STAINED_GLASS_PANE);
-        if (m < 10) return g.material(MENU + ".sky.high", Material.PURPLE_STAINED_GLASS_PANE);
-        return g.material(MENU + ".sky.space", Material.BLACK_STAINED_GLASS_PANE);
-    }
-
     private void drawSky() {
         boolean crashed = flight == null && lastResult.equals("crashed");
-        double m = multiplier();
-        ItemStack sky = Icons.pane(skyFor(m, crashed));
-        ItemStack star = Icons.pane(m < 3 ? Material.WHITE_STAINED_GLASS_PANE : plugin.gui().material(MENU + ".star", Material.GLOWSTONE_DUST));
-        for (int row = 0; row < SKY_ROWS; row++) {
-            for (int c = 0; c < 9; c++) {
-                int slot = row * 9 + c;
-                if (slot == DISPLAY || slot == ROCKET || slot == FLAME) continue;
-                put(slot, stars[row][c] && !crashed ? star : sky);
-            }
-        }
-    }
-
-    private void scrollSky() {
-        for (int row = SKY_ROWS - 1; row > 0; row--) stars[row] = stars[row - 1].clone();
-        ThreadLocalRandom r = ThreadLocalRandom.current();
-        boolean[] top = new boolean[9];
-        for (int c = 0; c < 9; c++) top[c] = r.nextInt(6) == 0;
-        stars[0] = top;
+        CrashArt.paintSky(plugin.gui(), stars, multiplier(), crashed, slot -> slot == DISPLAY || slot == ROCKET || slot == FLAME, this::put);
     }
 
     private void drawRocket(boolean crashed, boolean flameAlt) {
         GuiConfig g = plugin.gui();
         String m = times(multiplier());
         if (crashed) {
-            put(ROCKET, Icons.named(new ItemStack(g.material(MENU + ".explosion", Material.FIRE_CHARGE)),
-                    g.string(MENU + ".exploded-name", "&c&lBOOM! &7{multiplier}").replace("{multiplier}", m), List.of()));
-            put(FLAME, Icons.pane(Material.ORANGE_STAINED_GLASS_PANE));
+            put(ROCKET, CrashArt.explosion(g, m));
+            put(FLAME, CrashArt.flame(false));
             return;
         }
-        put(ROCKET, Icons.named(new ItemStack(g.material(MENU + ".rocket", Material.FIREWORK_ROCKET)), "&f&l" + m, List.of()));
+        put(ROCKET, CrashArt.rocket(g, m));
         boolean flying = flight != null && !flight.over;
-        put(FLAME, flying ? Icons.pane(flameAlt ? Material.BLAZE_POWDER : Material.ORANGE_STAINED_GLASS_PANE)
-                : Icons.pane(skyFor(multiplier(), false)));
+        put(FLAME, flying ? CrashArt.flame(flameAlt) : Icons.pane(CrashArt.sky(g, multiplier(), false)));
     }
 
     private void drawDisplay() {
@@ -221,7 +190,7 @@ public final class CrashMenu extends GameMenu {
                 explode();
                 return false;
             }
-            double m = CrashMath.multiplierAt(ticks, rules.speed());
+            double m = CrashMath.multiplierAt(ticks, rules.speed(), rules.acceleration());
             if (autoTarget > 0 && m >= autoTarget && autoTarget <= crash) {
                 multiplier = autoTarget;
                 cashOut();
@@ -238,9 +207,8 @@ public final class CrashMenu extends GameMenu {
                 return false;
             }
             multiplier = m;
-            int every = (int) Math.max(1, 6 - Math.floor(Math.log(m) / Math.log(2) * 2));
-            if (ticks % every == 0) {
-                scrollSky();
+            if (ticks % CrashArt.scrollEvery(m) == 0) {
+                stars.scroll(ThreadLocalRandom.current());
                 drawSky();
                 frame++;
             }

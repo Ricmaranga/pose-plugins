@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CasinoSettingsTest {
@@ -38,6 +39,41 @@ class CasinoSettingsTest {
         var boards = shipped().plinko();
         assertEquals(3, boards.size());
         for (PlinkoBoard b : boards.values()) assertTrue(b.rtp() > 0.9 && b.rtp() < 0.99, b.id() + " RTP " + b.rtp());
+    }
+
+    @Test
+    void shippedLiveTablesCrashCurveAndShoe() throws Exception {
+        CasinoSettings s = shipped();
+        assertEquals(0.05, s.crash().speed());
+        assertEquals(0.005, s.crash().acceleration());
+        // Live tables are opt-in: both games start solo.
+        assertFalse(s.live(Game.WHEEL).enabled());
+        assertFalse(s.live(Game.CRASH).enabled());
+        assertEquals(20, s.live(Game.WHEEL).bettingSeconds());
+        assertEquals(10, s.live(Game.CRASH).bettingSeconds());
+        assertFalse(s.live(Game.BLACKJACK).enabled()); // no live table at all
+        assertEquals(0.75, s.shoe().cutCard());
+        assertTrue(s.shoe().reshuffleOnRaise());
+    }
+
+    @Test
+    void liveSettingsAreKeptInRange() throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString("""
+                games:
+                  wheel: {live: {enabled: true, betting-seconds: 1, result-seconds: 999, event-seconds: 99999}}
+                  crash: {speed: 5, acceleration: -1}
+                  blackjack: {cut-card: 2}
+                """);
+        CasinoSettings s = CasinoSettings.load(y, Logger.getAnonymousLogger());
+        CasinoSettings.Live w = s.live(Game.WHEEL);
+        assertTrue(w.enabled());
+        assertEquals(5, w.bettingSeconds());
+        assertEquals(60, w.resultSeconds());
+        assertEquals(600, w.eventSeconds());
+        assertEquals(1, s.crash().speed());
+        assertEquals(0, s.crash().acceleration());
+        assertEquals(0.95, s.shoe().cutCard());
     }
 
     @Test

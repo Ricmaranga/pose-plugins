@@ -29,7 +29,33 @@ public final class CasinoSettings {
     public record Baccarat(int decks, double bankerPays, double tiePays, boolean tiePushes) {
     }
 
-    public record Crash(double houseEdge, double maxMultiplier, double speed) {
+    /**
+     * @param speed        growth per second at take-off (0.05 = +5% a second)
+     * @param acceleration how much the growth rate rises every second (0 = steady growth)
+     */
+    public record Crash(double houseEdge, double maxMultiplier, double speed, double acceleration) {
+    }
+
+    /**
+     * Server-wide rounds of one game (wheel, crash).
+     *
+     * @param enabled        the game is always a shared table; otherwise only rounds an admin starts are shared
+     * @param bettingSeconds countdown after the first bet of a round
+     * @param resultSeconds  how long the result stays on screen before the next round can start
+     * @param announce       tell the whole server when a normal round opens (admin-started rounds are always announced)
+     * @param eventSeconds   countdown of a round started with {@code /casino live <game> start} without a time
+     */
+    public record Live(boolean enabled, int bettingSeconds, int resultSeconds, boolean announce, int eventSeconds) {
+        static final Live OFF = new Live(false, 20, 5, false, 30);
+    }
+
+    /**
+     * The blackjack shoe between a player's rounds.
+     *
+     * @param cutCard          share of the shoe dealt before it is reshuffled (0.75 = three quarters)
+     * @param reshuffleOnRaise a higher bet than the last round gets a fresh shoe (card counting can't pay off)
+     */
+    public record ShoeRules(double cutCard, boolean reshuffleOnRaise) {
     }
 
     public record Coinflip(double tax, int maxOpen, int expireMinutes, double announceMin) {
@@ -45,6 +71,8 @@ public final class CasinoSettings {
     private final Roulette roulette;
     private final Baccarat baccarat;
     private final Crash crash;
+    private final Map<Game, Live> live = new EnumMap<>(Game.class);
+    private final ShoeRules shoe;
     private final WheelLayout wheel;
     private final Map<String, PlinkoBoard> plinko;
     private final Coinflip coinflip;
@@ -64,13 +92,17 @@ public final class CasinoSettings {
                 bj.getDouble("blackjack-pays", 1.5), bj.getBoolean("dealer-peeks", true), bj.getBoolean("double", true),
                 bj.getBoolean("double-after-split", true), bj.getBoolean("split", true) ? 2 : 1,
                 bj.getBoolean("split-aces-one-card", true), bj.getBoolean("surrender", false));
+        shoe = new ShoeRules(Math.max(0.1, Math.min(0.95, bj.getDouble("cut-card", 0.75))), bj.getBoolean("reshuffle-on-raise", true));
         roulette = Roulette.parse(c.getString("games.roulette.type", "european"));
         ConfigurationSection bc = section(c, "games.baccarat");
         baccarat = new Baccarat(Math.max(1, Math.min(8, bc.getInt("decks", 8))), Math.max(0, bc.getDouble("banker-pays", 0.95)),
                 Math.max(0, bc.getDouble("tie-pays", 8)), bc.getBoolean("tie-pushes", true));
         ConfigurationSection cr = section(c, "games.crash");
         crash = new Crash(Math.max(0, Math.min(0.5, cr.getDouble("house-edge", 0.03))),
-                Math.max(1.1, cr.getDouble("max-multiplier", 100)), Math.max(0.01, Math.min(1, cr.getDouble("speed", 0.07))));
+                Math.max(1.1, cr.getDouble("max-multiplier", 100)), Math.max(0.01, Math.min(1, cr.getDouble("speed", 0.05))),
+                Math.max(0, Math.min(0.1, cr.getDouble("acceleration", 0.005))));
+        live.put(Game.CRASH, live(cr.getConfigurationSection("live"), 10, 4));
+        live.put(Game.WHEEL, live(section(c, "games.wheel").getConfigurationSection("live"), 20, 5));
         ConfigurationSection cf = section(c, "games.coinflip");
         coinflip = new Coinflip(Math.max(0, Math.min(0.5, cf.getDouble("tax", 0.05))), Math.max(1, cf.getInt("max-open-per-player", 3)),
                 Math.max(1, cf.getInt("expire-minutes", 30)), Math.max(0, cf.getDouble("announce-min", 10_000)));
@@ -92,6 +124,13 @@ public final class CasinoSettings {
 
     public static CasinoSettings load(FileConfiguration config, Logger log) {
         return new CasinoSettings(config, log);
+    }
+
+    private static Live live(ConfigurationSection s, int betting, int result) {
+        if (s == null) return new Live(false, betting, result, false, Live.OFF.eventSeconds());
+        return new Live(s.getBoolean("enabled", false), Math.max(5, Math.min(300, s.getInt("betting-seconds", betting))),
+                Math.max(2, Math.min(60, s.getInt("result-seconds", result))), s.getBoolean("announce", false),
+                Math.max(5, Math.min(600, s.getInt("event-seconds", Live.OFF.eventSeconds()))));
     }
 
     private static ConfigurationSection section(ConfigurationSection c, String path) {
@@ -207,6 +246,15 @@ public final class CasinoSettings {
 
     public Crash crash() {
         return crash;
+    }
+
+    /** Live (server-wide) settings of {@code game}; off for games that have no live table. */
+    public Live live(Game game) {
+        return live.getOrDefault(game, Live.OFF);
+    }
+
+    public ShoeRules shoe() {
+        return shoe;
     }
 
     public WheelLayout wheel() {

@@ -76,8 +76,8 @@ public final class Icons {
         String color = card.suit().red() ? g.string("cards.red-color", "&c") : g.string("cards.black-color", "&f");
         String name = Text.apply(g.string("cards.name", "{color}&l{rank}{suit}"), "color", color,
                 "rank", card.rank().label(), "suit", String.valueOf(card.suit().symbol()));
-        int value = card.rank().value();
-        int amount = card.rank().isFace() || value == 1 ? 1 : value;
+        // The stack shows what the card counts: 2-10 their number, J Q K 10, an ace 1.
+        int amount = card.rank().value();
         int start = g.number("cards.custom-model-data-start", 0);
         return named(new ItemStack(m), name, List.of(), amount, false, start > 0 ? start + card.index() : 0);
     }

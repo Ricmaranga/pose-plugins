@@ -100,22 +100,27 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
         stake = null;
         plugin.sessions().end(viewer.getUniqueId(), this);
         double paid = plugin.bank().settle(s, payout);
-        boolean watching = isWatching();
-        String amount = plugin.bank().format(s.currency(), paid);
-        String betText = plugin.bank().format(s.currency(), s.amount());
-        Object[] ph = {"game", tableName(), "amount", amount, "bet", betText,
+        tellResult(plugin, viewer, s, paid, tableName(), isWatching());
+        return paid;
+    }
+
+    /**
+     * How a round ended, for one player: a win always in chat, a push, partial return or loss only when they were not
+     * watching (in the menu the result is on screen). Sounds only while watching.
+     */
+    public static void tellResult(BambooCasino plugin, Player player, Stake s, double paid, String game, boolean watching) {
+        if (player == null || !player.isOnline()) return;
+        Object[] ph = {"game", game, "amount", plugin.bank().format(s.currency(), paid), "bet", plugin.bank().format(s.currency(), s.amount()),
                 "profit", plugin.bank().format(s.currency(), Math.max(0, paid - s.amount()))};
         double ratio = s.amount() <= 0 ? 0 : paid / s.amount();
         if (paid > s.amount() + 1e-9) {
-            plugin.messages().send(viewer, "result.win", ph);
-            if (watching) sound(ratio >= plugin.settings().broadcast().minMultiplier() ? "big-win" : "win");
+            plugin.messages().send(player, "result.win", ph);
+            if (watching) plugin.settings().sound(ratio >= plugin.settings().broadcast().minMultiplier() ? "big-win" : "win").play(player);
         } else {
             String key = Math.abs(paid - s.amount()) < 1e-9 ? "push" : paid > 0 ? "partial" : "lose";
-            // In the menu the result is on screen; in chat only when the player left before the end.
-            if (!watching) plugin.messages().send(viewer, "result." + key, ph);
-            else sound(key.equals("push") ? "push" : "lose");
+            if (!watching) plugin.messages().send(player, "result." + key, ph);
+            else plugin.settings().sound(key.equals("push") ? "push" : "lose").play(player);
         }
-        return paid;
     }
 
     /** Runs an animation on the shared ticker. */
@@ -193,7 +198,7 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
      */
     protected void drawBetBar(BarSlots s) {
         GuiConfig g = plugin.gui();
-        boolean locked = stake != null;
+        boolean locked = betLocked();
         Object[] ph = betPlaceholders();
         if (s.back() >= 0) {
             ItemTemplate back = Icons.lobbyBack(g);
@@ -225,6 +230,11 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
             d.onLeft(e -> promptBet()).onRight(e -> changeBet(settings.minBet())).onShiftLeft(e -> changeBet(maxAffordable()));
         }
         setButton(d.build());
+    }
+
+    /** True while the bet can't be changed: a round is running (live tables: bets are closed). */
+    protected boolean betLocked() {
+        return stake != null;
     }
 
     /** Where the back button goes: the lobby. */

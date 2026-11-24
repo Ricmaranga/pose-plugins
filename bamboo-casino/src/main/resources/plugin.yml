@@ -48,8 +48,12 @@ permissions:
   bbcasino.stats.others:
     description: /casino stats <player>
     default: op
+  bbcasino.live.start:
+    description: /casino live <wheel|crash> start|cancel (server-wide rounds)
+    default: op
   bbcasino.admin:
-    description: rtp, house, jackpot set, link, unlink, reload
+    description: rtp, house, jackpot set, link, unlink, reload, live rounds
     default: op
     children:
       bbcasino.stats.others: true
+      bbcasino.live.start: true

@@ -19,8 +19,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import java.util.UUID;
 
 /**
- * Join: pays money owed (refunds of interrupted rounds) and loads the lobby stats. Quit: ends the player's round and
- * refunds their open coinflips. Right-clicking a linked block opens its game.
+ * Join: pays money owed (refunds of interrupted rounds) and loads the lobby stats. Quit: ends the player's round,
+ * refunds their open coinflips and live bets waiting for a round (a live crash in the air cashes out). Right-clicking a linked block opens its game.
  */
 public final class PlayerListener implements Listener {
 
@@ -48,6 +48,7 @@ public final class PlayerListener implements Listener {
         UUID id = event.getPlayer().getUniqueId();
         plugin.sessions().quit(id);
         plugin.coinflips().quit(id);
+        plugin.live().quit(id);
         plugin.forget(id);
     }
 

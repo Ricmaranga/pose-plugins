@@ -98,9 +98,25 @@
   enumerating one line (symbols^reels) x lines, plus a DP for the scatter count. Payouts are multiples of the total bet.
   The jackpot pool gets its contribution and is taken at spin time; `JackpotStore` flushes every 5 s.
 - Tests assert every shipped default (3 machines, wheel, 3 Plinko boards) keeps an RTP between 90% and 99%.
-- Disable order: `sessions.endAll()` → `animator.finishAll()` → `coinflips.shutdown()` → flush jackpots/ledger → close
-  `stats.db`. bbCore's GuiListener closes our menus on `PluginDisableEvent` *before* `onDisable`, which already settles
-  instant games via `onClose`.
+- Disable order: `sessions.endAll()` → `live.shutdown()` → `animator.finishAll()` → `coinflips.shutdown()` → flush
+  jackpots/ledger → close `stats.db`. bbCore's GuiListener closes our menus on `PluginDisableEvent` *before* `onDisable`,
+  which already settles instant games via `onClose`.
+- Live tables (`live/*`): one `LiveTable` per shared game (`LiveWheel`, `LiveCrash`), a `Tickable` on the shared
+  `Animator` while not IDLE. IDLE → BETTING (countdown) → PLAYING (result drawn at bets-close) → RESULT → IDLE. Live mode
+  (`games.<game>.live.enabled`) lets the first bet open BETTING; `/casino live <game> start` opens it for everyone (an
+  "event"); `Menus.open` sends players to the live view while `LiveTable.isOpen()`. Bets are ordinary `Stake`s (ledger),
+  not `SessionManager` rounds: a player can bet live and play solo at once. Refunded on cancel, on quit during BETTING and
+  on shutdown during BETTING; `finish()` during PLAYING settles everything (crash: cash out at the current multiplier).
+  Views implement `LiveView` and are found with `guis().openOfType(LiveView.class)`; they only draw (`redraw` = full
+  refresh on state changes and every second, `frame` = the moving parts). Live views extend `GameMenu` only for the bet
+  bar and helpers (their `stake` stays null; `betLocked()` follows the table).
+- Blackjack shoe: `PlayerShoe` per player (`BambooCasino.shoe`, dropped on quit) carries over between rounds; reshuffled
+  when new/decks changed, at the cut card (or < 20 cards), and when the base bet goes up (`reshuffle-on-raise`: this is
+  the anti-counting rule, don't remove it lightly). A real `Shoe` refills itself if it runs dry mid-round; stacked test
+  shoes still throw. The menu counts cards drawn but not yet animated as still in the shoe.
+- Crash growth: `ln m = speed·t + acceleration·t²/2` (`CrashMath.multiplierAt`); the crash point distribution is
+  independent of it, so the curve never changes the RTP. Don't use `Math.clamp` with bounds that can cross (it throws;
+  `crashPoint` used to on every instant crash when built by javac).
 
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
