@@ -59,6 +59,20 @@ class BlackjackRoundTest {
     }
 
     @Test
+    void totalsOfAnyCardsForTheOnesLyingFaceUp() {
+        Card ace = new Card(Rank.ACE, Suit.HEARTS), six = new Card(Rank.SIX, Suit.CLUBS), king = new Card(Rank.KING, Suit.SPADES);
+        assertEquals(17, Hand.bestTotal(List.of(ace, six)));
+        assertTrue(Hand.isSoft(List.of(ace, six)));
+        assertEquals(17, Hand.bestTotal(List.of(ace, six, king)));
+        assertFalse(Hand.isSoft(List.of(ace, six, king)));
+        assertEquals(16, Hand.bestTotal(List.of(six, king)));
+        assertEquals(0, Hand.bestTotal(List.of()));
+        BlackjackRound r = round(Rank.ACE, Rank.TEN, Rank.SIX, Rank.SEVEN);
+        assertEquals(11, r.activeHand().totalOf(1));
+        assertEquals(0, r.activeHand().totalOf(0));
+    }
+
+    @Test
     void dealerStandsOnSoft17ByDefaultAndHitsItWhenConfigured() {
         BlackjackRound stand = round(Rank.TEN, Rank.ACE, Rank.EIGHT, Rank.SIX, Rank.TEN);
         stand.stand();

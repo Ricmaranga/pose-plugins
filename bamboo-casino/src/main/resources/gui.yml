@@ -50,6 +50,8 @@ cards:
     clubs: PAPER
   back: BLUE_TERRACOTTA
   back-name: "&9&l?"
+  # A face-down card waiting for the player to click it (blackjack, baccarat). It glows.
+  turn-lore: ["&eClick to turn it over"]
   # Resource packs: > 0 gives every card its own custom model data: start + 0..51 (spades A-K, hearts, diamonds,
   # clubs), and start + 52 for the back.
   custom-model-data-start: 0
@@ -183,6 +185,9 @@ blackjack-menu:
   # When the dealer's last card decides the round it lands face down and turns over after this many beats
   # (half a second each). 0 = no suspense.
   suspense-beats: 3
+  # Your cards land face down: click them to turn them over. The round waits until they are all face up, before your
+  # next move and before the dealer plays. false = they land face up.
+  click-to-reveal: true
   # The shoe (the player's own; it carries over between rounds). Its stack = decks left.
   # {cards} left, {total}, {decks}, {cut} = % dealt before a new shoe comes.
   shoe-name: "&9Shoe &7· &f{cards} cards"
@@ -197,6 +202,9 @@ blackjack-menu:
 baccarat-menu:
   title: "&8Baccarat"
   felt: GREEN_STAINED_GLASS_PANE
+  # The hand you bet on is yours to turn over (both hands for a tie bet): its cards wait face down for your clicks.
+  # The dealer turns the other hand. false = the dealer turns every card.
+  click-to-reveal: true
 
 crash-menu:
   title: "&8Crash"

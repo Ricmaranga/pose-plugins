@@ -36,31 +36,39 @@ public final class Hand {
 
     /** Best total: an ace counts 11 when that doesn't bust the hand. */
     public int total() {
-        int sum = 0;
-        boolean ace = false;
-        for (Card c : cards) {
-            sum += c.rank().value();
-            if (c.rank() == Rank.ACE) ace = true;
-        }
-        return ace && sum + 10 <= 21 ? sum + 10 : sum;
+        return bestTotal(cards);
     }
 
     /** Total of the first {@code n} cards only (for showing the dealer's up card while the hole card is hidden). */
     public int totalOf(int n) {
-        Hand h = new Hand(false);
-        for (int i = 0; i < Math.min(n, cards.size()); i++) h.add(cards.get(i));
-        return h.total();
+        return bestTotal(cards.subList(0, Math.max(0, Math.min(n, cards.size()))));
     }
 
     /** True when an ace is being counted as 11. */
     public boolean soft() {
-        int hard = 0;
-        boolean ace = false;
-        for (Card c : cards) {
-            hard += c.rank().value();
-            if (c.rank() == Rank.ACE) ace = true;
-        }
-        return ace && hard + 10 <= 21;
+        return isSoft(cards);
+    }
+
+    /** Best total of any cards (e.g. the ones lying face up): an ace counts 11 when that doesn't bust them. */
+    public static int bestTotal(List<Card> cards) {
+        int hard = hardTotal(cards);
+        return hasAce(cards) && hard + 10 <= 21 ? hard + 10 : hard;
+    }
+
+    /** True when an ace among {@code cards} is being counted as 11. */
+    public static boolean isSoft(List<Card> cards) {
+        return hasAce(cards) && hardTotal(cards) + 10 <= 21;
+    }
+
+    private static int hardTotal(List<Card> cards) {
+        int sum = 0;
+        for (Card c : cards) sum += c.rank().value();
+        return sum;
+    }
+
+    private static boolean hasAce(List<Card> cards) {
+        for (Card c : cards) if (c.rank() == Rank.ACE) return true;
+        return false;
     }
 
     public boolean bust() {

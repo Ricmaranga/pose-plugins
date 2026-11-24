@@ -83,9 +83,18 @@ public final class Icons {
     }
 
     public static ItemStack cardBack(BambooCasino plugin) {
+        return back(plugin, List.of(), false);
+    }
+
+    /** A face-down card the player turns over by clicking it: it glows, with {@code cards.turn-lore}. */
+    public static ItemStack cardToTurn(BambooCasino plugin) {
+        return back(plugin, plugin.gui().lines("cards.turn-lore", List.of("&eClick to turn it over")), true);
+    }
+
+    private static ItemStack back(BambooCasino plugin, List<String> lore, boolean glow) {
         GuiConfig g = plugin.gui();
         int start = g.number("cards.custom-model-data-start", 0);
         return named(new ItemStack(g.material("cards.back", Material.BLUE_TERRACOTTA)), g.string("cards.back-name", "&9&l?"),
-                List.of(), 1, false, start > 0 ? start + 52 : 0);
+                lore, 1, glow, start > 0 ? start + 52 : 0);
     }
 }

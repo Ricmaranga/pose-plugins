@@ -37,6 +37,34 @@ class TimelineTest {
     }
 
     @Test
+    void awaitHoldsUntilReadyThenTheNextDelayCountsFromThere() {
+        List<String> log = new ArrayList<>();
+        boolean[] ready = {false};
+        Timeline t = new Timeline().then(0, () -> log.add("a")).await(() -> ready[0]).then(1, () -> log.add("b"))
+                .onDone(() -> log.add("done"));
+        assertTrue(t.tick()); // a runs, then the hold
+        for (int i = 0; i < 100; i++) assertTrue(t.tick());
+        assertEquals(List.of("a"), log);
+        ready[0] = true;
+        assertTrue(t.tick()); // released, b waits its tick
+        assertFalse(t.tick());
+        assertEquals(List.of("a", "b", "done"), log);
+    }
+
+    @Test
+    void finishDoesNotWaitForAHold() {
+        List<String> log = new ArrayList<>();
+        Timeline t = new Timeline().await(() -> false).then(0, () -> log.add("after")).onDone(() -> log.add("done"));
+        assertTrue(t.tick());
+        t.finish();
+        assertEquals(List.of("done"), log);
+        // An open hold is passed in the same tick.
+        List<String> open = new ArrayList<>();
+        assertFalse(new Timeline().await(() -> true).then(0, () -> open.add("after")).onDone(() -> open.add("done")).tick());
+        assertEquals(List.of("after", "done"), open);
+    }
+
+    @Test
     void aFrameCanFinishItsOwnTimeline() {
         List<String> log = new ArrayList<>();
         Timeline t = new Timeline();

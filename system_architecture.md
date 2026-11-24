@@ -84,6 +84,9 @@
 - **The outcome is decided before the animation starts.** Animations are `Timeline`s (frames + one final step) or a
   `Tickable` (Crash's flight) on the single shared `Animator` task. The final step settles; `finish()` skips the frames and
   runs it, so closing the menu, quitting and `/stop` all pay exactly once. Never put state needed for the result in frames.
+- `Timeline.await(ready)` holds an animation until the player acts (blackjack and baccarat cards turned over by clicking,
+  `click-to-reveal`). `finish()` ignores holds, so the final step must put every card face up itself. Blackjack holds
+  before `REVEAL_HOLE` (the dealer plays only after the player has seen their cards) and before the next decision.
 - `BambooGui.fillEmpty` only skips slots with *buttons*: menus fill the background first, then `put()` board items.
 - Closing a menu fires `onClose` while the view still shows it, so `GameMenu` tracks `closed` itself (`isWatching()`).
 - One round per player (`SessionManager`); `/casino` resumes it. Blackjack overrides `onClosedMidRound` to keep a hand
