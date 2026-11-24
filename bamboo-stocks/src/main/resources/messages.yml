@@ -1,0 +1,52 @@
+# bbStocks messages. Set any message to "" to disable it. Lists send several lines.
+# Shared messages (command.*, chat-input.*, economy.*, player-unknown, admin.auto-reload*) come from bbCore's
+# messages.yml unless you copy them here.
+prefix: "&8[&aStocks&8] &r"
+
+# {input}, {ticker}, {currency}
+market:
+  unknown: "{prefix}&cThere is no company '&f{input}&c' on the market. See &f/stocks list&c."
+  not-traded: "{prefix}&c{ticker} &cis not traded right now."
+  paused: "{prefix}&cThe market is paused: trading is closed for now."
+  currency-unavailable: "{prefix}&cThe market's currency '&f{currency}&c' is not available right now. Please tell an admin."
+
+# {shares}, {ticker}, {company}, {price} (a share), {total}, {fee}, {profit}, {max}, {input}
+trade:
+  bought: "{prefix}&aYou bought &f{shares} {ticker} &aat &f{price}&a: &f{total} &7(fee {fee})"
+  sold: "{prefix}&aYou sold &f{shares} {ticker} &aat &f{price}&a: &f{total} &7(fee {fee}) &8· &7profit {profit}"
+  nothing: "{prefix}&cChoose at least one share."
+  max-shares: "{prefix}&cYou can own at most &f{max} {ticker} &c(you have &f{shares}&c)."
+  no-shares: "{prefix}&cYou don't own any &f{ticker}&c."
+  not-enough-shares: "{prefix}&cYou only own &f{shares} {ticker}&c."
+  payout-failed: "{prefix}&cThe payment failed, so nothing was sold: you still have your shares."
+  invalid-amount: "{prefix}&c'{input}' is not a number of shares."
+  enter-amount: "&eHow many &f{ticker} &eshares? Now &f{price} &eeach. Type &fmax &efor as many as you can."
+
+# Announced to everyone. {headline}, {ticker}, {company}, {change} ("+8.00%"), {price}
+news:
+  broadcast-up: "{prefix}&e&lNEWS &f{headline} &8» &f{ticker} &a▲ {change}"
+  broadcast-down: "{prefix}&e&lNEWS &f{headline} &8» &f{ticker} &c▼ {change}"
+
+# /stocks list. {ticker}, {company}, {price}, {change}
+list:
+  header: "{prefix}&7Prices &8(change in the last 24 hours)"
+  line: "&8 - &f{ticker} &7{company}&8: &f{price} {change}"
+  empty: "{prefix}&7No companies are listed."
+  change-up: "&a▲ {change}"
+  change-down: "&c▼ {change}"
+  change-flat: "&7= {change}"
+
+# /stocks portfolio <player>. {player}, {value}, {profit}, {shares}, {ticker}, {realized}, {fees}, {trades}
+portfolio:
+  header: "{prefix}&f{player}&7's shares are worth &f{value} &8({profit}&8)"
+  line: "&8 - &f{shares} {ticker} &7worth &f{value} {profit}"
+  totals: "&8 - &7Profit from sales: {realized}&7, fees paid: &f{fees}&7, trades: &f{trades}"
+  empty: "{prefix}&f{player} &7doesn't own any shares."
+
+# {ticker}, {price}, {change}, {headline}, {input}
+admin:
+  price-set: "{prefix}&a{ticker} &ais now at &f{price}&a."
+  news-sent: "{prefix}&aNews sent: &f{ticker} {change} &7- {headline}"
+  news-range: "{prefix}&c'{input}' is not a move between -90% and +1000%."
+  paused: "{prefix}&eThe market is paused: prices stand still and trading is closed."
+  resumed: "{prefix}&aThe market is open again."

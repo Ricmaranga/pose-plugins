@@ -9,6 +9,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbTrophies** | `bbTrophies-3.0.0.jar` | 3.0.0 | Collectible trophies: players unlock trophies and place them in a personal showcase GUI; admins design trophies in game. Successor of *Trophies 2.x* (imports its data). | 25989 |
 | **bbBattlepass** | `bbBattlepass-1.0.0.jar` | 1.0.0 | Seasonal battle passes: players earn XP, level up and claim free and premium rewards; admins build passes and rewards in game. | — |
 | **bbCasino** | `bbCasino-1.0.0.jar` | 1.0.0 | Casino games in animated menus: blackjack, roulette, slot machines (with progressive jackpots), baccarat, crash, wheel of fortune, plinko and player-vs-player coinflip. Crash-safe bets, stats and leaderboards. | — |
+| **bbStocks** | `bbStocks-1.0.0.jar` | 1.0.0 | A stock market: players buy and sell shares of made-up companies whose prices move at random, with news, fees and live charts drawn in the menus. | — |
 
 ---
 
@@ -21,8 +22,9 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 5. [bbTrophies](#5-bbtrophies)
 6. [bbBattlepass](#6-bbbattlepass)
 7. [bbCasino](#7-bbcasino)
-8. [For developers](#8-for-developers)
-9. [Troubleshooting and FAQ](#9-troubleshooting-and-faq)
+8. [bbStocks](#8-bbstocks)
+9. [For developers](#9-for-developers)
+10. [Troubleshooting and FAQ](#10-troubleshooting-and-faq)
 
 ---
 
@@ -49,7 +51,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 ### Install
 
 1. Stop the server.
-2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`).
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`).
 3. Start the server. Each plugin creates its own folder:
 
 ```
@@ -58,7 +60,8 @@ plugins/
 ├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
 ├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
 ├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
-└── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
+├── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
+└── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
 ```
 
 4. Check `/bbcore modules` — it lists every Bamboo plugin that loaded — and `/bbcore currencies` to see which currencies are usable.
@@ -96,9 +99,9 @@ Each plugin has a `messages.yml` with every text it sends.
 
 When a plugin update adds an option, it is added to your existing file **with its comment**, and your existing values are never changed. A file with a YAML error is never touched ("has a YAML error and was NOT updated" in the console).
 
-Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml`, bbBattlepass' `passes.yml` and bbCasino's `slots.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`, bbCasino's `games.wheel.segments` and `games.plinko.boards`).
+Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml`, bbBattlepass' `passes.yml`, bbCasino's `slots.yml` and bbStocks' `stocks.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`, bbCasino's `games.wheel.segments` and `games.plinko.boards`).
 
-### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino)
+### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino, bbStocks)
 
 With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
 
@@ -1143,6 +1146,7 @@ The three default slot machines:
 - **Wheel of Fortune** has two screens: the wheel (result, last results, what it pays, SPIN) and the bet screen (chips, amount), opened by clicking the bet. SPIN on the bet screen goes back to the wheel and spins.
 - **Crash**: the multiplier grows faster the higher it gets (by default 2x after ~9 s, 10x after ~22 s, 100x after ~34 s). Closing the menu mid-flight cashes out at the current multiplier. The auto cash-out button takes a multiplier typed in chat.
 - **Coinflip**: `/casino coinflip` lists open coinflips (click one to accept, click your own to cancel), *Create* opens a bet bar, `/casino coinflip <amount>` creates one directly. Up to 3 open per player; they are refunded when they expire (30 minutes), when the creator logs out, and on restart.
+- **Every win lights the menu up**: its background (the frame, the felt, the sky) flashes yellow and green. A big win flashes longer, in rainbow colours.
 - Big wins (10x the bet or more by default) and jackpots are announced to the whole server.
 
 **Live wheel and crash.** A live table is one round for the whole server: everyone who opens the game watches the same spin or rocket, and a head for every player shows their bet and, at the end, what they won (crash: who cashed out at what multiplier, and who was still in when it exploded). A round opens with a countdown (20 s wheel, 10 s crash) during which anyone can bet or add to their bet; then bets close and the round plays out. Closing the menu changes nothing: the bet stays in and the result comes in chat. At live crash every player cashes out on their own (button or auto cash-out); logging out mid-flight cashes out at the current multiplier.
@@ -1285,7 +1289,7 @@ machines:
 
 ### 7.7 gui.yml, messages.yml and data files
 
-`gui.yml` holds menu titles, the lobby buttons (slot, material, name, lore), the bet bar, the playing cards (material per suit, colours, and `custom-model-data-start` so a resource pack can give every card its own texture), and the materials of every board (felt, sky, rocket, wheel light, pegs, ball, lamps). Blackjack also has `hand-colors` (the pane next to each hand: active, waiting, doubled, win, push, lose), `suspense-beats` (0 turns the dealer's slow last card off) and the shoe's texts; blackjack and baccarat have `click-to-reveal` (`false`: the player's cards land face up, and at baccarat the dealer turns every card), and `cards.turn-lore` is the hint on a card waiting for a click; the wheel's bet screen has `bet-title`; the live tables have their own sections (`live-wheel`, `live-crash`). Every key has a built-in default, so you can delete what you don't change.
+`gui.yml` holds menu titles, the lobby buttons (slot, material, name, lore), the bet bar, the playing cards (material per suit, colours, and `custom-model-data-start` so a resource pack can give every card its own texture), and the materials of every board (felt, sky, rocket, wheel light, pegs, ball, lamps). Blackjack also has `hand-colors` (the pane next to each hand: active, waiting, doubled, win, push, lose), `suspense-beats` (0 turns the dealer's slow last card off) and the shoe's texts; blackjack and baccarat have `click-to-reveal` (`false`: the player's cards land face up, and at baccarat the dealer turns every card), and `cards.turn-lore` is the hint on a card waiting for a click; the wheel's bet screen has `bet-title`; the live tables have their own sections (`live-wheel`, `live-crash`); `win-flash` sets the flash of a win (colours, big-win colours, how many flashes and how fast, or `enabled: false`). Every key has a built-in default, so you can delete what you don't change.
 
 `messages.yml` (prefix `&8[&6Casino&8] &r`): game names (`games.*`), bet errors (`bet.*`), round results (`result.*`; `lose`, `partial` and `push` are only sent when the player closed the menu before the end), broadcasts, coinflip, live rounds (`live.*`, including the event announcement), stats, top, rtp, house and link messages.
 
@@ -1300,9 +1304,136 @@ Data files, all written in the background:
 
 ---
 
-## 8. For developers
+## 8. bbStocks
 
-### 8.1 Building
+A **stock market** for the server: players buy shares of made-up companies whose prices move at random every few seconds, and follow them on **charts drawn in the menus**. News move a price at once, and the biggest ones are announced to everyone. Prices use any bbCore currency (Vault money by default). Every trade pays a small fee and nobody can predict the next move, so the market can't be farmed for money.
+
+Ten companies ship by default:
+
+| Ticker | Company | First price | A typical day moves |
+|---|---|---|---|
+| `DIAM` | Diamond Mining Co. | 120 | 2.5% |
+| `BOOM` | Creeper Demolition Ltd. | 45 | 6% |
+| `ENDR` | Ender Logistics | 80 | 3.5% |
+| `VLGR` | Villager Trading Corp. | 60 | 1.5% |
+| `NRG` | Nether Energy | 95 | 4% |
+| `RDST` | Redstone Technologies | 150 | 3% |
+| `FLY` | Elytra Airlines | 210 | 3% |
+| `CAKE` | Cake & Co. | 25 | 2% |
+| `SLME` | Slime Bounce Inc. | 12 | 8% |
+| `NTHR` | Netherite Holdings | 500 | 1.2% |
+
+### 8.1 How it works for players
+
+- `/stocks` opens the market: every company with its price, its change over the last 24 hours and 7 days, a **small chart of the last day** in its tooltip, and how much of it you own (companies you own glow). Click one to open its chart.
+- **The chart** fills the top five rows of the menu: nine columns, one per period, oldest on the left and now on the right. Each column is filled up to the price its period closed at. The chart is green when the price is higher than where the chart starts, red when lower, and grey over periods when the server was off. Hover a column for its close (and change), high, low and open; each row also says which price it stands for. The clock button changes the length (1 hour, 6 hours, 1 day, 1 week, 1 month, 1 year), the arrows scroll back in time, and the newest column glows and moves with every price change.
+- **BUY / SELL** open a screen to choose how many: ±1, ±10, ±100 (shift-click for ten times as many), type a number, *as many as I can* or *all*. The confirm button shows what you pay or get, the fee, and for a sale the profit on those shares. The price can still move before you click: the trade happens at the price of that moment. `/stocks buy DIAM 10` and `/stocks sell DIAM all` do the same from chat.
+- **Your portfolio** (`/stocks portfolio`) shows what your shares are worth, what you paid, the profit if you sold now, the profit already made by sales, the fees paid and the number of trades, then every company you own with its profit and chart.
+- **News**: now and then something happens to a company and its price jumps up or down (3–8% by default). A company's menu lists its last five headlines. Those moving a price 5% or more are announced in chat, e.g. *NEWS Creepers blow up a Diamond Mining Co. warehouse » DIAM ▼ -6.40%*.
+- Prices move every 20 seconds, whether anyone is online or not. While the server is off they keep moving too: the missed time is played through at start-up (up to 7 days). A company listed for the first time comes with 7 days of past prices, so its charts aren't empty.
+
+### 8.2 Commands
+
+Main command `/stocks`, aliases `/stock`, `/stockmarket`, `/exchange`.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/stocks` | `bbstocks.use` | Open the market |
+| `/stocks list` | `bbstocks.use` | Every price and its change over 24 hours, in chat |
+| `/stocks view <ticker>` | `bbstocks.use` | Open a company's chart (aliases `chart`, `info`) |
+| `/stocks buy <ticker> <shares\|max>` | `bbstocks.trade` | Buy shares |
+| `/stocks sell <ticker> <shares\|all>` | `bbstocks.trade` | Sell shares |
+| `/stocks portfolio` | `bbstocks.use` | Open your portfolio |
+| `/stocks portfolio <player>` | `bbstocks.portfolio.others` | A player's shares, in chat (works for offline players) |
+| `/stocks setprice <ticker> <price>` | `bbstocks.admin` | Set a price |
+| `/stocks news <ticker> <percent> [headline]` | `bbstocks.admin` | Move a price now, with a news everyone sees: `/stocks news BOOM -20 A creeper got into the office`. Without a headline, a random one fitting the move |
+| `/stocks pause` / `/stocks resume` | `bbstocks.admin` | Freeze prices and close trading / open the market again |
+| `/stocks reload` | `bbstocks.admin` | Reload config.yml, stocks.yml, gui.yml and messages.yml |
+
+### 8.3 Permissions
+
+| Permission | Default | Allows |
+|---|---|---|
+| `bbstocks.use` | everyone | The market, charts, your portfolio, `/stocks list` |
+| `bbstocks.trade` | everyone | Buying and selling |
+| `bbstocks.portfolio.others` | op | `/stocks portfolio <player>` |
+| `bbstocks.admin` | op | `setprice`, `news`, `pause`, `resume`, `reload`, messages about automatic reloads. Includes `bbstocks.portfolio.others` |
+
+### 8.4 How prices move
+
+- Every move is a random step drawn at the moment it happens, from a secure random source, and it doesn't depend on any earlier move. A company's `volatility` sets how big a typical day's move is. Changing `tick-seconds` doesn't change that: more ticks just means smaller, more frequent moves.
+- With `drift: 0` (the default) the **average** price never changes, and a news is as likely to push a price up as down, by the same amount. So no way of trading wins on average: some players gain, some lose, and the 1% fee on every trade takes a little money out of the economy, like a casino's house edge. What players buy or sell doesn't move prices, so nobody can pump a stock either.
+- Randomness has one side effect: most prices slowly sink over the months while a few climb a lot, and the average stays put. With the default news, a company moving 3% a day typically ends a year about 30% lower; a calm one (1.2%) about 18% lower; a wild one (8%) about 75% lower. A positive `drift` makes a company tend to rise instead, which means that holding it creates money.
+- **Trades can't create money or shares.** A buy takes the money, then adds the shares. A sale removes the shares, then pays, and gives the shares back if the payment fails. A buy is rounded up and a sale down to what the currency can move (cents, or whole units). A player can own at most `max-shares` (10,000) of each company. Every trade is saved at once.
+
+### 8.5 config.yml
+
+```yaml
+auto-reload: true
+currency: vault                 # any bbCore currency
+market:
+  tick-seconds: 20              # seconds between two price moves
+  offline-days: 7               # time the server was off that is played through at start-up (0 = prices wait)
+  listing-history-days: 7       # made-up past for a newly listed company (0 = its chart starts empty)
+trading:
+  fee-percent: 1.0              # on every buy and sale; the money leaves the economy
+  max-shares: 10000             # per player and company
+news:
+  per-day: 0.3                  # per company, on average
+  min-move: 0.03                # a news moves the price by 3%...
+  max-move: 0.08                # ...to 8%, up or down
+  broadcast-above: 0.05         # announce news of 5% or more (-1 = never)
+  good: ["{company} reports record profits", ...]     # {company}, {ticker}
+  bad: ["Creepers blow up a {company} warehouse", ...]
+chart:
+  timeframes:                   # the chart is 9 columns wide; column = how long each one lasts
+    - {name: "1 hour", column: 7m}
+    - {name: "1 day", column: 160m}
+    - {name: "1 year", column: 41d}   # (six lengths by default)
+  default: "1 day"
+  time-zone: ""                 # e.g. Europe/Rome; empty = the server's
+sounds: {buy: ..., sell: ..., error: ..., click: ..., news-up: ..., news-down: ...}
+```
+
+A chart length can be any whole number of minutes per column. Prices are kept per minute for about a day, per hour for about two months and per day for about two years; a chart reaching further back shows empty columns there.
+
+### 8.6 stocks.yml
+
+```yaml
+stocks:
+  DIAM:                         # the ticker players type: 1-8 letters or digits
+    name: "Diamond Mining Co."
+    icon: DIAMOND_PICKAXE       # or head-<base64>
+    description: ["&7Deep mines, deeper pockets."]
+    price: 120                  # first price; after that the market remembers it
+    volatility: 2.5             # % a typical day moves: 1-2 calm, 3-5 lively, 8 and up wild
+    drift: 0                    # % a year it tends to rise (0 = no trend)
+    enabled: true               # false = not traded or shown; players keep their shares
+    news-good: [...]            # optional: its own headlines
+    news-bad: [...]
+```
+
+A company you add is listed on the next reload, with its made-up past. Deleting one takes it off the market: players keep its shares (shown as "not on the market") and can trade them again if it comes back with the same ticker. `stocks.yml` is not auto-updated, so deleted companies stay deleted.
+
+### 8.7 gui.yml, messages.yml and data files
+
+`gui.yml` sets how prices look (`price-format`, e.g. `"${price}"`) and how changes are written (`change.up/down/flat`), the tooltip chart (`mini-chart`: columns, lines, characters and colours), the big chart's materials (`chart`: line, area and background in green, red and grey) and time formats, and the menus' titles and fillers. Every key has a built-in default.
+
+`messages.yml` (prefix `&8[&aStocks&8] &r`): market errors, trades, the news announcements (`news.broadcast-up/down`), `/stocks list`, portfolio and admin messages.
+
+Data files, written by the plugin (edit them only with the server stopped):
+
+| File | Holds |
+|---|---|
+| `data/market.yml` | Every price, when it last moved and its last news; `paused: true` while the market is paused. Written every tick |
+| `data/history/<TICKER>.csv` | Past prices for the charts, per minute, hour and day. Written every 5 minutes and on shutdown |
+| `players/<uuid>.yml` | Each player's shares, what they paid for them, and their totals. Written after every trade |
+
+---
+
+## 9. For developers
+
+### 9.1 Building
 
 ```bash
 mvn clean package      # from the repository root: builds every module and runs the unit tests
@@ -1315,10 +1446,11 @@ mvn clean package      # from the repository root: builds every module and runs 
 | `bamboo-trophies` | `bamboo-trophies/target/bbTrophies-3.0.0.jar` |
 | `bamboo-battlepass` | `bamboo-battlepass/target/bbBattlepass-1.0.0.jar` |
 | `bamboo-casino` | `bamboo-casino/target/bbCasino-1.0.0.jar` |
+| `bamboo-stocks` | `bamboo-stocks/target/bbStocks-1.0.0.jar` |
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 
-### 8.2 Repository layout
+### 9.2 Repository layout
 
 ```
 pom.xml                    parent: Java 21, dependency versions, modules
@@ -1327,6 +1459,7 @@ bamboo-spawners/           it.bamboo.spawners   bbSpawners
 bamboo-trophies/           it.bamboo.trophies   bbTrophies (own version, 3.0.0)
 bamboo-battlepass/         it.bamboo.battlepass bbBattlepass
 bamboo-casino/             it.bamboo.casino     bbCasino
+bamboo-stocks/             it.bamboo.stocks     bbStocks
 system_architecture.md     design rules: read before changing the plugins
 implementation_plan.md     original design and exploit checklist
 docs/                      diagrams
@@ -1334,7 +1467,7 @@ docs/                      diagrams
 
 Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
 
-### 8.3 Writing a new Bamboo plugin
+### 9.3 Writing a new Bamboo plugin
 
 ```java
 public final class MyPlugin extends BambooPlugin {
@@ -1364,7 +1497,7 @@ public final class MyPlugin extends BambooPlugin {
 
 `plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
-### 8.4 bbCore API tour
+### 9.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
@@ -1392,13 +1525,13 @@ public final class MyPlugin extends BambooPlugin {
 - Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
 - Everything except file I/O runs on the main thread.
 
-### 8.5 Tests
+### 9.5 Tests
 
-`mvn test` runs 156 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks (bbCasino). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 188 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
-## 9. Troubleshooting and FAQ
+## 10. Troubleshooting and FAQ
 
 **A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 4+" → update bbCore to the same release as the plugin.
 

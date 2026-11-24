@@ -1,0 +1,79 @@
+# ===========================================================
+#                    bbStocks configuration
+#  Companies: stocks.yml     Menu look: gui.yml     Texts: messages.yml
+# ===========================================================
+
+# Reload by itself a few seconds after you save any of these .yml files (no /stocks reload needed).
+# A file with a YAML error is not loaded: the previous version stays in use and online admins are told what's wrong.
+auto-reload: true
+
+# Currency of every price: any bbCore currency (vault, playerpoints, item:<key>, custom:<key>; see /bbcore currencies).
+# A whole-number currency works too: a buy is rounded up and a sale rounded down to whole units.
+currency: vault
+
+market:
+  # Seconds between two price moves. More often = more action; how much a price moves in a day stays the same.
+  tick-seconds: 20
+  # Prices keep moving while the server is off: at start-up that time is played through, up to this many days.
+  # 0 = prices wait for the server.
+  offline-days: 7
+  # A company listed for the first time gets this many days of made-up past, so its charts aren't empty. 0 = none.
+  listing-history-days: 7
+
+trading:
+  # Fee on every buy and sale, in percent of its value. This money leaves the economy.
+  fee-percent: 1.0
+  # Most shares of one company a player can own.
+  max-shares: 10000
+
+# News: something happens to a company and its price jumps at once. Up and down are equally likely and equally big,
+# so news never make the market predictable.
+news:
+  # Average news per company per day.
+  per-day: 0.3
+  # How much a news moves the price: a share between these two (0.03 = 3%). More and bigger news make the market
+  # livelier, but also make the typical price sink faster over the months (the average price stays the same).
+  min-move: 0.03
+  max-move: 0.08
+  # Tell everyone online about news moving a price at least this much (0.05 = 5%). -1 = never.
+  broadcast-above: 0.05
+  # Headlines, picked at random. {company} = the company's name, {ticker} = its ticker.
+  # A company can have its own in stocks.yml (news-good, news-bad).
+  good:
+    - "{company} reports record profits"
+    - "{company} strikes a huge diamond vein"
+    - "Villagers line up for {company}'s new product"
+    - "{company} signs a trade deal with the Piglins"
+    - "Analysts upgrade {company} to 'strong buy'"
+    - "{company} gets through a raid without a scratch"
+  bad:
+    - "Creepers blow up a {company} warehouse"
+    - "{company}'s boss is lost in the Nether"
+    - "Phantoms ruin {company}'s night shift"
+    - "{company} recalls its products after a redstone short circuit"
+    - "Lava floods a {company} site"
+    - "Analysts downgrade {company} to 'sell'"
+
+chart:
+  # Lengths a company's chart can show (the clock button switches between them). The chart is 9 columns wide:
+  # 'column' is how long each one lasts, in whole minutes (m = minutes, h = hours, d = days).
+  timeframes:
+    - {name: "1 hour", column: 7m}
+    - {name: "6 hours", column: 40m}
+    - {name: "1 day", column: 160m}
+    - {name: "1 week", column: 19h}
+    - {name: "1 month", column: 80h}
+    - {name: "1 year", column: 41d}
+  # Shown first when a chart opens.
+  default: "1 day"
+  # Time zone of the times on the charts, e.g. Europe/Rome. Empty = the server's.
+  time-zone: ""
+
+# "sound volume pitch", or "" for none.
+sounds:
+  buy: "entity.experience_orb.pickup 0.8 1.2"
+  sell: "block.note_block.chime 0.8 1.4"
+  error: "entity.villager.no 0.6 1.0"
+  click: "block.stone_button.click_on 0.5 1.6"
+  news-up: "block.note_block.pling 0.6 1.6"
+  news-down: "block.note_block.bass 0.6 0.8"

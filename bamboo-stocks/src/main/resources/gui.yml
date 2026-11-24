@@ -1,0 +1,77 @@
+# bbStocks menus. Every key has a built-in default: delete what you don't change, add any button you want to change
+# (material, name, lore, slot) using the paths below. Colours: & codes and &#rrggbb.
+
+# How share prices are written: {price} is the number, e.g. "${price}" or "{price} coins".
+price-format: "{price}"
+
+# How a change is written. {change} = "+2.31%".
+change:
+  up: "&a▲ {change}"
+  down: "&c▼ {change}"
+  flat: "&7= {change}"
+
+# The small chart in the tooltips of the market and the portfolio: the last 24 hours, drawn with text blocks.
+# Empty cells are blocks in a colour that disappears on the tooltip (a space is narrower than a block).
+mini-chart:
+  columns: 24
+  lines: 4
+  full: "█"
+  half: "▄"
+  up: "&a"
+  up-fill: "&2"
+  down: "&c"
+  down-fill: "&4"
+  empty: "&0"
+
+# ---------------------------------------------------------------- /stocks
+
+market:
+  title: "&8Stock market"
+  filler: BLACK_STAINED_GLASS_PANE
+  stock-name: "&f&l{ticker} &7{company}"
+  stock-lore:
+    - "&7Price: &f{price}"
+    - "&7Last 24 hours: {day}"
+    - "&7Last 7 days: {week}"
+  owned: "&7You own &f{shares}&7: &f{value} {profit}"
+  click: "&eClick to see the chart"
+
+# ---------------------------------------------------------------- a company's chart
+
+stock:
+  title: "&8{ticker} &7· &8{company}"
+  filler: BLACK_STAINED_GLASS_PANE
+
+# The chart in a company's menu: 9 columns (one per period, now on the right) by 5 rows. Each column is filled up to
+# its closing price: the top cell is the line, the cells below are the area. Green when the price is higher than when
+# the chart starts, red when lower, grey over periods without trading (the server was off).
+chart:
+  up-line: LIME_CONCRETE
+  up-area: LIME_STAINED_GLASS_PANE
+  down-line: RED_CONCRETE
+  down-area: RED_STAINED_GLASS_PANE
+  closed-line: GRAY_CONCRETE
+  closed-area: GRAY_STAINED_GLASS_PANE
+  background: BLACK_STAINED_GLASS_PANE
+  # Times on the columns (Java date patterns). The language of month names is English.
+  time-format: "HH:mm"
+  date-format: "d MMM"
+  now: "now"
+  column-lore:
+    - "&7Close: &f{close} {change}"
+    - "&7High: &f{high} &8· &7Low: &f{low}"
+    - "&7Open: &f{open}"
+  row: "&8This row: ≈ {price}"
+
+# ---------------------------------------------------------------- buying and selling
+
+trade:
+  title-buy: "&8Buy {ticker}"
+  title-sell: "&8Sell {ticker}"
+  filler: BLACK_STAINED_GLASS_PANE
+
+# ---------------------------------------------------------------- what a player owns
+
+portfolio:
+  title: "&8Your portfolio"
+  filler: BLACK_STAINED_GLASS_PANE

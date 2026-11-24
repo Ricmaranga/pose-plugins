@@ -18,6 +18,7 @@
         <module>bamboo-trophies</module>
         <module>bamboo-battlepass</module>
         <module>bamboo-casino</module>
+        <module>bamboo-stocks</module>
     </modules>
 
     <properties>

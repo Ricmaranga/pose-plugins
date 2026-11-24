@@ -1,0 +1,92 @@
+# Every company on the market. The key is its ticker, what players type (/stocks buy DIAM 10): 1 to 8 letters or digits.
+#
+#   name:        shown in menus and news
+#   icon:        a material, or head-<base64 texture>
+#   description: lines under the name
+#   price:       its first price (only used the first time: after that the market remembers its price)
+#   volatility:  how much the price moves in a typical day, in percent. 1-2 = calm, 3-5 = lively, 8 and up = wild
+#   drift:       average change per year, in percent. 0 = no trend: on average the price stays where it is, so no
+#                company is a sure bet. Above 0 the price tends to rise, which makes money for whoever holds it.
+#   enabled:     false = not traded and not shown; the shares players own are kept
+#   news-good, news-bad: its own headlines (otherwise the ones in config.yml)
+#
+# Deleting a company takes it off the market. Players keep its shares (shown as "not on the market") and can trade
+# them again if you add it back with the same ticker.
+
+stocks:
+  DIAM:
+    name: "Diamond Mining Co."
+    icon: DIAMOND_PICKAXE
+    description: ["&7Deep mines, deeper pockets."]
+    price: 120
+    volatility: 2.5
+    drift: 0
+  BOOM:
+    name: "Creeper Demolition Ltd."
+    icon: CREEPER_HEAD
+    description: ["&7Fast results. Some collateral damage."]
+    price: 45
+    volatility: 6
+    drift: 0
+    news-good:
+      - "{company} clears a whole mountain in one afternoon"
+      - "{company} wins the contract for the new spawn"
+    news-bad:
+      - "{company} demolishes the wrong house"
+      - "A {company} worker hugs a client"
+  ENDR:
+    name: "Ender Logistics"
+    icon: ENDER_PEARL
+    description: ["&7Your parcel, there in a blink."]
+    price: 80
+    volatility: 3.5
+    drift: 0
+  VLGR:
+    name: "Villager Trading Corp."
+    icon: EMERALD
+    description: ["&7Fair prices. Mostly."]
+    price: 60
+    volatility: 1.5
+    drift: 0
+  NRG:
+    name: "Nether Energy"
+    icon: BLAZE_ROD
+    description: ["&7Powering the Overworld since the first portal."]
+    price: 95
+    volatility: 4
+    drift: 0
+  RDST:
+    name: "Redstone Technologies"
+    icon: REDSTONE
+    description: ["&7Logic gates, logical profits."]
+    price: 150
+    volatility: 3
+    drift: 0
+  FLY:
+    name: "Elytra Airlines"
+    icon: ELYTRA
+    description: ["&7Fly high, land... usually."]
+    price: 210
+    volatility: 3
+    drift: 0
+  CAKE:
+    name: "Cake & Co."
+    icon: CAKE
+    description: ["&7Baked fresh every morning."]
+    price: 25
+    volatility: 2
+    drift: 0
+  SLME:
+    name: "Slime Bounce Inc."
+    icon: SLIME_BALL
+    description: ["&7Up, down, up, down."]
+    price: 12
+    volatility: 8
+    drift: 0
+  NTHR:
+    name: "Netherite Holdings"
+    icon: NETHERITE_INGOT
+    description: ["&7Built to last."]
+    price: 500
+    volatility: 1.2
+    drift: 0

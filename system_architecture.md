@@ -121,6 +121,35 @@
   independent of it, so the curve never changes the RTP. Don't use `Math.clamp` with bounds that can cross (it throws;
   `crashPoint` used to on every instant crash when built by javac).
 
+- Win flash (`gui/WinFlash`): a `Tickable` started from `GameMenu.tellResult` (every win, solo or live, while watching)
+  and by the coinflip settle. Each frame is `refresh()` + repaint of the *blank-named panes*; named items and the
+  buttons map are untouched. It stops when the menu closes, a new round starts (`roundRunning()`), or a newer flash
+  replaces it (`GameMenu.flash`). Board items meant to stay put must have a name, not `" "`.
+
+## bbStocks
+- Pure Java in `market/PriceModel`, `PriceHistory`, `chart/*`, `portfolio/TradeMath`, `Portfolio` (unit tested); Bukkit
+  in `Market` (the clock), `Broker` (money), `gui/*`, `command/*`.
+- **Unpredictable on purpose.** Moves are geometric Brownian motion drawn at tick time (`SecureRandom`); news jumps are
+  ±m with equal chance (mean-preserving). Never add mean reversion, floors/ceilings, or trades that move prices without
+  thinking it through: each makes some future move predictable, and predictable = farmable money. The visible cost is
+  that the median price sinks at about variance/2 a day while the mean stays put (documented in the README); `drift > 0`
+  is the owner's opt-in to money creation.
+- Trades: buy = charge (rounded up) then add shares; sell = remove shares (saved) then deposit (rounded down), undone
+  if the deposit fails. Prices are read at click time, never cached in a menu.
+- History: candles per minute (1500), hour (1500), day (800), each tick updating all three; a new candle opens at the
+  previous close. Chart columns must be whole minutes; `PriceHistory.view` merges the finest level that divides the
+  column and covers the span, aligned to the end of the current candle, and gives `before` (last close before the view,
+  NaN = nothing older: hides the "older" arrow).
+- Time: each stock has `moved`; a tick steps it by the real elapsed time (gaps over 10 minutes are replayed minute by
+  minute, without broadcasts). Start-up replays the offline time (capped by `offline-days`); a first listing replays
+  `listing-history-days` from the start price. Pausing freezes; resuming resets every clock to now.
+- Files: `data/market.yml` (every tick) and `data/history/*.csv` (every 5 min) go through the market's own
+  single-thread writer, so an older snapshot never lands after a newer one; `stop()` drains it, then writes
+  synchronously. They live under `data/` because the auto-reload watcher only looks at `*.yml` in the plugin's root.
+- Menus extend `StocksMenu`; `BambooStocks.refreshMenus()` calls `onTick()` (a refresh) on every open one after each
+  tick. The tooltip charts use `█`/`▄` with "empty" cells as blocks in black: every character must have the same width,
+  and a space is narrower than a block.
+
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
   one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

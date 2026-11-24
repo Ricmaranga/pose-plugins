@@ -1,0 +1,30 @@
+name: bbStocks
+version: '${project.version}'
+main: it.bamboo.stocks.BambooStocks
+api-version: '1.20'
+description: A stock market with random prices, news and live charts in menus
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ Vault, PlayerPoints, PlaceholderAPI ]
+
+commands:
+  stocks:
+    description: Open the stock market
+    usage: /stocks help
+    aliases: [ stock, stockmarket, exchange ]
+
+permissions:
+  bbstocks.use:
+    description: Open the market, see prices, charts and your portfolio
+    default: true
+  bbstocks.trade:
+    description: Buy and sell shares
+    default: true
+  bbstocks.portfolio.others:
+    description: /stocks portfolio <player>
+    default: op
+  bbstocks.admin:
+    description: reload, setprice, news, pause and resume
+    default: op
+    children:
+      bbstocks.portfolio.others: true
