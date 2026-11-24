@@ -46,7 +46,7 @@ public final class FeatureEditMenu extends BambooGui<BambooSpawners> {
                 }, id, feature.displayName())) {
             setButton(b);
         }
-        setButton(GuiButton.backButton(18, e -> navigate(() -> new AdminMenu(plugin, viewer))));
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        addBackButton(18, () -> new AdminMenu(plugin, viewer));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 }

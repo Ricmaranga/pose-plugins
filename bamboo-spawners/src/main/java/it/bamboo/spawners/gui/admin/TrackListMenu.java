@@ -56,7 +56,7 @@ public final class TrackListMenu extends PaginatedGui<BambooSpawners, LevelTrack
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(size - 9, () -> new AdminMenu(plugin, viewer));
         boolean lv = plugin.upgrades().scaleLevelCost();
         boolean ft = plugin.upgrades().scaleFeatureCost();
         setButton(GuiButton.toggle(size - 3, "&eLevel cost x stack size", lv, e -> {

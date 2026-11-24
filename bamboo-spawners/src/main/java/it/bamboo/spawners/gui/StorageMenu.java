@@ -3,13 +3,13 @@ package it.bamboo.spawners.gui;
 import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.Currency;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.PaginatedGui;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.core.util.Players;
 import it.bamboo.spawners.BambooSpawners;
-import it.bamboo.spawners.config.GuiConfig;
 import it.bamboo.spawners.model.AccessRule;
 import it.bamboo.spawners.model.Feature;
 import it.bamboo.spawners.model.SpawnerData;
@@ -36,8 +36,8 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
     private final SpawnerData data;
 
     public StorageMenu(BambooSpawners plugin, Player viewer, SpawnerData data, int page) {
-        super(plugin, viewer, plugin.guiConfig().title(MENU, "&8{type} storage").replace("{type}", plugin.names().entity(data.type())),
-                plugin.guiConfig().rows(MENU, 6), page);
+        super(plugin, viewer, plugin.gui().title(MENU, "&8{type} storage").replace("{type}", plugin.names().entity(data.type())),
+                plugin.gui().rows(MENU, 6), page);
         this.data = data;
     }
 
@@ -83,7 +83,7 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
     @Override
     protected GuiButton entryButton(Stack stack, int slot) {
         Material m = stack.material();
-        GuiConfig g = plugin.guiConfig();
+        GuiConfig g = plugin.gui();
         Ph ph = Ph.of()
                 .put("item", plugin.names().material(m))
                 .put("amount", Numbers.format(stack.total()))
@@ -137,14 +137,14 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
 
     @Override
     protected void decorate() {
-        GuiConfig g = plugin.guiConfig();
+        GuiConfig g = plugin.gui();
         int size = inventory.getSize();
         Ph ph = Ph.of()
                 .put("storage_used", data.storage().usedSlots())
                 .put("storage_max", data.storage().capacity())
                 .put("xp", Numbers.format(data.storage().xp()))
                 .put("levels", Text.apply("{n}", "n", approxLevels(data.storage().xp())));
-        setButton(g.template(MENU + ".back", ItemTemplate.of(size - 9, Material.ARROW, "&c← Back")).toBuilder(ph.array())
+        setButton(g.back(MENU, size - 9).toBuilder(ph.array())
                 .onClick(e -> navigate(() -> new SpawnerMenu(plugin, viewer, data))).build());
         setButton(g.template(MENU + ".info", ItemTemplate.of(size - 8, Material.BOOK, "&eStorage")).toBuilder(ph.array()).build());
         setButton(g.template(MENU + ".collect-xp", ItemTemplate.of(size - 2, Material.EXPERIENCE_BOTTLE, "&aCollect XP")).toBuilder(ph.array())
@@ -178,7 +178,7 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
         AccessService.Denial denial = plugin.access().check(viewer, next.rule(), unlockId);
         ph.put("next_tier", next.tier())
                 .put("next_slots", plugin.lifecycle().capacity(data, level, next.tier()))
-                .put("costs", plugin.feedback().costLines(next.rule().price().multiply(plugin.upgradeService().storageMultiplier(data))))
+                .put("costs", plugin.gui().costLines(next.rule().price().multiply(plugin.upgradeService().storageMultiplier(data))))
                 .put("status", plugin.feedback().status(denial))
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());
@@ -210,7 +210,7 @@ public final class StorageMenu extends PaginatedGui<BambooSpawners, StorageMenu.
         String unlockId = UnlockIds.feature(Feature.FILTER);
         AccessService.Denial denial = plugin.access().check(viewer, rule, unlockId);
         Ph ph = Ph.of()
-                .put("costs", plugin.feedback().costLines(rule.price().multiply(plugin.upgradeService().featureMultiplier(data))))
+                .put("costs", plugin.gui().costLines(rule.price().multiply(plugin.upgradeService().featureMultiplier(data))))
                 .put("status", plugin.feedback().status(denial))
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());

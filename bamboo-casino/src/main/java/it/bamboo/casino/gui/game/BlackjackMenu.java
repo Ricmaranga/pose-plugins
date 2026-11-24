@@ -2,7 +2,6 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.blackjack.BlackjackRound;
 import it.bamboo.casino.engine.blackjack.Hand;
 import it.bamboo.casino.engine.cards.Card;
@@ -10,7 +9,7 @@ import it.bamboo.casino.engine.cards.Shoe;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
-import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -63,7 +62,7 @@ public final class BlackjackMenu extends GameMenu {
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
         Material felt = g.material(MENU + ".felt", Material.GREEN_STAINED_GLASS_PANE);
         for (int i = 9; i < 45; i++) put(i, Icons.pane(felt));
 

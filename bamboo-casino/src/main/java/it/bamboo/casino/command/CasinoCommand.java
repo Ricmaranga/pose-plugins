@@ -10,11 +10,11 @@ import it.bamboo.casino.gui.Menus;
 import it.bamboo.casino.stats.StatsStore;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.CommandContext;
+import it.bamboo.core.command.ReloadCommand;
 import it.bamboo.core.command.SubCommand;
 import it.bamboo.core.util.BlockPos;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.core.util.Players;
-import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -42,12 +42,7 @@ public final class CasinoCommand {
 
     public void register() {
         BambooCommand cmd = new BambooCommand(plugin, "casino", plugin.messages());
-        cmd.onNoArgs(ctx -> {
-            Player p = ctx.player();
-            if (p == null) cmd.sendHelp(ctx.sender(), ctx.label());
-            else if (!p.hasPermission(BambooCasino.USE_PERMISSION)) ctx.reply("command.no-permission");
-            else Menus.lobby(plugin, p);
-        });
+        cmd.onNoArgsPlayer(BambooCasino.USE_PERMISSION, p -> Menus.lobby(plugin, p));
 
         for (Game game : Game.values()) {
             if (game == Game.SLOTS || game == Game.COINFLIP) continue;
@@ -103,15 +98,12 @@ public final class CasinoCommand {
                     return;
                 }
                 String input = ctx.arg(0);
-                Players.resolveAsync(plugin, input, target -> {
-                    if (target == null || (!target.isOnline() && !target.hasPlayedBefore())) ctx.reply("player-unknown", "input", input);
-                    else stats(ctx.sender(), target.getUniqueId(), target.getName() == null ? input : target.getName());
-                });
+                ctx.knownPlayer(input, target -> stats(ctx.sender(), target.getUniqueId(), CommandContext.nameOf(target, input)));
             }
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 && ctx.sender().hasPermission(STATS_OTHERS) ? onlineNames() : List.of();
+                return ctx.size() == 1 && ctx.sender().hasPermission(STATS_OTHERS) ? Players.onlineNames() : List.of();
             }
         });
 
@@ -237,11 +229,10 @@ public final class CasinoCommand {
             }
         });
 
-        cmd.add(new SubCommand("reload", List.of("rl"), BambooCasino.ADMIN_PERMISSION, "", "Reload config, slots, menus and messages", false, 0) {
+        cmd.add(new ReloadCommand(plugin, BambooCasino.ADMIN_PERMISSION, "Reload config, slots, menus and messages") {
             @Override
-            public void execute(CommandContext ctx) {
-                plugin.reloadAll();
-                ctx.reply("admin.reloaded", "machines", plugin.machines().all().size());
+            protected Object[] placeholders() {
+                return new Object[]{"machines", plugin.machines().all().size()};
             }
         });
 
@@ -310,11 +301,5 @@ public final class CasinoCommand {
                 then.accept(result);
             }
         }));
-    }
-
-    private static List<String> onlineNames() {
-        List<String> names = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
-        return names;
     }
 }

@@ -29,7 +29,7 @@ playtime-xp:
 
 # What happens when a player reaches a new level.
 level-up:
-  # Sound key (https://minecraft.wiki/w/Sounds.json), "" for none.
+  # "key volume pitch" (volume and pitch optional; keys: https://minecraft.wiki/w/Sounds.json), "" for none.
   sound: "entity.player.levelup"
   # Big title on screen (texts in messages.yml: level-up.title / level-up.subtitle).
   title: true

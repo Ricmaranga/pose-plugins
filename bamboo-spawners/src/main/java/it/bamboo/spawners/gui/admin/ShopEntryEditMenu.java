@@ -98,7 +98,7 @@ public final class ShopEntryEditMenu extends BambooGui<BambooSpawners> {
                         () -> new ShopEntryEditMenu(plugin, viewer, entryId).open())))
                 .build());
         String category = e.category();
-        setButton(GuiButton.backButton(27, ev -> navigate(() -> new ShopEntryListMenu(plugin, viewer, category, 0))));
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        addBackButton(27, () -> new ShopEntryListMenu(plugin, viewer, category, 0));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 }

@@ -2,10 +2,9 @@ package it.bamboo.casino.gui.coinflip;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.coinflip.CoinflipService;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.core.gui.BambooGui;
-import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.item.ItemBuilder;
 import org.bukkit.Bukkit;
@@ -42,7 +41,7 @@ public final class FlipMenu extends BambooGui<BambooCasino> {
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
-        fillEmpty(GuiButton.filler(0, g.material(CoinflipListMenu.MENU + ".filler", Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(g.material(CoinflipListMenu.MENU + ".filler", Material.BLACK_STAINED_GLASS_PANE));
         String bet = plugin.bank().format(flip.offer().currency(), flip.offer().amount());
         boolean over = flip.done();
         boolean creatorWon = over && flip.creatorWins();

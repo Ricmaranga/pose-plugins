@@ -24,7 +24,7 @@ public final class AdminMenu extends BambooGui<BambooTrophies> {
         setButton(GuiButton.builder().material(Material.PLAYER_HEAD).name("&aView Player Showcase")
                 .lore("&7Browse and inspect a player's", "&7trophy collection").slot(15)
                 .onClick(e -> navigate(() -> new PlayerListMenu(plugin, viewer, 0))).build());
-        setButton(GuiButton.closeButton(22));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addCloseButton(22);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 }

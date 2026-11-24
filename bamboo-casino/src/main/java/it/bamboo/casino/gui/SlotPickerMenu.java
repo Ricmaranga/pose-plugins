@@ -1,11 +1,11 @@
 package it.bamboo.casino.gui;
 
 import it.bamboo.casino.BambooCasino;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.config.MachineStore;
 import it.bamboo.casino.engine.slots.SlotMachine;
 import it.bamboo.casino.gui.game.SlotsMenu;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.PaginatedGui;
 import org.bukkit.Material;
@@ -56,7 +56,6 @@ public final class SlotPickerMenu extends PaginatedGui<BambooCasino, MachineStor
 
     @Override
     protected void decorate() {
-        setButton(plugin.gui().template("bet-bar.back", ItemTemplate.of(0, Material.ARROW, "&c← Casino", "&7Back to the casino lobby"))
-                .withSlot(inventory.getSize() - 9).toBuilder().onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
+        setButton(Icons.lobbyBack(plugin.gui()).withSlot(inventory.getSize() - 9).toBuilder().onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
     }
 }

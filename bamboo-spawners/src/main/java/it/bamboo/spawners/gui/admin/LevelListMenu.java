@@ -52,7 +52,7 @@ public final class LevelListMenu extends PaginatedGui<BambooSpawners, SpawnerLev
             lore.add("&7Enabled: " + (l.rule().enabled() ? "&ayes" : "&cno"));
             lore.add("&7Availability: &f" + l.rule().availability());
             lore.add("&7Costs:");
-            lore.addAll(List.of(plugin.feedback().costLines(l.rule().price()).split("\n")));
+            lore.addAll(List.of(plugin.gui().costLines(l.rule().price()).split("\n")));
         }
         lore.add("");
         lore.add("&eClick to edit");
@@ -69,7 +69,7 @@ public final class LevelListMenu extends PaginatedGui<BambooSpawners, SpawnerLev
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new TrackListMenu(plugin, viewer, 0))));
+        addBackButton(size - 9, () -> new TrackListMenu(plugin, viewer, 0));
         setButton(GuiButton.builder().material(Material.EMERALD).name("&aAdd a level")
                 .lore("&7Adds level " + (track() == null ? "?" : track().maxLevel() + 1) + " as a copy", "&7of the current top level.", "", "&eClick to add")
                 .slot(size - 1)

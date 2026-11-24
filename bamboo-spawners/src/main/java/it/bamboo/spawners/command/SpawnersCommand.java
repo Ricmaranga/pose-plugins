@@ -1,6 +1,7 @@
 package it.bamboo.spawners.command;
 
 import it.bamboo.core.command.CommandContext;
+import it.bamboo.core.command.ReloadCommand;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.SubCommand;
 import it.bamboo.core.util.Numbers;
@@ -90,7 +91,7 @@ public final class SpawnersCommand {
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : List.of();
             }
         });
 
@@ -160,7 +161,7 @@ public final class SpawnersCommand {
             @Override
             public List<String> tabComplete(CommandContext ctx) {
                 return switch (ctx.size()) {
-                    case 1 -> onlineNames();
+                    case 1 -> Players.onlineNames();
                     case 2 -> entityNames();
                     case 3 -> List.of("1", "2", "3", "5");
                     case 4 -> List.of("1", "16", "64");
@@ -229,7 +230,7 @@ public final class SpawnersCommand {
             @Override
             public List<String> tabComplete(CommandContext ctx) {
                 return switch (ctx.size()) {
-                    case 1 -> onlineNames();
+                    case 1 -> Players.onlineNames();
                     case 2 -> UnlockRules.allIds(plugin);
                     case 3 -> List.of("1", "5", "10");
                     default -> List.of();
@@ -257,7 +258,7 @@ public final class SpawnersCommand {
             @Override
             public List<String> tabComplete(CommandContext ctx) {
                 return switch (ctx.size()) {
-                    case 1 -> onlineNames();
+                    case 1 -> Players.onlineNames();
                     case 2 -> UnlockRules.allIds(plugin);
                     default -> List.of();
                 };
@@ -283,7 +284,7 @@ public final class SpawnersCommand {
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : List.of();
             }
         });
 
@@ -294,13 +295,7 @@ public final class SpawnersCommand {
             }
         });
 
-        cmd.add(new SubCommand("reload", List.of("rl"), "bbspawners.admin", "", "Reload all files", false, 0) {
-            @Override
-            public void execute(CommandContext ctx) {
-                plugin.reloadAll();
-                ctx.reply("admin.reloaded");
-            }
-        });
+        cmd.add(new ReloadCommand(plugin, BambooSpawners.ADMIN_PERMISSION, "Reload all files"));
 
         cmd.register();
     }
@@ -328,12 +323,6 @@ public final class SpawnersCommand {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private static List<String> onlineNames() {
-        List<String> names = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
-        return names;
     }
 
     private List<String> entityNames() {

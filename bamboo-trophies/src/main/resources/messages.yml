@@ -1,5 +1,6 @@
 # bbTrophies messages. Set any message to "" to disable it. Lists send several lines.
-# Shared messages (command.*, chat-input.*) come from bbCore's messages.yml unless you copy them here.
+# Shared messages (command.*, chat-input.*, player-unknown, admin.auto-reload*) come from bbCore's messages.yml
+# unless you copy them here.
 prefix: "&8[&6Trophies&8] &r"
 
 # {name} = trophy name
@@ -17,7 +18,6 @@ trophy:
 
 # {input} = the name that was typed
 player-not-found: "{prefix}&cPlayer '&e{input}&c' is not online."
-player-unknown: "{prefix}&cNo player named '&e{input}&c' has played here."
 
 # {name} = trophy name, {player} = player name
 unlock:
@@ -38,8 +38,6 @@ showcase:
 
 admin:
   reloaded: "{prefix}&aConfiguration and trophies reloaded."
-  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
-  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
   old-plugin-installed: "{prefix}&cThe old Trophies plugin is still installed. Remove its jar: bbTrophies replaces it."
   created: "{prefix}&aCreated trophy with ID: &e{id}"
   deleted: "{prefix}&cDeleted trophy: &e{id}"

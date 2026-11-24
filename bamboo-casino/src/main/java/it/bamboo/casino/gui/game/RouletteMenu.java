@@ -2,7 +2,7 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
-import it.bamboo.casino.config.GuiConfig;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.casino.engine.roulette.BetBoard;
 import it.bamboo.casino.engine.roulette.BetBoard.Spot;
 import it.bamboo.casino.engine.roulette.BetType;
@@ -83,7 +83,7 @@ public final class RouletteMenu extends GameMenu {
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
         Material felt = g.material(MENU + ".felt", Material.GREEN_STAINED_GLASS_PANE);
         for (int i = 18; i < 45; i++) put(i, Icons.pane(felt));
 
@@ -189,8 +189,7 @@ public final class RouletteMenu extends GameMenu {
         boolean locked = roundRunning();
         Object[] ph = with(betPlaceholders(), "chip", money(bet), "total", money(board.total()));
         if (locked) setButton(GuiButton.filler(s.back(), g.material("bet-bar.locked-filler", Material.GRAY_STAINED_GLASS_PANE)));
-        else setButton(g.template("bet-bar.back", ItemTemplate.of(0, Material.ARROW, "&c← Casino", "&7Back to the casino lobby"))
-                .withSlot(s.back()).toBuilder(ph).onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
+        else setButton(Icons.lobbyBack(g).withSlot(s.back()).toBuilder(ph).onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
         List<Double> chips = settings.chips();
         List<String> mats = g.lines("bet-bar.chip-materials", List.of("IRON_NUGGET", "GOLD_NUGGET", "EMERALD", "DIAMOND", "NETHERITE_SCRAP"));
         for (int i = 0; i < s.chips().length && i < chips.size(); i++) {
@@ -220,15 +219,12 @@ public final class RouletteMenu extends GameMenu {
     }
 
     private void customChip() {
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer,
-                plugin.messages().get("bet.enter-chip", "min", money(settings.minBet()), "max", money(settings.maxBet())),
-                text -> {
-                    Double v = Numbers.parseDouble(text);
-                    if (v == null || v <= 0) plugin.messages().send(viewer, "bet.invalid", "input", text);
-                    else bet = Math.min(settings.maxBet(), plugin.bank().normalize(settings.currency(), v));
-                    open();
-                }, this::open);
+        ask("bet.enter-chip", text -> {
+            Double v = Numbers.parseDouble(text);
+            if (v == null || v <= 0) plugin.messages().send(viewer, "bet.invalid", "input", text);
+            else bet = Math.min(settings.maxBet(), plugin.bank().normalize(settings.currency(), v));
+            open();
+        }, this::open, "min", money(settings.minBet()), "max", money(settings.maxBet()));
     }
 
     // ------------------------------------------------------------------ wheel

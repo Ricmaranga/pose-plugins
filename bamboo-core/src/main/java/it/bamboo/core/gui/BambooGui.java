@@ -1,8 +1,12 @@
 package it.bamboo.core.gui;
 
 import it.bamboo.core.BambooCore;
+import it.bamboo.core.input.ChatInput;
+import it.bamboo.core.plugin.BambooPlugin;
+import it.bamboo.core.text.Messages;
 import it.bamboo.core.text.Text;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
@@ -13,6 +17,7 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 
@@ -70,6 +75,22 @@ public abstract class BambooGui<P extends Plugin> implements InventoryHolder {
         for (int i = 0; i < inventory.getSize(); i++) {
             if (!buttons.containsKey(i)) inventory.setItem(i, filler);
         }
+    }
+
+    /** Fills every slot without a button with a blank-named pane of {@code material}; null or AIR fills nothing. */
+    protected final void fillEmpty(Material material) {
+        if (material == null || material.isAir()) return;
+        fillEmpty(GuiButton.filler(0, material));
+    }
+
+    /** The standard "← Back" arrow, opening {@code previous} when clicked. */
+    protected final void addBackButton(int slot, Supplier<? extends BambooGui<?>> previous) {
+        setButton(GuiButton.backButton(slot, e -> navigate(previous)));
+    }
+
+    /** The standard "✖ Close" barrier. */
+    protected final void addCloseButton(int slot) {
+        setButton(GuiButton.closeButton(slot));
     }
 
     /** Call from {@link #build()} to stop the GUI from opening (e.g. the edited object no longer exists). */
@@ -137,6 +158,26 @@ public abstract class BambooGui<P extends Plugin> implements InventoryHolder {
 
     private void closeIfStillOpen() {
         if (viewer.isOnline() && viewer.getOpenInventory().getTopInventory() == inventory) viewer.closeInventory();
+    }
+
+    /**
+     * Closes this menu and asks the viewer to type something in chat (see {@link ChatInput}).
+     *
+     * @param messageKey   key in the owning plugin's messages (falls back to bbCore's) shown as the question;
+     *                     null shows only bbCore's "type cancel to abort" hint
+     * @param onInput      receives the trimmed text on the main thread; usually ends by reopening a menu
+     * @param onCancel     runs on the cancel word or timeout, so the viewer is never left without a menu
+     *                     (typically {@code this::open}); may be null
+     * @param placeholders {@code "key", value} pairs for the message
+     */
+    public void ask(String messageKey, Consumer<String> onInput, Runnable onCancel, Object... placeholders) {
+        close();
+        String text = null;
+        if (messageKey != null) {
+            Messages m = plugin instanceof BambooPlugin bp && bp.messages() != null ? bp.messages() : BambooCore.get().messages();
+            text = m.get(messageKey, placeholders);
+        }
+        BambooCore.get().chatInput().prompt(plugin, viewer, text, onInput, onCancel);
     }
 
     // ------------------------------------------------------------------ hooks

@@ -1,6 +1,5 @@
 package it.bamboo.spawners.gui.admin;
 
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.util.Numbers;
@@ -95,8 +94,8 @@ public final class LevelEditMenu extends BambooGui<BambooSpawners> {
                 .lore("&7Changes are saved automatically and", "&7applied to placed spawners within a second.",
                         level > 1 ? "&7Unlock id: &f" + UnlockIds.level(level) : "")
                 .slot(4).build());
-        setButton(GuiButton.backButton(36, e -> navigate(() -> new LevelListMenu(plugin, viewer, trackId, 0))));
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        addBackButton(36, () -> new LevelListMenu(plugin, viewer, trackId, 0));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 
     private void change(SpawnerLevel.Stat stat, int delta) {
@@ -107,15 +106,12 @@ public final class LevelEditMenu extends BambooGui<BambooSpawners> {
     }
 
     private void typeValue(SpawnerLevel.Stat stat) {
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer,
-                plugin.messages().get("admin.enter-value", "stat", stat.display, "min", stat.min, "max", stat.max),
-                text -> {
-                    Integer v = Numbers.parseInt(text);
-                    SpawnerLevel l = current();
-                    if (v == null) plugin.messages().send(viewer, "command.invalid-number", "input", text);
-                    else if (l != null) store(l.with(stat, v));
-                    open();
-                }, this::open);
+        ask("admin.enter-value", text -> {
+            Integer v = Numbers.parseInt(text);
+            SpawnerLevel l = current();
+            if (v == null) plugin.messages().send(viewer, "command.invalid-number", "input", text);
+            else if (l != null) store(l.with(stat, v));
+            open();
+        }, this::open, "stat", stat.display, "min", stat.min, "max", stat.max);
     }
 }

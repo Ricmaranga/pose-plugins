@@ -1,6 +1,7 @@
 package it.bamboo.battlepass.config;
 
 import it.bamboo.battlepass.util.Dates;
+import it.bamboo.core.util.SoundEffect;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.time.ZoneId;
@@ -17,7 +18,7 @@ public final class BattlepassSettings {
     private final int playtimeMinutes;
     private final boolean playtimeRequireMovement;
 
-    private final String levelUpSound;
+    private final SoundEffect levelUpSound;
     private final boolean levelUpTitle;
     private final boolean joinReminder;
 
@@ -31,7 +32,7 @@ public final class BattlepassSettings {
         playtimeMinutes = Math.max(1, c.getInt("playtime-xp.every-minutes", 5));
         playtimeRequireMovement = c.getBoolean("playtime-xp.require-movement", true);
 
-        levelUpSound = c.getString("level-up.sound", "entity.player.levelup");
+        levelUpSound = SoundEffect.parse(c.getString("level-up.sound", "entity.player.levelup"));
         levelUpTitle = c.getBoolean("level-up.title", true);
         joinReminder = c.getBoolean("join-reminder", true);
     }
@@ -69,9 +70,9 @@ public final class BattlepassSettings {
         return playtimeRequireMovement;
     }
 
-    /** Sound key such as {@code entity.player.levelup}; blank for none. */
-    public String levelUpSound() {
-        return levelUpSound == null ? "" : levelUpSound.trim();
+    /** {@code level-up.sound}: {@code "key [volume] [pitch]"}, "" for none. */
+    public SoundEffect levelUpSound() {
+        return levelUpSound;
     }
 
     public boolean levelUpTitle() {

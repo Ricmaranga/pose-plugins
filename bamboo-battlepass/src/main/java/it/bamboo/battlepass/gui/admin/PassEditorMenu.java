@@ -9,6 +9,7 @@ import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.gui.PriceEditorGui;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.input.ChatInput;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -106,7 +107,7 @@ public final class PassEditorMenu extends BambooGui<BambooBattlepass> {
                 .lore("&7Current: &f" + perm + (pass.customPremiumPermission() == null ? " &8(default)" : ""),
                         "&7Players with it get premium.", "", "&a▶ Click to change", "&7Type &fdefault &7to reset.")
                 .onClick(e -> ask("admin.enter-permission", (p, in) -> {
-                    p.setPremiumPermission(Prompts.isClear(in) ? null : in);
+                    p.setPremiumPermission(ChatInput.isClear(in) ? null : in);
                     return true;
                 })).build());
 
@@ -144,9 +145,9 @@ public final class PassEditorMenu extends BambooGui<BambooBattlepass> {
                     navigate(() -> new PassListMenu(plugin, viewer, 0));
                 }).build());
 
-        setButton(GuiButton.backButton(36, e -> navigate(() -> new PassListMenu(plugin, viewer, 0))));
-        setButton(GuiButton.closeButton(40));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addBackButton(36, () -> new PassListMenu(plugin, viewer, 0));
+        addCloseButton(40);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 
     private GuiButton dateButton(int slot, String name, Instant value, ZoneId zone, boolean start) {
@@ -156,7 +157,7 @@ public final class PassEditorMenu extends BambooGui<BambooBattlepass> {
                         "", "&a▶ Click to change", "&7Type &fnone &7to remove it.")
                 .onClick(e -> ask("admin.enter-date", (p, in) -> {
                     Instant parsed = null;
-                    if (!Prompts.isClear(in)) {
+                    if (!ChatInput.isClear(in)) {
                         parsed = Dates.parse(in, plugin.settings().zone());
                         if (parsed == null) return invalid(in);
                     }
@@ -174,8 +175,7 @@ public final class PassEditorMenu extends BambooGui<BambooBattlepass> {
 
     /** Closes the menu, asks in chat, applies the change to the current pass, saves and reopens. */
     private void ask(String messageKey, BiPredicate<Pass, String> apply) {
-        close();
-        Prompts.ask(plugin, viewer, messageKey, input -> {
+        ask(messageKey, input -> {
             Pass p = plugin.passes().get(passId);
             if (p != null && apply.test(p, input)) {
                 plugin.passes().changed(p);

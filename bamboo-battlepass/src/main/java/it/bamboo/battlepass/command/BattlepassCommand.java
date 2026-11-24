@@ -10,11 +10,11 @@ import it.bamboo.battlepass.model.PassProgress;
 import it.bamboo.battlepass.model.XpCurve;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.CommandContext;
+import it.bamboo.core.command.ReloadCommand;
 import it.bamboo.core.command.SubCommand;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.core.util.Players;
 import org.bukkit.Bukkit;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -46,12 +46,7 @@ public final class BattlepassCommand {
 
     public void register() {
         BambooCommand cmd = new BambooCommand(plugin, "battlepass", plugin.messages());
-        cmd.onNoArgs(ctx -> {
-            Player p = ctx.player();
-            if (p == null) cmd.sendHelp(ctx.sender(), ctx.label());
-            else if (!p.hasPermission(USE)) ctx.reply("command.no-permission");
-            else open(p, null);
-        });
+        cmd.onNoArgsPlayer(USE, p -> open(p, null));
 
         cmd.add(new SubCommand("open", List.of(), USE, "<pass>", "Open a battle pass", true, 1) {
             @Override
@@ -107,7 +102,7 @@ public final class BattlepassCommand {
             public List<String> tabComplete(CommandContext ctx) {
                 return switch (ctx.size()) {
                     case 1 -> List.of("give", "take", "set");
-                    case 2 -> onlineNames();
+                    case 2 -> Players.onlineNames();
                     case 3 -> List.of("100", "1000");
                     case 4 -> plugin.passes().ids();
                     default -> List.of();
@@ -137,7 +132,7 @@ public final class BattlepassCommand {
             @Override
             public List<String> tabComplete(CommandContext ctx) {
                 return switch (ctx.size()) {
-                    case 1 -> onlineNames();
+                    case 1 -> Players.onlineNames();
                     case 2 -> List.of("on", "off");
                     case 3 -> plugin.passes().ids();
                     default -> List.of();
@@ -158,7 +153,7 @@ public final class BattlepassCommand {
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : ctx.size() == 2 ? plugin.passes().ids() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : ctx.size() == 2 ? plugin.passes().ids() : List.of();
             }
         });
 
@@ -182,17 +177,11 @@ public final class BattlepassCommand {
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : ctx.size() == 2 ? plugin.passes().ids() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : ctx.size() == 2 ? plugin.passes().ids() : List.of();
             }
         });
 
-        cmd.add(new SubCommand("reload", List.of("rl"), BambooBattlepass.ADMIN_PERMISSION, "", "Reload config, menus, messages and passes", false, 0) {
-            @Override
-            public void execute(CommandContext ctx) {
-                plugin.reloadAll();
-                ctx.reply("admin.reloaded");
-            }
-        });
+        cmd.add(new ReloadCommand(plugin, BambooBattlepass.ADMIN_PERMISSION, "Reload config, menus, messages and passes"));
 
         cmd.register();
     }
@@ -228,23 +217,7 @@ public final class BattlepassCommand {
     }
 
     /** Resolves an online or offline player without blocking, then runs {@code action} on the main thread. */
-    private void withPlayer(CommandContext ctx, String input, BiConsumer<UUID, String> action) {
-        Players.resolveAsync(plugin, input, target -> {
-            if (target == null || (!target.isOnline() && !target.hasPlayedBefore())) {
-                ctx.reply("player-unknown", "input", input);
-                return;
-            }
-            action.accept(target.getUniqueId(), nameOf(target, input));
-        });
-    }
-
-    private static String nameOf(OfflinePlayer p, String fallback) {
-        return p.getName() == null ? fallback : p.getName();
-    }
-
-    private static List<String> onlineNames() {
-        List<String> names = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
-        return names;
+    private static void withPlayer(CommandContext ctx, String input, BiConsumer<UUID, String> action) {
+        ctx.knownPlayer(input, target -> action.accept(target.getUniqueId(), CommandContext.nameOf(target, input)));
     }
 }

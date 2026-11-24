@@ -1,5 +1,6 @@
 # bbBattlepass messages. Set any message to "" to disable it. Lists send several lines.
-# Shared messages (command.*, chat-input.*, economy.*) come from bbCore's messages.yml unless you copy them here.
+# Shared messages (command.*, chat-input.*, economy.*, player-unknown, admin.auto-reload*) come from bbCore's
+# messages.yml unless you copy them here.
 prefix: "&8[&6Battle Pass&8] &r"
 
 # {input} = what was typed, {pass} = pass name, {passes} = list of ids
@@ -9,8 +10,6 @@ pass:
   none-open: "{prefix}&7There is no battle pass running right now."
   none-active: "{prefix}&cNo pass is active. Add the pass id at the end of the command."
   specify: "{prefix}&cMore than one pass is active: add one of &f{passes}&c at the end of the command."
-
-player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
 
 # {pass}, {level}, {max_level}, {count}
 level-up:
@@ -68,8 +67,6 @@ check:
 
 admin:
   reloaded: "{prefix}&aConfiguration, menus, messages and passes reloaded."
-  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
-  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
   enter-id: "&eType an id for the new pass (a-z, 0-9, - and _), e.g. &fseason-1&e:"
   invalid-id: "{prefix}&c'{input}' is not a valid id. Use a-z, 0-9, - and _ (at most 32 characters)."
   id-taken: "{prefix}&cA pass with id &f{id}&c already exists."

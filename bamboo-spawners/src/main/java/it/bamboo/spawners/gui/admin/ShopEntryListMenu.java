@@ -44,7 +44,7 @@ public final class ShopEntryListMenu extends PaginatedGui<BambooSpawners, ShopEn
         lore.add("&7Enabled: " + (e.rule().enabled() ? "&ayes" : "&cno"));
         lore.add("&7Availability: &f" + e.rule().availability());
         lore.add("&7Price:");
-        lore.addAll(List.of(plugin.feedback().costLines(e.rule().price()).split("\n")));
+        lore.addAll(List.of(plugin.gui().costLines(e.rule().price()).split("\n")));
         lore.add("");
         lore.add("&eClick to edit");
         return GuiButton.builder().material(e.rule().enabled() ? Names.eggOf(e.type()) : Material.GRAY_DYE)
@@ -56,7 +56,7 @@ public final class ShopEntryListMenu extends PaginatedGui<BambooSpawners, ShopEn
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new ShopAdminMenu(plugin, viewer, 0))));
+        addBackButton(size - 9, () -> new ShopAdminMenu(plugin, viewer, 0));
         setButton(GuiButton.builder().material(Material.EMERALD).name("&aAdd a spawner")
                 .lore("&7Created disabled and free:", "&7set its price, then enable it.", "", "&eClick to pick a mob")
                 .slot(size - 1)

@@ -2,6 +2,7 @@ package it.bamboo.trophies.command;
 
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.CommandContext;
+import it.bamboo.core.command.ReloadCommand;
 import it.bamboo.core.command.SubCommand;
 import it.bamboo.core.util.Players;
 import it.bamboo.trophies.BambooTrophies;
@@ -14,7 +15,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -35,12 +35,7 @@ public final class TrophiesCommand {
 
     public void register() {
         BambooCommand cmd = new BambooCommand(plugin, "trophies", plugin.messages());
-        cmd.onNoArgs(ctx -> {
-            Player p = ctx.player();
-            if (p == null) cmd.sendHelp(ctx.sender(), ctx.label());
-            else if (!p.hasPermission(USE)) ctx.reply("command.no-permission");
-            else new ShowcaseMenu(plugin, p).open();
-        });
+        cmd.onNoArgsPlayer(USE, p -> new ShowcaseMenu(plugin, p).open());
 
         cmd.add(new SubCommand("admin", List.of("editor"), BambooTrophies.ADMIN_PERMISSION, "", "Open the admin panel", true, 0) {
             @Override
@@ -62,7 +57,7 @@ public final class TrophiesCommand {
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : List.of();
             }
         });
 
@@ -128,44 +123,27 @@ public final class TrophiesCommand {
             @Override
             public void execute(CommandContext ctx) {
                 Player viewer = ctx.player();
-                String input = ctx.arg(0);
-                Players.resolveAsync(plugin, input, target -> {
-                    if (!viewer.isOnline()) return;
-                    if (target == null || (!target.isOnline() && !target.hasPlayedBefore())) {
-                        plugin.messages().send(viewer, "player-unknown", "input", input);
-                        return;
+                ctx.knownPlayer(ctx.arg(0), target -> {
+                    if (viewer.isOnline()) {
+                        Prompts.confirmPurge(plugin, viewer, target.getUniqueId(), CommandContext.nameOf(target, ctx.arg(0)));
                     }
-                    String name = target.getName() == null ? input : target.getName();
-                    Prompts.confirmPurge(plugin, viewer, target.getUniqueId(), name);
                 });
             }
 
             @Override
             public List<String> tabComplete(CommandContext ctx) {
-                return ctx.size() == 1 ? onlineNames() : List.of();
+                return ctx.size() == 1 ? Players.onlineNames() : List.of();
             }
         });
 
-        cmd.add(new SubCommand("reload", List.of("rl"), BambooTrophies.ADMIN_PERMISSION, "", "Reload config, messages and trophies", false, 0) {
-            @Override
-            public void execute(CommandContext ctx) {
-                plugin.reloadAll();
-                ctx.reply("admin.reloaded");
-            }
-        });
+        cmd.add(new ReloadCommand(plugin, BambooTrophies.ADMIN_PERMISSION, "Reload config, messages and trophies"));
 
         cmd.register();
     }
 
     private List<String> playerThenTrophy(CommandContext ctx) {
-        if (ctx.size() == 1) return onlineNames();
+        if (ctx.size() == 1) return Players.onlineNames();
         if (ctx.size() == 2) return plugin.trophies().ids();
         return List.of();
-    }
-
-    private static List<String> onlineNames() {
-        List<String> names = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
-        return names;
     }
 }

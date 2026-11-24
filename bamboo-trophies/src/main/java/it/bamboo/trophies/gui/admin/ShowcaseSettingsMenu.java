@@ -48,8 +48,7 @@ public final class ShowcaseSettingsMenu extends BambooGui<BambooTrophies> {
 
         setButton(GuiButton.builder().material(Material.NAME_TAG).name("&eShowcase Title")
                 .lore("&7Current: &f" + s.showcaseTitle, "", "&a▶ Click to change").slot(19).onClick(e -> {
-                    close();
-                    Prompts.ask(plugin, viewer, "admin.enter-title", input -> {
+                    ask("admin.enter-title", input -> {
                         set("showcase.title", input);
                         plugin.messages().send(viewer, "admin.title-updated");
                         reopen();
@@ -66,14 +65,13 @@ public final class ShowcaseSettingsMenu extends BambooGui<BambooTrophies> {
                 .onClick(e -> askMaterial("admin.enter-locked-material", "showcase.locked-slot.material", "admin.locked-slot-material-updated"))
                 .build());
 
-        setButton(GuiButton.backButton(27, e -> navigate(() -> new AdminMenu(plugin, viewer))));
-        setButton(GuiButton.closeButton(31));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addBackButton(27, () -> new AdminMenu(plugin, viewer));
+        addCloseButton(31);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 
     private void askMaterial(String promptKey, String path, String doneKey) {
-        close();
-        Prompts.ask(plugin, viewer, promptKey, input -> {
+        ask(promptKey, input -> {
             Material m = Material.matchMaterial(input);
             if (m == null || !m.isItem() || m.isAir()) {
                 plugin.messages().send(viewer, "admin.unknown-material", "input", input);

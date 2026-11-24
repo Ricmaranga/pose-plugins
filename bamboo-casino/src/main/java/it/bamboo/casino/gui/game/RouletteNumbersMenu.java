@@ -1,11 +1,11 @@
 package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.roulette.BetBoard.Spot;
 import it.bamboo.casino.engine.roulette.Roulette;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -28,7 +28,7 @@ final class RouletteNumbersMenu extends BambooGui<BambooCasino> {
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
-        fillEmpty(GuiButton.filler(0, g.material(RouletteMenu.MENU + ".felt", Material.GREEN_STAINED_GLASS_PANE)));
+        fillEmpty(g.material(RouletteMenu.MENU + ".felt", Material.GREEN_STAINED_GLASS_PANE));
         boolean american = plugin.settings().roulette() == Roulette.AMERICAN;
         if (american) {
             setButton(number(0, 3));

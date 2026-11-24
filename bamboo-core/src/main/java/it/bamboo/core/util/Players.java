@@ -8,6 +8,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -66,6 +68,18 @@ public final class Players {
     /** @return the online player with exactly this name (case-insensitive), or null. */
     public static Player online(String name) {
         return name == null ? null : Bukkit.getPlayerExact(name);
+    }
+
+    /** Names of the online players, for tab completion. */
+    public static List<String> onlineNames() {
+        List<String> names = new ArrayList<>();
+        for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
+        return names;
+    }
+
+    /** True for a player who is online or has played on this server before. */
+    public static boolean isKnown(OfflinePlayer player) {
+        return player != null && (player.isOnline() || player.hasPlayedBefore());
     }
 
     /**

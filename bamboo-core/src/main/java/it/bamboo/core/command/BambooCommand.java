@@ -47,6 +47,19 @@ public final class BambooCommand implements TabExecutor {
         return this;
     }
 
+    /**
+     * The usual {@code /name} with no arguments for player menus: players with {@code permission} get
+     * {@code action}, other players {@code command.no-permission}, the console the help.
+     */
+    public BambooCommand onNoArgsPlayer(String permission, Consumer<Player> action) {
+        return onNoArgs(ctx -> {
+            Player p = ctx.player();
+            if (p == null) sendHelp(ctx.sender(), ctx.label());
+            else if (permission != null && !permission.isEmpty() && !p.hasPermission(permission)) ctx.reply("command.no-permission");
+            else action.accept(p);
+        });
+    }
+
     public BambooCommand helpPermission(String permission) {
         this.helpPermission = permission;
         return this;
@@ -70,7 +83,7 @@ public final class BambooCommand implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            if (noArgs != null) noArgs.accept(new CommandContext(sender, label, "", args, messages));
+            if (noArgs != null) noArgs.accept(new CommandContext(plugin, sender, label, "", args, messages));
             else sendHelp(sender, label);
             return true;
         }
@@ -97,7 +110,7 @@ public final class BambooCommand implements TabExecutor {
             return true;
         }
         try {
-            sub.execute(new CommandContext(sender, label, sub.name(), rest, messages));
+            sub.execute(new CommandContext(plugin, sender, label, sub.name(), rest, messages));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.SEVERE, "Error running /" + label + " " + String.join(" ", args), e);
             messages.send(sender, "command.error");
@@ -117,7 +130,7 @@ public final class BambooCommand implements TabExecutor {
         if (sub == null || !hasPermission(sender, sub.permission())) return List.of();
         String[] rest = Arrays.copyOfRange(args, 1, args.length);
         try {
-            return filter(sub.tabComplete(new CommandContext(sender, alias, sub.name(), rest, messages)), rest[rest.length - 1]);
+            return filter(sub.tabComplete(new CommandContext(plugin, sender, alias, sub.name(), rest, messages)), rest[rest.length - 1]);
         } catch (RuntimeException e) {
             return List.of();
         }

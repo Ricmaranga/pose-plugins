@@ -1,10 +1,10 @@
 package it.bamboo.spawners.gui;
 
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.PaginatedGui;
 import it.bamboo.spawners.BambooSpawners;
-import it.bamboo.spawners.config.GuiConfig;
 import it.bamboo.spawners.model.LootTable;
 import it.bamboo.spawners.model.SpawnerData;
 import org.bukkit.Material;
@@ -28,8 +28,8 @@ public final class FilterMenu extends PaginatedGui<BambooSpawners, Material> imp
     private final int storagePage;
 
     public FilterMenu(BambooSpawners plugin, Player viewer, SpawnerData data, int storagePage) {
-        super(plugin, viewer, plugin.guiConfig().title(MENU, "&8{type} loot filter").replace("{type}", plugin.names().entity(data.type())),
-                plugin.guiConfig().rows(MENU, 3), 0);
+        super(plugin, viewer, plugin.gui().title(MENU, "&8{type} loot filter").replace("{type}", plugin.names().entity(data.type())),
+                plugin.gui().rows(MENU, 3), 0);
         this.data = data;
         this.storagePage = storagePage;
     }
@@ -72,7 +72,7 @@ public final class FilterMenu extends PaginatedGui<BambooSpawners, Material> imp
         ItemTemplate def = discarded
                 ? ItemTemplate.of(slot, m, "&c✘ {item}", "&7Discarded: never produced.", "", "&eClick &7keep it")
                 : ItemTemplate.of(slot, m, "&a✔ {item}", "&7Kept.", "", "&eClick &7discard it", "&eShift-click &7keep only this");
-        ItemTemplate t = plugin.guiConfig().template(MENU + (discarded ? ".discarded" : ".kept"), def);
+        ItemTemplate t = plugin.gui().template(MENU + (discarded ? ".discarded" : ".kept"), def);
         return t.withMaterial(m).withSlot(slot).toBuilder(ph.array())
                 .onLeft(e -> toggle(m))
                 .onRight(e -> toggle(m))
@@ -99,9 +99,9 @@ public final class FilterMenu extends PaginatedGui<BambooSpawners, Material> imp
 
     @Override
     protected void decorate() {
-        GuiConfig g = plugin.guiConfig();
+        GuiConfig g = plugin.gui();
         int size = inventory.getSize();
-        setButton(g.template(MENU + ".back", ItemTemplate.of(size - 9, Material.ARROW, "&c← Back")).toBuilder()
+        setButton(g.back(MENU, size - 9).toBuilder()
                 .onClick(e -> navigate(() -> new StorageMenu(plugin, viewer, data, storagePage))).build());
         setButton(g.template(MENU + ".keep-all", ItemTemplate.of(size - 1, Material.LIME_DYE, "&aKeep everything",
                         "&7Turns the filter off.", "", "&eClick")).toBuilder()

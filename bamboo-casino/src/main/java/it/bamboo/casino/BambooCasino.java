@@ -4,7 +4,6 @@ import it.bamboo.casino.coinflip.CoinflipService;
 import it.bamboo.casino.command.CasinoCommand;
 import it.bamboo.casino.config.CasinoSettings;
 import it.bamboo.casino.config.GameSettings;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.config.MachineStore;
 import it.bamboo.casino.link.LinkStore;
 import it.bamboo.casino.listener.PlayerListener;
@@ -14,15 +13,12 @@ import it.bamboo.casino.session.Animator;
 import it.bamboo.casino.session.SessionManager;
 import it.bamboo.casino.stats.JackpotStore;
 import it.bamboo.casino.stats.StatsStore;
-import it.bamboo.core.config.ConfigUpdater;
-import it.bamboo.core.config.FileWatcher;
 import it.bamboo.core.plugin.BambooPlugin;
 import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.security.SecureRandom;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
@@ -36,13 +32,11 @@ public final class BambooCasino extends BambooPlugin {
 
     public static final String USE_PERMISSION = "bbcasino.use";
     public static final String ADMIN_PERMISSION = "bbcasino.admin";
-    private static final long AUTO_RELOAD_CHECK_TICKS = 40L;
 
     private final RandomGenerator rng = new SecureRandom();
     private final Map<UUID, Map<String, Double>> lastBets = new HashMap<>();
 
     private CasinoSettings settings;
-    private GuiConfig gui;
     private MachineStore machines;
     private Ledger ledger;
     private Bank bank;
@@ -52,11 +46,15 @@ public final class BambooCasino extends BambooPlugin {
     private SessionManager sessions;
     private CoinflipService coinflips;
     private LinkStore links;
-    private FileWatcher fileWatcher;
 
     @Override
     protected int requiredCoreApi() {
-        return 2; // FileWatcher
+        return 4; // shared gui.yml, reload, GUI helpers and SoundEffect
+    }
+
+    @Override
+    protected String adminPermission() {
+        return ADMIN_PERMISSION;
     }
 
     @Override
@@ -68,7 +66,6 @@ public final class BambooCasino extends BambooPlugin {
     @Override
     protected void onBambooEnable() throws Exception {
         settings = CasinoSettings.load(getConfig(), getLogger());
-        gui = new GuiConfig(this);
         machines = new MachineStore(this, () -> settings.game(Game.SLOTS));
         ledger = new Ledger(this);
         bank = new Bank(this, ledger);
@@ -84,8 +81,7 @@ public final class BambooCasino extends BambooPlugin {
         getServer().getPluginManager().registerEvents(new PlayerListener(this), this);
         new CasinoCommand(this).register();
 
-        fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
-        fileWatcher.setEnabled(settings.autoReload(), AUTO_RELOAD_CHECK_TICKS);
+        setAutoReload(settings.autoReload());
 
         // /reload or a late enable: players already online.
         for (Player p : getServer().getOnlinePlayers()) {
@@ -99,7 +95,6 @@ public final class BambooCasino extends BambooPlugin {
 
     @Override
     protected void onBambooDisable() {
-        if (fileWatcher != null) fileWatcher.setEnabled(false, 0);
         // Rounds first (they pay), then whatever still animates, then the coinflips nobody accepted (refunded).
         if (sessions != null) sessions.endAll();
         if (animator != null) animator.finishAll();
@@ -109,38 +104,18 @@ public final class BambooCasino extends BambooPlugin {
         if (stats != null) stats.close();
     }
 
-    /** Reloads config.yml, gui.yml, messages.yml and slots.yml. Rounds in progress keep the rules they started with. */
-    public void reloadAll() {
-        ConfigUpdater.update(this, "config.yml", configIgnoredPrefixes());
-        reloadConfig();
+    /**
+     * {@link #reloadAll()} already reloaded config.yml, gui.yml and messages.yml; slots.yml and links are ours.
+     * Rounds in progress keep the rules they started with.
+     */
+    @Override
+    protected void onReload() {
         settings = CasinoSettings.load(getConfig(), getLogger());
-        messages().reload();
-        gui.reload();
         machines.reload();
         links.reload();
         stats.setSummaryCurrency(settings.leaderboardCurrency());
         for (Player p : getServer().getOnlinePlayers()) stats.load(p.getUniqueId());
-        if (fileWatcher != null) {
-            fileWatcher.setEnabled(settings.autoReload(), AUTO_RELOAD_CHECK_TICKS);
-            fileWatcher.rebaseline();
-        }
-    }
-
-    private void onFilesEdited(List<String> files) {
-        reloadAll();
-        String list = String.join(", ", files);
-        getLogger().info("Reloaded after changes to " + list + ".");
-        notifyAdmins("admin.auto-reloaded", "files", list);
-    }
-
-    private void onFileInvalid(String file, String error) {
-        notifyAdmins("admin.auto-reload-error", "file", file, "error", error);
-    }
-
-    private void notifyAdmins(String key, Object... placeholders) {
-        for (Player p : getServer().getOnlinePlayers()) {
-            if (p.hasPermission(ADMIN_PERMISSION)) messages().send(p, key, placeholders);
-        }
+        setAutoReload(settings.autoReload());
     }
 
     // ------------------------------------------------------------------ helpers
@@ -178,10 +153,6 @@ public final class BambooCasino extends BambooPlugin {
 
     public CasinoSettings settings() {
         return settings;
-    }
-
-    public GuiConfig gui() {
-        return gui;
     }
 
     public MachineStore machines() {

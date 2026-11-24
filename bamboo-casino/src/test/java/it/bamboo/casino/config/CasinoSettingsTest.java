@@ -3,6 +3,7 @@ package it.bamboo.casino.config;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.engine.plinko.PlinkoBoard;
 import it.bamboo.casino.engine.wheel.WheelLayout;
+import it.bamboo.core.util.SoundEffect;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 

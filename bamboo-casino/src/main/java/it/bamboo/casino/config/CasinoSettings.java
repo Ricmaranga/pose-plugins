@@ -5,6 +5,7 @@ import it.bamboo.casino.engine.blackjack.BlackjackRules;
 import it.bamboo.casino.engine.plinko.PlinkoBoard;
 import it.bamboo.casino.engine.roulette.Roulette;
 import it.bamboo.casino.engine.wheel.WheelLayout;
+import it.bamboo.core.util.SoundEffect;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 

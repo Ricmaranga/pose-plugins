@@ -73,8 +73,7 @@ public final class ProgressService {
             player.sendTitle(m.get("level-up.title", "pass", pass.name(), "level", level),
                     m.get("level-up.subtitle", "pass", pass.name(), "level", level), 10, 50, 15);
         }
-        String sound = plugin.settings().levelUpSound();
-        if (!sound.isEmpty()) player.playSound(player.getLocation(), sound, 1f, 1f);
+        plugin.settings().levelUpSound().play(player);
         int ready = plugin.rewards().claimable(player, pass).size();
         if (ready > 0) m.send(player, "level-up.rewards-ready", "count", ready, "pass", pass.name());
     }

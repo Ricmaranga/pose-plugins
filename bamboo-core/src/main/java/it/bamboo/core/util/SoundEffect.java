@@ -1,4 +1,4 @@
-package it.bamboo.casino.config;
+package it.bamboo.core.util;
 
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;

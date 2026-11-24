@@ -2,6 +2,7 @@ package it.bamboo.trophies.gui.admin;
 
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.PaginatedGui;
+import it.bamboo.core.input.ChatInput;
 import it.bamboo.trophies.BambooTrophies;
 import it.bamboo.trophies.model.Trophy;
 import org.bukkit.Material;
@@ -62,7 +63,7 @@ public final class MaterialPickerMenu extends PaginatedGui<BambooTrophies, Mater
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(this::editor)));
+        addBackButton(size - 9, this::editor);
         if (target == Target.DISPLAY) {
             setButton(GuiButton.builder().material(Material.PLAYER_HEAD).name("&dSet Custom Head (Base64)")
                     .lore("&7Click to use a custom skull", "&7by pasting a Base64 texture.").slot(size - 8)
@@ -108,9 +109,8 @@ public final class MaterialPickerMenu extends PaginatedGui<BambooTrophies, Mater
     }
 
     private void askName() {
-        close();
         int page = this.page;
-        Prompts.ask(plugin, viewer, "admin.enter-material", input -> {
+        ask("admin.enter-material", input -> {
             Material m = Material.matchMaterial(input);
             if (m == null || !m.isItem() || m.isAir()) {
                 plugin.messages().send(viewer, "admin.unknown-material", "input", input);
@@ -123,11 +123,10 @@ public final class MaterialPickerMenu extends PaginatedGui<BambooTrophies, Mater
     }
 
     private void askHead() {
-        close();
-        Prompts.ask(plugin, viewer, "admin.enter-head", input -> {
+        ask("admin.enter-head", input -> {
             Trophy t = plugin.trophies().get(trophyId);
             if (t != null) {
-                if (input.equalsIgnoreCase("clear")) {
+                if (ChatInput.isClear(input)) {
                     t.setCustomHeadTexture(null);
                     if (t.material() == Material.PLAYER_HEAD) t.setMaterial(Material.GOLD_BLOCK);
                     plugin.messages().send(viewer, "admin.head-removed");

@@ -2,12 +2,11 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.wheel.WheelLayout;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
-import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -53,7 +52,7 @@ public final class WheelMenu extends GameMenu {
     @Override
     protected void build() {
         GuiConfig g = plugin.gui();
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
         for (int i = 0; i < RING.length; i++) drawCell(i, i == light && lightOn);
 
         setButton(g.template(MENU + ".help", ItemTemplate.of(HELP, Material.BOOK, "&eHow to play",

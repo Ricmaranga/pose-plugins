@@ -34,7 +34,7 @@ public final class ShopAdminMenu extends PaginatedGui<BambooSpawners, ShopCatego
 
     @Override
     protected void decorate() {
-        setButton(GuiButton.backButton(inventory.getSize() - 9, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(inventory.getSize() - 9, () -> new AdminMenu(plugin, viewer));
         setButton(GuiButton.builder().material(Material.GOLD_NUGGET).name("&eBulk discounts")
                 .lore(discountLore(plugin.shop().discounts()))
                 .slot(inventory.getSize() - 1) // the page counter is in the middle of the bar

@@ -28,7 +28,7 @@ public final class ShopPurchaseMenu extends BambooGui<BambooSpawners> {
     private int quantity;
 
     public ShopPurchaseMenu(BambooSpawners plugin, Player viewer, String entryId, int quantity, int returnPage) {
-        super(plugin, viewer, plugin.guiConfig().title(MENU, "&8Buy spawners"), 3);
+        super(plugin, viewer, plugin.gui().title(MENU, "&8Buy spawners"), 3);
         this.entryId = entryId;
         this.quantity = Math.max(1, quantity);
         this.returnPage = returnPage;
@@ -53,11 +53,11 @@ public final class ShopPurchaseMenu extends BambooGui<BambooSpawners> {
                 .put("level", Math.min(entry.level(), max))
                 .put("amount", quantity)
                 .put("costs", costsWithDiscount(total, full, discounts, tier))
-                .put("full_costs", plugin.feedback().costLines(full))
+                .put("full_costs", plugin.gui().costLines(full))
                 .put("discount", tier == null ? "0" : BulkDiscounts.percentText(tier.percent()))
-                .put("unit_costs", plugin.feedback().costLines(entry.rule().price()));
+                .put("unit_costs", plugin.gui().costLines(entry.rule().price()));
 
-        ItemTemplate preview = plugin.guiConfig().template(MENU + ".preview", ItemTemplate.of(13, Material.SPAWNER, "&e{amount}x {type} Spawner"));
+        ItemTemplate preview = plugin.gui().template(MENU + ".preview", ItemTemplate.of(13, Material.SPAWNER, "&e{amount}x {type} Spawner"));
         // The builder applies its own amount over the custom item's, so the stack size must be set here too.
         int shown = Math.min(64, quantity);
         setButton(preview.toBuilder(ph.array())
@@ -82,7 +82,7 @@ public final class ShopPurchaseMenu extends BambooGui<BambooSpawners> {
                     }).build());
         }
 
-        ItemTemplate confirm = plugin.guiConfig().template(MENU + ".confirm", ItemTemplate.of(22, Material.EMERALD_BLOCK, "&aBuy {amount}x"));
+        ItemTemplate confirm = plugin.gui().template(MENU + ".confirm", ItemTemplate.of(22, Material.EMERALD_BLOCK, "&aBuy {amount}x"));
         setButton(confirm.toBuilder(ph.array()).onLeft(e -> {
             ShopEntry fresh = plugin.shop().entry(entryId);
             if (fresh == null || !fresh.rule().enabled()) {
@@ -95,12 +95,12 @@ public final class ShopPurchaseMenu extends BambooGui<BambooSpawners> {
             else refresh();
         }).build());
 
-        ItemTemplate back = plugin.guiConfig().template(MENU + ".back", ItemTemplate.of(18, Material.ARROW, "&c← Back"));
+        ItemTemplate back = plugin.gui().back(MENU, 18);
         String category = entry.category();
         setButton(back.toBuilder().onClick(e -> navigate(() -> new ShopCategoryMenu(plugin, viewer, category, returnPage))).build());
 
-        Material filler = plugin.guiConfig().filler(MENU, Material.GRAY_STAINED_GLASS_PANE);
-        if (!filler.isAir()) fillEmpty(GuiButton.filler(0, filler));
+        Material filler = plugin.gui().filler(MENU, Material.GRAY_STAINED_GLASS_PANE);
+        fillEmpty(filler);
     }
 
     /**
@@ -108,18 +108,18 @@ public final class ShopPurchaseMenu extends BambooGui<BambooSpawners> {
      * (whose lore only has {costs}) show discounts too. Set discount-line / next-discount-line to "" to hide them.
      */
     private String costsWithDiscount(Price total, Price full, BulkDiscounts discounts, BulkDiscounts.Tier tier) {
-        StringBuilder sb = new StringBuilder(plugin.feedback().costLines(total));
+        StringBuilder sb = new StringBuilder(plugin.gui().costLines(total));
         if (full.isFree()) return sb.toString();
         if (tier != null) {
             List<String> was = new ArrayList<>();
             for (String part : full.describe(BambooCore.get().currencies())) was.add(Text.strip(part));
-            String line = Text.apply(plugin.guiConfig().string(MENU + ".discount-line", "&a✔ Bulk discount: &f-{percent}% &8(was &m{was}&8)"),
+            String line = Text.apply(plugin.gui().string(MENU + ".discount-line", "&a✔ Bulk discount: &f-{percent}% &8(was &m{was}&8)"),
                     "percent", BulkDiscounts.percentText(tier.percent()), "min", tier.min(), "was", String.join(", ", was));
             if (!line.isEmpty()) sb.append('\n').append(line);
         }
         BulkDiscounts.Tier next = discounts.next(quantity);
         if (next != null && next.min() <= plugin.settings().maxPurchase) {
-            String line = Text.apply(plugin.guiConfig().string(MENU + ".next-discount-line", "&7Buy &f{min}+ &7to get &a-{percent}%"),
+            String line = Text.apply(plugin.gui().string(MENU + ".next-discount-line", "&7Buy &f{min}+ &7to get &a-{percent}%"),
                     "percent", BulkDiscounts.percentText(next.percent()), "min", next.min());
             if (!line.isEmpty()) sb.append('\n').append(line);
         }

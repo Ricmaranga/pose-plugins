@@ -46,8 +46,7 @@ public final class TrophyEditorMenu extends BambooGui<BambooTrophies> {
         setButton(GuiButton.builder().material(Material.NAME_TAG).name("&eSet Name")
                 .lore("&7Current: &f" + trophy.name(), "", "&a▶ Click to change").slot(10)
                 .onClick(e -> {
-                    close();
-                    Prompts.ask(plugin, viewer, "admin.enter-name", input -> {
+                    ask("admin.enter-name", input -> {
                         Trophy t = plugin.trophies().get(trophyId);
                         if (t != null) {
                             t.setName(input);
@@ -112,15 +111,15 @@ public final class TrophyEditorMenu extends BambooGui<BambooTrophies> {
                     navigate(() -> new TrophyListMenu(plugin, viewer, 0));
                 }).build());
 
-        setButton(GuiButton.backButton(36, e -> navigate(() -> new TrophyListMenu(plugin, viewer, 0))));
-        setButton(GuiButton.closeButton(40));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addBackButton(36, () -> new TrophyListMenu(plugin, viewer, 0));
+        addCloseButton(40);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 
     /** One lore line per chat message until "done"; cancel or timeout keeps the old lore. */
     private void askLoreLine(List<String> lines, boolean first) {
         // The intro already asks for the first line.
-        Prompts.ask(plugin, viewer, first ? null : "admin.lore-next", input -> {
+        ask(first ? null : "admin.lore-next", input -> {
             if (input.equalsIgnoreCase("done")) {
                 Trophy t = plugin.trophies().get(trophyId);
                 if (t != null) {

@@ -1,8 +1,8 @@
 package it.bamboo.casino.gui;
 
 import it.bamboo.casino.BambooCasino;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.cards.Card;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.item.ItemBuilder;
 import it.bamboo.core.item.Skulls;
@@ -51,6 +51,11 @@ public final class Icons {
     public static ItemStack glow(ItemStack item, boolean glow) {
         if (item == null) return null;
         return ItemBuilder.of(item).glow(glow).build();
+    }
+
+    /** The "← Casino" arrow back to the lobby ({@code bet-bar.back}), under every game and list. */
+    public static ItemTemplate lobbyBack(GuiConfig g) {
+        return g.template("bet-bar.back", ItemTemplate.of(0, Material.ARROW, "&c← Casino", "&7Back to the casino lobby"));
     }
 
     /** Template item with placeholders, without click handlers. */

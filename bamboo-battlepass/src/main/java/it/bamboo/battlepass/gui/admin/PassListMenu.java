@@ -55,15 +55,14 @@ public final class PassListMenu extends PaginatedGui<BambooBattlepass, Pass> {
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.closeButton(size - 9));
+        addCloseButton(size - 9);
         setButton(GuiButton.builder().material(Material.EMERALD).name("&a+ Create a pass")
                 .lore("&7Asks for an id in chat (a-z, 0-9, - and _).", "&7New passes start disabled.").slot(size - 1)
                 .onClick(e -> create()).build());
     }
 
     private void create() {
-        close();
-        Prompts.ask(plugin, viewer, "admin.enter-id", input -> {
+        ask("admin.enter-id", input -> {
             String id = PassCodec.normalizeId(input);
             if (!Pass.isValidId(id)) {
                 plugin.messages().send(viewer, "admin.invalid-id", "input", input);

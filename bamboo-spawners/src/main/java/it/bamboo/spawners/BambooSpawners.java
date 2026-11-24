@@ -1,12 +1,9 @@
 package it.bamboo.spawners;
 
-import it.bamboo.core.config.ConfigUpdater;
-import it.bamboo.core.config.FileWatcher;
 import it.bamboo.core.plugin.BambooPlugin;
 import it.bamboo.core.util.BlockPos;
 import it.bamboo.spawners.api.SpawnersAPI;
 import it.bamboo.spawners.command.SpawnersCommand;
-import it.bamboo.spawners.config.GuiConfig;
 import it.bamboo.spawners.config.LootConfig;
 import it.bamboo.spawners.config.SellConfig;
 import it.bamboo.spawners.config.ShopConfig;
@@ -36,7 +33,6 @@ import it.bamboo.spawners.service.MobHeads;
 import it.bamboo.spawners.service.ViewUpdater;
 import it.bamboo.spawners.service.VirtualLootTicker;
 import it.bamboo.spawners.storage.SpawnerRepository;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.scheduler.BukkitTask;
@@ -50,8 +46,7 @@ import java.util.List;
  */
 public final class BambooSpawners extends BambooPlugin {
 
-    /** How often edited .yml files are looked for; an edit is loaded on the check after it is first seen. */
-    private static final long AUTO_RELOAD_CHECK_TICKS = 40L;
+    public static final String ADMIN_PERMISSION = "bbspawners.admin";
     private static final long WORTH_CHECK_TICKS = 100L;
 
     private SpawnersSettings settings;
@@ -59,7 +54,6 @@ public final class BambooSpawners extends BambooPlugin {
     private ShopConfig shop;
     private LootConfig loot;
     private SellConfig sell;
-    private GuiConfig guiConfig;
 
     private SpawnerRepository repository;
     private SpawnerRegistry registry;
@@ -85,11 +79,15 @@ public final class BambooSpawners extends BambooPlugin {
     private BukkitTask pendingUpgradeSave;
     private BukkitTask pendingShopSave;
     private BukkitTask pendingSettingsApply;
-    private FileWatcher fileWatcher;
 
     @Override
     protected int requiredCoreApi() {
-        return 3; // 2: FileWatcher, 3: per-player hologram visibility
+        return 4; // 3: per-player hologram visibility, 4: shared gui.yml, reload and GUI helpers
+    }
+
+    @Override
+    protected String adminPermission() {
+        return ADMIN_PERMISSION;
     }
 
     /** bStats id; BambooPlugin starts metrics with bbCore's relocated bStats copy once enabling succeeded. */
@@ -105,7 +103,6 @@ public final class BambooSpawners extends BambooPlugin {
         shop = new ShopConfig(this);
         loot = new LootConfig(this);
         sell = new SellConfig(this);
-        guiConfig = new GuiConfig(this);
         heads = new MobHeads(this);
         heads.reload();
 
@@ -148,8 +145,7 @@ public final class BambooSpawners extends BambooPlugin {
         views.start();
         lookTracker.start();
         startAutosave();
-        fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
-        fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
+        setAutoReload(settings.autoReload);
         // EssentialsX's worth.yml is outside our folder, so the file watcher doesn't see /setworth: poll it.
         worthCheck = tasks().timer(() -> {
             if (sell.usesEssentials()) sell.worth().checkForChanges(tasks(), this::afterSellPricesChange);
@@ -175,7 +171,6 @@ public final class BambooSpawners extends BambooPlugin {
             shop.save();
         }
         if (pendingSettingsApply != null) pendingSettingsApply.cancel();
-        if (fileWatcher != null) fileWatcher.setEnabled(false, 0);
         if (autosave != null) autosave.cancel();
         if (worthCheck != null) worthCheck.cancel();
         if (ticker != null) ticker.stop();
@@ -212,43 +207,26 @@ public final class BambooSpawners extends BambooPlugin {
         repository.write(snaps, deleted, blocking);
     }
 
-    /** Reloads every YAML file and re-applies the result to all loaded spawners. */
-    public void reloadAll() {
-        // Like at startup: adds new options, and recreates config.yml if it was deleted.
-        ConfigUpdater.update(this, "config.yml", configIgnoredPrefixes());
-        reloadConfig();
+    /**
+     * {@link #reloadAll()} already reloaded config.yml, gui.yml and messages.yml: reload the other files and re-apply
+     * the result to all loaded spawners.
+     */
+    @Override
+    protected void onReload() {
         settings = SpawnersSettings.load(getConfig(), getLogger());
         upgrades.reload();
         shop.reload();
         loot.reload();
         sell.reload();
-        guiConfig.reload();
         heads.reload();
-        messages().reload();
         afterSettingsChange();
-        if (fileWatcher != null) fileWatcher.rebaseline(); // a manual reload already loaded any pending edit
-    }
-
-    private void onFilesEdited(List<String> files) {
-        reloadAll();
-        String list = String.join(", ", files);
-        getLogger().info("Reloaded after changes to " + list + ".");
-        for (Player p : getServer().getOnlinePlayers()) {
-            if (p.hasPermission("bbspawners.admin")) messages().send(p, "admin.auto-reloaded", "files", list);
-        }
-    }
-
-    private void onFileInvalid(String file, String error) {
-        for (Player p : getServer().getOnlinePlayers()) {
-            if (p.hasPermission("bbspawners.admin")) messages().send(p, "admin.auto-reload-error", "file", file, "error", error);
-        }
     }
 
     /** Applies settings changes (from /spawners reload or the settings editor) to the running state. */
     public void afterSettingsChange() {
         ticker.start();
         startAutosave();
-        if (fileWatcher != null) fileWatcher.setEnabled(settings.autoReload, AUTO_RELOAD_CHECK_TICKS);
+        setAutoReload(settings.autoReload);
         for (SpawnerData d : new ArrayList<>(registry.all())) {
             if (d.pos().isLoaded()) lifecycle.reapply(d);
         }
@@ -289,18 +267,13 @@ public final class BambooSpawners extends BambooPlugin {
 
     /** Writes config.yml (async), rebuilds the settings view now, re-applies to spawners after a short delay. */
     public void saveSettings() {
-        it.bamboo.core.BambooCore.get().writer().write(new java.io.File(getDataFolder(), "config.yml"), getConfig().saveToString());
+        saveConfigAsync();
         settings = SpawnersSettings.load(getConfig(), getLogger());
         if (pendingSettingsApply != null) pendingSettingsApply.cancel();
         pendingSettingsApply = tasks().later(() -> {
             pendingSettingsApply = null;
             afterSettingsChange();
         }, 20L);
-    }
-
-    @Override
-    protected String[] configIgnoredPrefixes() {
-        return new String[0];
     }
 
     // ------------------------------------------------------------------ accessors
@@ -327,10 +300,6 @@ public final class BambooSpawners extends BambooPlugin {
 
     public MobHeads heads() {
         return heads;
-    }
-
-    public GuiConfig guiConfig() {
-        return guiConfig;
     }
 
     public SpawnerRepository repository() {

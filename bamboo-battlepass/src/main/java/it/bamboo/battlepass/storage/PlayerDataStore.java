@@ -4,22 +4,16 @@ import it.bamboo.battlepass.BambooBattlepass;
 import it.bamboo.battlepass.model.Lane;
 import it.bamboo.battlepass.model.PassProgress;
 import it.bamboo.battlepass.model.PlayerData;
-import it.bamboo.core.BambooCore;
-import it.bamboo.core.storage.AsyncWriter;
-import org.bukkit.Bukkit;
+import it.bamboo.core.storage.PlayerFiles;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-import java.io.File;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 
 /**
- * One {@code playerdata/<uuid>.yml} per player, cached while the player is online.
- * Every change is written in the background right away (like bbTrophies), so a crash loses nothing that was claimed.
- * Main thread only.
+ * One {@code playerdata/<uuid>.yml} per player. Caching, background saves on every change (a crash loses nothing that
+ * was claimed) and offline edits are bbCore's {@link PlayerFiles}. Main thread only.
  * <pre>
  * passes:
  *   season-1:
@@ -29,79 +23,25 @@ import java.util.function.Consumer;
  *     claimed-premium: [1, 2]
  * </pre>
  */
-public final class PlayerDataStore {
-
-    private final BambooBattlepass plugin;
-    private final File folder;
-    /** A cached copy is kept at least this long after its last write, so a reload never reads an older file. */
-    private static final long KEEP_AFTER_WRITE_MS = 10_000;
-    private static final long RELEASE_CHECK_TICKS = 200L;
-
-    private final Map<UUID, PlayerData> cache = new HashMap<>();
-    private final Map<UUID, Long> lastWrite = new HashMap<>();
+public final class PlayerDataStore extends PlayerFiles<PlayerData> {
 
     public PlayerDataStore(BambooBattlepass plugin) {
-        this.plugin = plugin;
-        this.folder = new File(plugin.getDataFolder(), "playerdata");
-        if (!folder.exists() && !folder.mkdirs()) plugin.getLogger().warning("Could not create " + folder);
+        super(plugin, "playerdata");
     }
 
-    public PlayerData get(UUID id) {
-        return cache.computeIfAbsent(id, this::load);
+    @Override
+    protected PlayerData create(UUID id) {
+        return new PlayerData(id);
     }
 
-    private PlayerData load(UUID id) {
-        File f = file(id);
-        if (!f.exists()) return new PlayerData(id);
-        return parse(id, YamlConfiguration.loadConfiguration(f));
+    @Override
+    protected PlayerData read(UUID id, YamlConfiguration yaml) {
+        return parse(id, yaml);
     }
 
-    /** Writes this player's data in the background. */
-    public void save(UUID id) {
-        PlayerData data = cache.get(id);
-        if (data == null) return;
-        BambooCore.get().writer().write(file(id), serialize(data));
-        lastWrite.put(id, System.currentTimeMillis());
-    }
-
-    /**
-     * Changes a player's data whether they are online or not (commands from the console or a store) and saves it.
-     * An offline player's copy is released later (see {@link #release}).
-     */
-    public void edit(UUID id, Consumer<PlayerData> change) {
-        PlayerData data = get(id);
-        change.accept(data);
-        save(id);
-        if (Bukkit.getPlayer(id) == null) release(id);
-    }
-
-    /**
-     * Forgets an offline player's cached copy once its last background write has surely finished.
-     * Dropping it at once would be unsafe: two quick store commands for an offline player could re-read the file
-     * before the first write landed, and the second change would overwrite the first.
-     */
-    public void release(UUID id) {
-        plugin.tasks().later(() -> {
-            if (Bukkit.getPlayer(id) != null || !cache.containsKey(id)) return;
-            Long written = lastWrite.get(id);
-            if (written != null && System.currentTimeMillis() - written < KEEP_AFTER_WRITE_MS) {
-                release(id);
-                return;
-            }
-            cache.remove(id);
-            lastWrite.remove(id);
-        }, RELEASE_CHECK_TICKS);
-    }
-
-    /** Shutdown: write everything synchronously, as a last safety net. */
-    public void saveAllNow() {
-        for (PlayerData data : cache.values()) {
-            AsyncWriter.writeNow(file(data.playerId()), serialize(data), plugin.getLogger());
-        }
-    }
-
-    private File file(UUID id) {
-        return new File(folder, id + ".yml");
+    @Override
+    protected String write(PlayerData data) {
+        return serialize(data);
     }
 
     // ------------------------------------------------------------------ format (static for tests)

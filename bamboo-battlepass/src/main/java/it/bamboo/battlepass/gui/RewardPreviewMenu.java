@@ -67,7 +67,7 @@ public final class RewardPreviewMenu extends BambooGui<BambooBattlepass> {
         setButton(GuiButton.builder().material(Material.PAPER)
                 .name(reward == null ? "&7No reward" : plugin.rewards().displayName(reward))
                 .lore(lore).slot(31).build());
-        setButton(GuiButton.backButton(27, e -> navigate(() -> TrackMenu.forPlayer(plugin, viewer, passId, returnPage))));
+        addBackButton(27, () -> TrackMenu.forPlayer(plugin, viewer, passId, returnPage));
         for (int i = 27; i < 36; i++) {
             if (!buttons.containsKey(i)) setButton(GuiButton.filler(i, Material.BLACK_STAINED_GLASS_PANE));
         }

@@ -55,8 +55,7 @@ public final class ColorPickerMenu extends BambooGui<BambooTrophies> {
         setButton(GuiButton.builder().material(Material.COMMAND_BLOCK).name("&eCustom RGB")
                 .lore("&7Enter a custom color as R,G,B", "&7Example: &f255,128,0").slot(22)
                 .onClick(e -> {
-                    close();
-                    Prompts.ask(plugin, viewer, "admin.enter-rgb", input -> {
+                    ask("admin.enter-rgb", input -> {
                         Color c = parseRgb(input);
                         if (c == null) {
                             plugin.messages().send(viewer, "admin.invalid-rgb");
@@ -67,9 +66,9 @@ public final class ColorPickerMenu extends BambooGui<BambooTrophies> {
                         editor().open();
                     }, () -> new ColorPickerMenu(plugin, viewer, trophyId).open());
                 }).build());
-        setButton(GuiButton.backButton(27, e -> navigate(this::editor)));
-        setButton(GuiButton.closeButton(31));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addBackButton(27, this::editor);
+        addCloseButton(31);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 
     private TrophyEditorMenu editor() {

@@ -1,6 +1,5 @@
 package it.bamboo.spawners.gui;
 
-import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.spawners.BambooSpawners;
@@ -23,10 +22,10 @@ public final class ShopMenu extends BambooGui<BambooSpawners> {
                     .onClick(e -> navigate(() -> new ShopCategoryMenu(plugin, viewer, cat.id(), 0)))
                     .build());
         }
-        ItemTemplate close = plugin.guiConfig().template("shop-menu.close",
+        ItemTemplate close = plugin.gui().template("shop-menu.close",
                 ItemTemplate.of(inventory.getSize() - 5, Material.BARRIER, "&cClose"));
         setButton(close.toBuilder().onClick(e -> close()).build());
-        Material filler = plugin.guiConfig().filler("shop-menu", Material.GRAY_STAINED_GLASS_PANE);
-        if (!filler.isAir()) fillEmpty(GuiButton.filler(0, filler));
+        Material filler = plugin.gui().filler("shop-menu", Material.GRAY_STAINED_GLASS_PANE);
+        fillEmpty(filler);
     }
 }

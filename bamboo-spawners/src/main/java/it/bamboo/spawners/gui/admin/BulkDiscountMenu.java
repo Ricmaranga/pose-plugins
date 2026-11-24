@@ -1,6 +1,5 @@
 package it.bamboo.spawners.gui.admin;
 
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.util.Numbers;
@@ -130,10 +129,8 @@ public final class BulkDiscountMenu extends BambooGui<BambooSpawners> {
             }
         }
 
-        setButton(GuiButton.backButton(27, e -> navigate(() -> entryId == null
-                ? new ShopAdminMenu(plugin, viewer, 0)
-                : new ShopEntryEditMenu(plugin, viewer, entryId))));
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        addBackButton(27, () -> entryId == null ? new ShopAdminMenu(plugin, viewer, 0) : new ShopEntryEditMenu(plugin, viewer, entryId));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 
     /**
@@ -142,38 +139,32 @@ public final class BulkDiscountMenu extends BambooGui<BambooSpawners> {
      */
     private void askQuantity(int current, Consumer<Integer> then) {
         int max = plugin.settings().maxPurchase;
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer,
-                plugin.messages().get("admin.enter-discount-min", "min", BulkDiscounts.MIN_QUANTITY, "max", max),
-                text -> {
-                    Integer v = Numbers.parseInt(text);
-                    if (v == null || v < BulkDiscounts.MIN_QUANTITY || v > max) {
-                        plugin.messages().send(viewer, "admin.invalid-discount", "input", text, "min", BulkDiscounts.MIN_QUANTITY, "max", max);
-                        open();
-                        return;
-                    }
-                    if (v == current) {
-                        open();
-                        return;
-                    }
-                    then.accept(v);
-                }, this::open);
+        ask("admin.enter-discount-min", text -> {
+            Integer v = Numbers.parseInt(text);
+            if (v == null || v < BulkDiscounts.MIN_QUANTITY || v > max) {
+                plugin.messages().send(viewer, "admin.invalid-discount", "input", text, "min", BulkDiscounts.MIN_QUANTITY, "max", max);
+                open();
+                return;
+            }
+            if (v == current) {
+                open();
+                return;
+            }
+            then.accept(v);
+        }, this::open, "min", BulkDiscounts.MIN_QUANTITY, "max", max);
     }
 
     /** Asks for the percent of the tier for {@code min} (creating it if needed), then reopens the menu. */
     private void askPercent(int min) {
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer,
-                plugin.messages().get("admin.enter-discount-percent", "min", min),
-                text -> {
-                    Double v = Numbers.parseDouble(text.replace("%", ""));
-                    if (v == null || v < 0 || v > 100) {
-                        plugin.messages().send(viewer, "admin.invalid-discount", "input", text, "min", 0, "max", 100);
-                    } else {
-                        BulkDiscounts cur = editing();
-                        if (cur != null) store(cur.with(new BulkDiscounts.Tier(min, v)));
-                    }
-                    open();
-                }, this::open);
+        ask("admin.enter-discount-percent", text -> {
+            Double v = Numbers.parseDouble(text.replace("%", ""));
+            if (v == null || v < 0 || v > 100) {
+                plugin.messages().send(viewer, "admin.invalid-discount", "input", text, "min", 0, "max", 100);
+            } else {
+                BulkDiscounts cur = editing();
+                if (cur != null) store(cur.with(new BulkDiscounts.Tier(min, v)));
+            }
+            open();
+        }, this::open, "min", min);
     }
 }

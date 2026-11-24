@@ -6,6 +6,12 @@
   mismatches; compare with `BambooCore.apiVersion()` (a method: constants get inlined into dependents).
 - bStats is shaded once, in bbCore, relocated to `it.bamboo.core.libs.bstats`. Plugins pass `bStatsId()`.
 - Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
+- Anything two plugins need lives in bbCore (API 4): `BambooPlugin` owns `gui()` (gui.yml as a core `GuiConfig`),
+  `reloadAll()` (config, messages, gui.yml, then the plugin's `onReload()`), the auto-reload `FileWatcher`
+  (`setAutoReload`, stopped before `onBambooDisable`), `notifyAdmins` (`adminPermission()`) and `saveConfigAsync()`.
+  Commands use `ReloadCommand`, `onNoArgsPlayer`, `ctx.knownPlayer`, `Players.onlineNames()`; per-player YAML files
+  extend `PlayerFiles<T>`; shared messages (`player-unknown`, `admin.auto-reload*`) are in bbCore's messages.yml.
+  Before adding a helper to a plugin, check whether it already exists in core or belongs there.
 
 ## GUI rules (core `gui` package)
 - `BambooGui<P extends Plugin>`; one shared `GuiListener` for all Bamboo plugins.
@@ -16,6 +22,9 @@
 - GUIs are tracked per player in `GuiManager` (avoids `getHolder()` block-state snapshots). On `PluginDisableEvent`
   the plugin's GUIs are closed first.
 - Double-clicks never trigger button actions. Per-player click cooldown (`gui.click-cooldown-ms`).
+- Standard pieces: `addBackButton(slot, () -> new Previous(...))`, `addCloseButton(slot)`, `fillEmpty(Material)` (AIR =
+  no background), `ask(key, onInput, onCancel, placeholders...)` for chat prompts (closes the menu; reopen it in both
+  callbacks). Themed menus use `gui().back(menu, slot)` / `close(menu, slot)` / `filler(menu, def)` / `costLines(price)`.
 - Menus that show live data implement `SpawnerView`; `ViewUpdater` refreshes them at most once per second.
 
 ## Economy

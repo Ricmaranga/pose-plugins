@@ -160,4 +160,10 @@ public final class ChatInput implements Listener {
     public static String normalize(String text) {
         return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
     }
+
+    /** True for the words that clear an optional value: {@code none}, {@code clear}, {@code default} or {@code -}. */
+    public static boolean isClear(String text) {
+        String s = normalize(text);
+        return s.equals("none") || s.equals("clear") || s.equals("-") || s.equals("default");
+    }
 }

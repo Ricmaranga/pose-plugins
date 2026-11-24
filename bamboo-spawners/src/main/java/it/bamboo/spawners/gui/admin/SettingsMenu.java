@@ -103,11 +103,11 @@ public final class SettingsMenu extends BambooGui<BambooSpawners> {
                     .onShiftRight(e -> add(n, -n.step() * 10))
                     .build());
         }
-        setButton(GuiButton.backButton(45, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(45, () -> new AdminMenu(plugin, viewer));
         setButton(GuiButton.builder().material(Material.BOOK).name("&eMore options")
                 .lore("&7Everything else (item names, hologram lines,", "&7mining tools, containers...) is in config.yml.",
                         "&7Edit it, then use Reload in the admin menu.").slot(49).build());
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 
     private void add(NumberSetting n, int delta) {

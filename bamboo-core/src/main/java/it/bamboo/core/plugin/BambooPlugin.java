@@ -2,12 +2,17 @@ package it.bamboo.core.plugin;
 
 import it.bamboo.core.BambooCore;
 import it.bamboo.core.config.ConfigUpdater;
+import it.bamboo.core.config.FileWatcher;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.scheduler.Tasks;
 import it.bamboo.core.text.Messages;
 import it.bamboo.core.update.UpdateChecker;
 import org.bstats.bukkit.Metrics;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.File;
+import java.util.List;
 import java.util.logging.Level;
 
 /**
@@ -22,8 +27,13 @@ import java.util.logging.Level;
  */
 public abstract class BambooPlugin extends JavaPlugin {
 
+    /** How often edited .yml files are looked for; an edit is loaded on the check after it is first seen. */
+    private static final long AUTO_RELOAD_CHECK_TICKS = 40L;
+
     private Messages messages;
+    private GuiConfig gui;
     private Tasks tasks;
+    private FileWatcher fileWatcher;
     private boolean started;
 
     /** Core API version this plugin was written against. Bump it when you start using newer core APIs. */
@@ -46,14 +56,31 @@ public abstract class BambooPlugin extends JavaPlugin {
         return "messages.yml";
     }
 
+    /** Name of the menus file in the jar ({@link #gui()}); without one the menus use their built-in defaults. */
+    protected String guiFile() {
+        return "gui.yml";
+    }
+
     /** config.yml sections whose entries admins add/remove themselves; see {@link ConfigUpdater}. */
     protected String[] configIgnoredPrefixes() {
         return new String[0];
     }
 
+    /** Permission of the admins told about automatic reloads ({@link #notifyAdmins}); null for nobody. */
+    protected String adminPermission() {
+        return null;
+    }
+
     protected abstract void onBambooEnable() throws Exception;
 
     protected void onBambooDisable() throws Exception {
+    }
+
+    /**
+     * Reloads the plugin's own files, called by {@link #reloadAll()} after config.yml, messages and gui.yml were
+     * reloaded. Re-read settings here and call {@link #setAutoReload} with the new auto-reload setting.
+     */
+    protected void onReload() {
     }
 
     @Override
@@ -80,6 +107,7 @@ public abstract class BambooPlugin extends JavaPlugin {
             String mf = messagesFile();
             if (mf != null && getResource(mf) != null) messages = new Messages(this, mf, core.messages());
             else messages = core.messages();
+            gui = new GuiConfig(this, guiFile() == null ? "gui.yml" : guiFile());
             onBambooEnable();
             started = true;
         } catch (Throwable t) {
@@ -105,6 +133,7 @@ public abstract class BambooPlugin extends JavaPlugin {
     public final void onDisable() {
         BambooCore core = BambooCore.getOrNull();
         try {
+            if (fileWatcher != null) fileWatcher.setEnabled(false, 0);
             if (started) onBambooDisable();
         } catch (Throwable t) {
             getLogger().log(Level.SEVERE, "Error while disabling " + getName(), t);
@@ -117,9 +146,72 @@ public abstract class BambooPlugin extends JavaPlugin {
         }
     }
 
+    // ------------------------------------------------------------------ reloading
+
+    /**
+     * Reloads every file of the plugin ({@code /<plugin> reload}, admin menus, automatic reload on edits):
+     * config.yml (adding new options, recreating it if deleted), messages, gui.yml, then {@link #onReload()}.
+     * Plugins override {@link #onReload()}, not this. (Not final: plugin jars built for API 3 and older declare their
+     * own {@code reloadAll()}, and the JVM refuses to load a class that overrides a final method.)
+     */
+    public void reloadAll() {
+        if (getResource("config.yml") != null) ConfigUpdater.update(this, "config.yml", configIgnoredPrefixes());
+        reloadConfig();
+        BambooCore core = BambooCore.getOrNull();
+        if (messages != null && (core == null || messages != core.messages())) messages.reload();
+        if (gui != null) gui.reload();
+        onReload();
+        if (fileWatcher != null) fileWatcher.rebaseline(); // this reload already loaded any pending edit
+    }
+
+    /**
+     * Turns reloading on admin edits of the plugin's .yml files on or off. Call it on enable and in
+     * {@link #onReload()} with the plugin's auto-reload setting. An edit runs {@link #reloadAll()} and tells the
+     * admins ({@link #adminPermission()}); a file with a YAML error is reported and the previous version kept.
+     */
+    protected final void setAutoReload(boolean enabled) {
+        if (fileWatcher == null) {
+            if (!enabled) return;
+            fileWatcher = new FileWatcher(this, this::onFilesEdited, this::onFileInvalid);
+        }
+        fileWatcher.setEnabled(enabled, AUTO_RELOAD_CHECK_TICKS);
+    }
+
+    private void onFilesEdited(List<String> files) {
+        reloadAll();
+        String list = String.join(", ", files);
+        getLogger().info("Reloaded after changes to " + list + ".");
+        notifyAdmins("admin.auto-reloaded", "files", list);
+    }
+
+    private void onFileInvalid(String file, String error) {
+        notifyAdmins("admin.auto-reload-error", "file", file, "error", error);
+    }
+
+    /** Sends a message to every online player with {@link #adminPermission()}. */
+    public void notifyAdmins(String key, Object... placeholders) {
+        String permission = adminPermission();
+        if (permission == null) return;
+        for (Player p : getServer().getOnlinePlayers()) {
+            if (p.hasPermission(permission)) messages.send(p, key, placeholders);
+        }
+    }
+
+    /** Writes config.yml in the background, after an in-game settings change. */
+    public void saveConfigAsync() {
+        BambooCore.get().writer().write(new File(getDataFolder(), "config.yml"), getConfig().saveToString());
+    }
+
+    // ------------------------------------------------------------------ accessors
+
     /** This plugin's messages (falls back to BambooCore's for shared keys like {@code command.no-permission}). */
     public Messages messages() {
         return messages;
+    }
+
+    /** This plugin's gui.yml (see {@link #guiFile()}). */
+    public GuiConfig gui() {
+        return gui;
     }
 
     public Tasks tasks() {

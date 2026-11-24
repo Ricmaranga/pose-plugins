@@ -41,13 +41,12 @@ public final class PlayerListMenu extends PaginatedGui<BambooTrophies, Player> {
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(size - 9, () -> new AdminMenu(plugin, viewer));
         setButton(GuiButton.builder().material(Material.OAK_SIGN).name("&eSearch Player")
                 .lore("&7Type an online player's name", "&7to view their showcase").slot(size - 1)
                 .onClick(e -> {
-                    close();
                     int page = this.page;
-                    Prompts.ask(plugin, viewer, "admin.enter-player", input -> {
+                    ask("admin.enter-player", input -> {
                         Player target = Bukkit.getPlayerExact(input);
                         if (target == null) {
                             plugin.messages().send(viewer, "player-not-found", "input", input);

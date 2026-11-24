@@ -5,7 +5,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-/** Drops a player's cached trophy data when they leave (it was already saved on every change). */
+/** Releases a player's cached trophy data when they leave (it was already saved on every change). */
 public final class PlayerListener implements Listener {
 
     private final BambooTrophies plugin;
@@ -16,6 +16,6 @@ public final class PlayerListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        plugin.players().unload(event.getPlayer().getUniqueId());
+        plugin.players().release(event.getPlayer().getUniqueId());
     }
 }

@@ -3,13 +3,12 @@ package it.bamboo.casino.gui;
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.config.GameSettings;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.money.Stake;
 import it.bamboo.casino.session.SessionManager;
 import it.bamboo.casino.session.Tickable;
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -197,7 +196,7 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
         boolean locked = stake != null;
         Object[] ph = betPlaceholders();
         if (s.back() >= 0) {
-            ItemTemplate back = g.template("bet-bar.back", ItemTemplate.of(0, Material.ARROW, "&c← Casino", "&7Back to the casino lobby"));
+            ItemTemplate back = Icons.lobbyBack(g);
             if (locked) setButton(GuiButton.filler(s.back(), g.material("bet-bar.locked-filler", Material.GRAY_STAINED_GLASS_PANE)));
             else setButton(back.withSlot(s.back()).toBuilder(ph).onClick(e -> back()).build());
         }
@@ -258,18 +257,15 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
     }
 
     private void promptBet() {
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer,
-                plugin.messages().get("bet.enter", "min", money(settings.minBet()), "max", money(settings.maxBet())),
-                text -> {
-                    Double v = Numbers.parseDouble(text);
-                    if (v == null || v <= 0) plugin.messages().send(viewer, "bet.invalid", "input", text);
-                    else {
-                        bet = settings.clamp(plugin.bank().normalize(settings.currency(), v));
-                        plugin.rememberBet(viewer, table, bet);
-                    }
-                    open();
-                }, this::open);
+        ask("bet.enter", text -> {
+            Double v = Numbers.parseDouble(text);
+            if (v == null || v <= 0) plugin.messages().send(viewer, "bet.invalid", "input", text);
+            else {
+                bet = settings.clamp(plugin.bank().normalize(settings.currency(), v));
+                plugin.rememberBet(viewer, table, bet);
+            }
+            open();
+        }, this::open, "min", money(settings.minBet()), "max", money(settings.maxBet()));
     }
 
     // ------------------------------------------------------------------ drawing helpers
@@ -290,7 +286,7 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
     }
 
     protected Material filler(String menu, Material def) {
-        return plugin.gui().material(menu + ".filler", def);
+        return plugin.gui().filler(menu, def);
     }
 
     /** Placeholder arrays: the specific pairs first, because the first pair for a key wins. */

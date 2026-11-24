@@ -89,7 +89,7 @@ Each plugin has a `messages.yml` with every text it sends.
 - **`prefix`** at the top is inserted wherever a message contains `{prefix}`.
 - **Disable a message** by setting it to `""`.
 - **Several lines:** write a YAML list instead of a single string.
-- **Shared messages** (`command.*`, `chat-input.*`, `economy.*`) live in bbCore's `messages.yml`. A plugin uses its own copy if you add the same key to its `messages.yml`, otherwise bbCore's.
+- **Shared messages** (`command.*`, `chat-input.*`, `economy.*`, `player-unknown`, `admin.auto-reloaded`, `admin.auto-reload-error`) live in bbCore's `messages.yml`. A plugin uses its own copy if you add the same key to its `messages.yml`, otherwise bbCore's (with the plugin's own `{prefix}`).
 - A missing key shows `<missing: key>` in game, so a typo is easy to spot.
 
 ### 2.3 Config files update themselves
@@ -271,7 +271,7 @@ Commands run as the console, so the plugin's "you received / lost X" messages an
 
 ### 3.3 messages.yml
 
-The shared messages: `command.*` (no permission, usage, unknown command, player not found, help layout), `chat-input.*` (prompt footer, timeout, cancelled), `economy.*` (free, not enough money, currency unavailable), `price-editor.*`, and `core.*` for `/bbcore`. The prefix is `&8[&dBamboo&8] &r`.
+The shared messages: `command.*` (no permission, usage, unknown command, player not found, help layout), `chat-input.*` (prompt footer, timeout, cancelled), `economy.*` (free, not enough money, currency unavailable), `player-unknown` (no such player has played here), `admin.auto-reloaded` / `admin.auto-reload-error` (sent to admins when a plugin reloads after a file edit), `price-editor.*`, and `core.*` for `/bbcore`. The prefix is `&8[&dBamboo&8] &r`.
 
 ---
 
@@ -920,7 +920,7 @@ Every change is written right away in the background; nothing waits for a save o
 Prefix `&8[&6Trophies&8] &r`. Sections:
 
 - `trophy.*` — unlocked, placed, already placed, locked, not found, gone, need item, no storage, received, dropped (`{name}`)
-- `player-not-found`, `player-unknown` (`{input}`)
+- `player-not-found` (`{input}`); `player-unknown` comes from bbCore
 - `unlock.success`, `unlock.already`, `give.success` (`{name} {player}`)
 - `showcase.placed-lore`, `showcase.available-lore` (lines added under trophies in the showcase)
 - `admin.*` — every editor prompt and confirmation
@@ -1041,7 +1041,7 @@ playtime-xp:
   require-movement: true     # only minutes in which the player moved the camera count
 
 level-up:
-  sound: "entity.player.levelup"   # "" for none
+  sound: "entity.player.levelup"   # "key volume pitch" (volume and pitch optional), "" for none
   title: true
 
 join-reminder: true          # "you have N rewards to claim" on join
@@ -1317,15 +1317,22 @@ Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.v
 ```java
 public final class MyPlugin extends BambooPlugin {
 
-    @Override protected int requiredCoreApi() { return 3; }       // refuse to start on an older bbCore
+    @Override protected int requiredCoreApi() { return 4; }       // refuse to start on an older bbCore
     @Override protected int bStatsId() { return 12345; }          // 0 = no metrics
     @Override protected int spigotResourceId() { return 0; }      // >0 = update check
     @Override protected String[] configIgnoredPrefixes() { return new String[0]; }  // map sections admins edit
+    @Override protected String adminPermission() { return "myplugin.admin"; }      // told about auto-reloads
 
     @Override
-    protected void onBambooEnable() {          // config.yml and messages.yml are already loaded
+    protected void onBambooEnable() {          // config.yml, messages.yml and gui.yml are already loaded
         new MyCommand(this).register();
         getServer().getPluginManager().registerEvents(new MyListener(this), this);
+        setAutoReload(getConfig().getBoolean("auto-reload", true));
+    }
+
+    @Override
+    protected void onReload() {                // reloadAll() already reloaded config, messages and gui.yml
+        setAutoReload(getConfig().getBoolean("auto-reload", true));
     }
 
     @Override
@@ -1333,28 +1340,28 @@ public final class MyPlugin extends BambooPlugin {
 }
 ```
 
-`plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), bStats, the update check, safe enabling (an exception disables the plugin cleanly) and closing the plugin's menus on disable. Inside: `messages()`, `tasks()`, `core()`.
+`plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
 ### 8.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
 | `plugin` | `BambooPlugin`, `ModuleRegistry` | Base class; list of loaded Bamboo plugins |
-| `gui` | `BambooGui<P>`, `PaginatedGui<P, T>`, `ConfirmGui`, `GuiButton`, `ItemTemplate` | Menus. `build()` fills the inventory; `refresh()` rebuilds in place; `navigate(() -> new Other(...))` switches menus safely; `abort(msg)` cancels opening. Hooks: `onTopClick`, `allowPlayerInventoryClicks`, `onPlayerInventoryClick`, `onClose`. `GuiButton.builder()` with `onLeft/onRight/onShiftLeft/...`. `ItemTemplate.from(section, default)` reads a configurable button |
-| `command` | `BambooCommand`, `SubCommand`, `CommandContext` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion |
+| `gui` | `BambooGui<P>`, `PaginatedGui<P, T>`, `ConfirmGui`, `GuiButton`, `ItemTemplate`, `GuiConfig` | Menus. `build()` fills the inventory; `refresh()` rebuilds in place; `navigate(() -> new Other(...))` switches menus safely; `abort(msg)` cancels opening. Helpers: `addBackButton(slot, () -> new Previous(...))`, `addCloseButton(slot)`, `fillEmpty(material)`, `ask(messageKey, onInput, onCancel, placeholders...)` (closes the menu and asks in chat). Hooks: `onTopClick`, `allowPlayerInventoryClicks`, `onPlayerInventoryClick`, `onClose`. `GuiButton.builder()` with `onLeft/onRight/onShiftLeft/...`. `ItemTemplate.from(section, default)` reads a configurable button; `plugin.gui()` (the plugin's gui.yml) gives `template`, `material`, `filler`, `back`, `close`, `costLines(price)` |
+| `command` | `BambooCommand`, `SubCommand`, `CommandContext`, `ReloadCommand` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion. `onNoArgsPlayer(permission, player -> ...)` opens a menu on `/name`; `ctx.knownPlayer(input, player -> ...)` resolves an online or offline player without blocking (else `player-unknown`) |
 | `text` | `Messages`, `Text`, `PapiHook` | messages.yml access (`send`, `get`, `lines`, `raw`); colours and `{placeholder}` replacement |
-| `input` | `ChatInput` (`BambooCore.get().chatInput()`) | `prompt(plugin, player, text, onInput, onCancel)` |
+| `input` | `ChatInput` (`BambooCore.get().chatInput()`) | `prompt(plugin, player, text, onInput, onCancel)` (menus: `ask(...)`); `ChatInput.isClear(text)` for none/clear/default/- |
 | `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game |
 | `config` | `YamlFile`, `ConfigUpdater`, `FileWatcher` | Extra YAML files with async save; add new default keys; auto-reload with own-write detection |
-| `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase` | Ordered background file writes (atomic: temp file + move); SQLite helper |
+| `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase`, `PlayerFiles<T>` | Ordered background file writes (atomic: temp file + move); SQLite helper; one cached `<uuid>.yml` per player, saved on every change, safe for offline edits |
 | `hologram` | `HologramService`, `Hologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays. `create(..., false)` + `show(player)` / `hide(player)` = seen only by chosen players (API 3) |
 | `item` | `ItemBuilder`, `Skulls` | Item creation (names, lore, glint, flags, PDC, heads from Base64 or, since API 3, a texture URL) |
 | `compat` | `ServerVersion`, `ClientVersion` | Server version; client protocol through ViaVersion |
 | `scheduler` | `Tasks` | `sync/later/timer/async` that become no-ops once the plugin is disabled |
-| `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos` | Give-or-drop, inventory space, async name→player lookups, number formatting, cooldowns, positions |
+| `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -1371,7 +1378,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ## 9. Troubleshooting and FAQ
 
-**A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 3+" → update bbCore to the same release as the plugin.
+**A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 4+" → update bbCore to the same release as the plugin.
 
 **My edit to a .yml file isn't applied.** Look for a YAML error in the console (admins also get it in chat). Until the file is fixed, the previous version stays in use. Indentation must use spaces.
 

@@ -1,27 +1,16 @@
 package it.bamboo.trophies.gui.admin;
 
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.ConfirmGui;
 import it.bamboo.trophies.BambooTrophies;
 import org.bukkit.entity.Player;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Consumer;
 
-/** Shared bits of the admin editor: chat prompts that reopen the menu on cancel, and the purge confirmation. */
+/** The purge confirmation, shared by the admin editor and {@code /trophies purge}. */
 public final class Prompts {
 
     private Prompts() {
-    }
-
-    /**
-     * Asks for chat input with the text of {@code messageKey} (null: no text, only bbCore's cancel hint).
-     * Cancel word or timeout runs {@code reopen}, so the admin is never left without a menu.
-     */
-    static void ask(BambooTrophies plugin, Player viewer, String messageKey, Consumer<String> onInput, Runnable reopen) {
-        String text = messageKey == null ? null : plugin.messages().get(messageKey);
-        BambooCore.get().chatInput().prompt(plugin, viewer, text, onInput, reopen);
     }
 
     /** "Are you sure?" before wiping a player's unlocked and placed trophies. */

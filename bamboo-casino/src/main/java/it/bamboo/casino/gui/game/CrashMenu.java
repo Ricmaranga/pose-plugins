@@ -3,13 +3,12 @@ package it.bamboo.casino.gui.game;
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.config.CasinoSettings;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.crash.CrashMath;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Tickable;
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -51,7 +50,7 @@ public final class CrashMenu extends GameMenu {
 
     @Override
     protected void build() {
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
         drawSky();
         drawRocket(flight == null && lastResult.equals("crashed"), false);
         drawDisplay();
@@ -171,8 +170,7 @@ public final class CrashMenu extends GameMenu {
     }
 
     private void promptAuto() {
-        close();
-        BambooCore.get().chatInput().prompt(plugin, viewer, plugin.messages().get("crash.enter-auto"), text -> {
+        ask("crash.enter-auto", text -> {
             Double v = Numbers.parseDouble(text.replace("x", "").replace("X", ""));
             if (v == null || v < 1.01) plugin.messages().send(viewer, "crash.invalid-auto", "input", text);
             else auto = Math.floor(Math.min(v, plugin.settings().crash().maxMultiplier()) * 100) / 100;

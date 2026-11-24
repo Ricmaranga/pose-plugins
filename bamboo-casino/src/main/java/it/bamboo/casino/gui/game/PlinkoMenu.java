@@ -2,12 +2,12 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.engine.plinko.PlinkoBoard;
 import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -57,7 +57,7 @@ public final class PlinkoMenu extends GameMenu {
     protected void build() {
         GuiConfig g = plugin.gui();
         PlinkoBoard b = board();
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
         for (int row = 1; row < ROWS; row++) for (int col = 0; col < 9; col++) drawCell(row, col);
         drawCell(0, PlinkoBoard.START);
         for (int i = 0; i < PlinkoBoard.BINS; i++) drawBin(i, i == landed && !roundRunning());

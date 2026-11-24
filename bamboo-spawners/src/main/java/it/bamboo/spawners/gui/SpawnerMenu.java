@@ -5,7 +5,7 @@ import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.spawners.BambooSpawners;
-import it.bamboo.spawners.config.GuiConfig;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.spawners.model.AccessRule;
 import it.bamboo.spawners.model.Feature;
 import it.bamboo.spawners.model.LevelTrack;
@@ -32,8 +32,8 @@ public final class SpawnerMenu extends BambooGui<BambooSpawners> implements Spaw
     private final SpawnerData data;
 
     public SpawnerMenu(BambooSpawners plugin, Player viewer, SpawnerData data) {
-        super(plugin, viewer, plugin.guiConfig().title(MENU, "&8{type} Spawner")
-                .replace("{type}", plugin.names().entity(data.type())), plugin.guiConfig().rows(MENU, 3));
+        super(plugin, viewer, plugin.gui().title(MENU, "&8{type} Spawner")
+                .replace("{type}", plugin.names().entity(data.type())), plugin.gui().rows(MENU, 3));
         this.data = data;
     }
 
@@ -58,7 +58,7 @@ public final class SpawnerMenu extends BambooGui<BambooSpawners> implements Spaw
             abort(plugin.messages().get("spawner.gone"));
             return;
         }
-        GuiConfig g = plugin.guiConfig();
+        GuiConfig g = plugin.gui();
         LevelTrack track = plugin.upgrades().track(data.type());
         int level = Math.min(data.level(), track.maxLevel());
         SpawnerLevel cur = track.get(level);
@@ -82,10 +82,10 @@ public final class SpawnerMenu extends BambooGui<BambooSpawners> implements Spaw
         buildStorage(g, base);
         buildChestLink(g, base);
 
-        setButton(g.template(MENU + ".close", ItemTemplate.of(22, Material.BARRIER, "&cClose")).toBuilder(base.array())
+        setButton(g.close(MENU, 22).toBuilder(base.array())
                 .onClick(e -> close()).build());
         Material filler = g.filler(MENU, Material.BLACK_STAINED_GLASS_PANE);
-        if (!filler.isAir()) fillEmpty(GuiButton.filler(0, filler));
+        fillEmpty(filler);
     }
 
     private void buildUpgrade(GuiConfig g, LevelTrack track, int level, SpawnerLevel cur, Ph base) {
@@ -100,7 +100,7 @@ public final class SpawnerMenu extends BambooGui<BambooSpawners> implements Spaw
                 .put("next_level", next.level())
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits())
-                .put("costs", plugin.feedback().costLines(next.rule().price().multiply(plugin.upgradeService().levelMultiplier(data))))
+                .put("costs", plugin.gui().costLines(next.rule().price().multiply(plugin.upgradeService().levelMultiplier(data))))
                 .put("stack_note", data.stack() > 1 && plugin.upgrades().scaleLevelCost()
                         ? plugin.messages().raw("spawner.stack-note", " (x{stack})").replace("{stack}", String.valueOf(data.stack())) : "");
         String key = switch (denial) {
@@ -163,7 +163,7 @@ public final class SpawnerMenu extends BambooGui<BambooSpawners> implements Spaw
         Ph ph = Ph.of().putAll(base)
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits())
-                .put("costs", plugin.feedback().costLines(rule.price().multiply(plugin.upgradeService().featureMultiplier(data))));
+                .put("costs", plugin.gui().costLines(rule.price().multiply(plugin.upgradeService().featureMultiplier(data))));
         String key = prefix + "-" + switch (denial) {
             case NONE -> "buy";
             default -> denial.name().toLowerCase(Locale.ROOT).replace('_', '-');

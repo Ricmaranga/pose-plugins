@@ -2,7 +2,6 @@ package it.bamboo.casino.gui.game;
 
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.config.MachineStore;
 import it.bamboo.casino.engine.slots.SlotMachine;
 import it.bamboo.casino.engine.slots.SlotSymbol;
@@ -10,6 +9,7 @@ import it.bamboo.casino.gui.GameMenu;
 import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.session.Timeline;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
@@ -90,7 +90,7 @@ public final class SlotsMenu extends GameMenu {
         GuiConfig g = plugin.gui();
         Object[] ph = placeholders();
         // Background first: everything below draws over it.
-        fillEmpty(GuiButton.filler(0, filler(MENU, Material.BLACK_STAINED_GLASS_PANE)));
+        fillEmpty(filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
 
         setButton(g.template(MENU + ".info", ItemTemplate.of(4, Material.GOLD_BLOCK, "{machine}",
                 "&7Reels: &f{reels} &8· &7Lines: &f{lines}", "&7Bet: &f{min} &7- &f{max}", "",

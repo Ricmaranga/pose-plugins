@@ -57,8 +57,8 @@ public final class AdminMenu extends BambooGui<BambooSpawners> {
                     plugin.messages().send(viewer, "admin.reloaded");
                     refresh();
                 }).build());
-        setButton(GuiButton.closeButton(26));
-        fillEmpty(GuiButton.filler(0, Material.BLACK_STAINED_GLASS_PANE));
+        addCloseButton(26);
+        fillEmpty(Material.BLACK_STAINED_GLASS_PANE);
     }
 
     private GuiButton featureButton(Feature f, Material icon, int slot) {

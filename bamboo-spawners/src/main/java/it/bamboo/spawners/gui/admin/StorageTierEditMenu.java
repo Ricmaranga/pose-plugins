@@ -1,6 +1,5 @@
 package it.bamboo.spawners.gui.admin;
 
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.util.Numbers;
@@ -77,18 +76,15 @@ public final class StorageTierEditMenu extends BambooGui<BambooSpawners> {
                     refresh();
                 })
                 .onShiftLeft(e -> {
-                    close();
-                    BambooCore.get().chatInput().prompt(plugin, viewer,
-                            plugin.messages().get("admin.enter-value", "stat", "extra slots", "min", clampSlots(0), "max", clampSlots(StorageTier.MAX_EXTRA_SLOTS)),
-                            text -> {
-                                Integer v = Numbers.parseInt(text);
-                                StorageTier cur = current();
-                                if (v == null) plugin.messages().send(viewer, "command.invalid-number", "input", text);
-                                else if (cur != null) store(cur.withSlots(clampSlots(v)));
-                                open();
-                            }, this::open);
+                    ask("admin.enter-value", text -> {
+                        Integer v = Numbers.parseInt(text);
+                        StorageTier cur = current();
+                        if (v == null) plugin.messages().send(viewer, "command.invalid-number", "input", text);
+                        else if (cur != null) store(cur.withSlots(clampSlots(v)));
+                        open();
+                    }, this::open, "stat", "extra slots", "min", clampSlots(0), "max", clampSlots(StorageTier.MAX_EXTRA_SLOTS));
                 }).build());
-        setButton(GuiButton.backButton(27, e -> navigate(() -> new StorageTierListMenu(plugin, viewer, 0))));
-        fillEmpty(GuiButton.filler(0, Material.GRAY_STAINED_GLASS_PANE));
+        addBackButton(27, () -> new StorageTierListMenu(plugin, viewer, 0));
+        fillEmpty(Material.GRAY_STAINED_GLASS_PANE);
     }
 }

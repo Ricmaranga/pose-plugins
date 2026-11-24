@@ -9,6 +9,7 @@ import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.gui.PriceEditorGui;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.input.ChatInput;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -96,9 +97,8 @@ public final class RewardEditorMenu extends BambooGui<BambooBattlepass> {
                 .lore("&7Current: &r" + (shown.name() == null ? "&7automatic (" + plugin.rewards().displayName(shown) + "&7)" : shown.name()),
                         "", "&a▶ Click to change", "&7Right-click to go back to automatic.")
                 .onLeft(e -> {
-                    close();
-                    Prompts.ask(plugin, viewer, "admin.enter-reward-name", input -> {
-                        edit(r -> r.setName(Prompts.isClear(input) ? null : input));
+                    ask("admin.enter-reward-name", input -> {
+                        edit(r -> r.setName(ChatInput.isClear(input) ? null : input));
                         reopen();
                     }, this::reopen);
                 })
@@ -116,8 +116,7 @@ public final class RewardEditorMenu extends BambooGui<BambooBattlepass> {
         cmdLore.add("&7Shift-right-click: remove all");
         setButton(GuiButton.builder().material(Material.COMMAND_BLOCK).name("&eConsole commands").lore(cmdLore).slot(40)
                 .onLeft(e -> {
-                    close();
-                    Prompts.ask(plugin, viewer, "admin.enter-command", input -> {
+                    ask("admin.enter-command", input -> {
                         edit(r -> r.addCommand(input));
                         reopen();
                     }, this::reopen);
@@ -145,10 +144,10 @@ public final class RewardEditorMenu extends BambooGui<BambooBattlepass> {
                 .onLeft(e -> plugin.messages().send(viewer, "admin.clear-confirm"))
                 .onShiftLeft(e -> edit(Reward::clear)).build());
 
-        setButton(GuiButton.backButton(45, e -> navigate(() -> TrackMenu.forEditor(plugin, viewer, passId, returnPage))));
+        addBackButton(45, () -> TrackMenu.forEditor(plugin, viewer, passId, returnPage));
         setButton(GuiButton.builder().material(Material.PAPER).name("&7Level &f" + level + " &8· " + (lane == Lane.PREMIUM ? "&6Premium" : "&fFree"))
                 .lore(reward == null || reward.isEmpty() ? "&c⚠ Gives nothing yet" : "&aReady").slot(49).build());
-        setButton(GuiButton.closeButton(53));
+        addCloseButton(53);
 
         // Only the lower half gets a filler: the item area must stay empty so admins can drop items into it.
         for (int i = ITEM_SLOTS; i < inventory.getSize(); i++) {

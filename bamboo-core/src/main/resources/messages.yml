@@ -1,6 +1,15 @@
-# bbCore messages. Shared keys (command.*, economy.*, chat-input.*) are used by every Bamboo plugin
-# unless that plugin's own messages.yml overrides them. Set any message to "" to disable it.
+# bbCore messages. Shared keys (command.*, economy.*, chat-input.*, admin.auto-reload*, player-unknown) are used by
+# every Bamboo plugin unless that plugin's own messages.yml overrides them; {prefix} is that plugin's prefix.
+# Set any message to "" to disable it.
 prefix: "&8[&dBamboo&8] &r"
+
+# {input} = the name that was typed
+player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
+
+# Sent to admins when a plugin reloads by itself after one of its .yml files was edited.
+admin:
+  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
+  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
 
 command:
   no-permission: "{prefix}&cYou don't have permission to do that."

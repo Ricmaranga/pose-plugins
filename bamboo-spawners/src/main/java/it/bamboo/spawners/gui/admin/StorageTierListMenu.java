@@ -32,7 +32,7 @@ public final class StorageTierListMenu extends PaginatedGui<BambooSpawners, Stor
         lore.add("&7Availability: &f" + t.rule().availability());
         lore.add("&7Unlock id: &f" + UnlockIds.storage(t.tier()));
         lore.add("&7Costs:");
-        lore.addAll(List.of(plugin.feedback().costLines(t.rule().price()).split("\n")));
+        lore.addAll(List.of(plugin.gui().costLines(t.rule().price()).split("\n")));
         lore.add("");
         lore.add("&eClick to edit");
         return GuiButton.builder().material(Material.CHEST_MINECART).amount(Math.min(64, t.tier()))
@@ -50,7 +50,7 @@ public final class StorageTierListMenu extends PaginatedGui<BambooSpawners, Stor
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(size - 9, () -> new AdminMenu(plugin, viewer));
         setButton(GuiButton.builder().material(Material.BOOK).name("&eStorage upgrades")
                 .lore("&7Bought from the storage menu,", "&7separately from the spawner level.",
                         "&7Each tier's extra slots are added to", "&7the level's storage slots (x stack size",

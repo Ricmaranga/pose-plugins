@@ -1,6 +1,5 @@
 package it.bamboo.spawners.gui.admin;
 
-import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.gui.PriceEditorGui;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.BambooGui;
@@ -76,8 +75,7 @@ final class RuleButtons {
                         "", "&eLeft-click &7to type a new one", "&cShift-right-click &7to clear")
                 .slot(slots[2])
                 .onLeft(e -> {
-                    gui.close();
-                    BambooCore.get().chatInput().prompt(plugin, viewer, plugin.messages().get("admin.enter-permission"), text -> {
+                    gui.ask("admin.enter-permission", text -> {
                         save.accept(current.get().withPermission(text.replace(" ", "")));
                         gui.open();
                     }, gui::open);
@@ -105,7 +103,7 @@ final class RuleButtons {
         costLore.add("&7In-game cost (any currency).");
         costLore.add("&7Still charged after an unlock.");
         costLore.add("");
-        costLore.addAll(List.of(plugin.feedback().costLines(rule.price()).split("\n")));
+        costLore.addAll(List.of(plugin.gui().costLines(rule.price()).split("\n")));
         costLore.add("");
         costLore.add("&eClick to edit");
         out.add(GuiButton.builder()

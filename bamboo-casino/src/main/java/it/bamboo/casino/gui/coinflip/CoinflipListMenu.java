@@ -3,9 +3,10 @@ package it.bamboo.casino.gui.coinflip;
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.coinflip.CoinflipService.Offer;
-import it.bamboo.casino.config.GuiConfig;
+import it.bamboo.casino.gui.Icons;
 import it.bamboo.casino.gui.LobbyMenu;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.gui.PaginatedGui;
 import it.bamboo.core.util.Durations;
@@ -64,8 +65,7 @@ public final class CoinflipListMenu extends PaginatedGui<BambooCasino, Offer> {
     protected void decorate() {
         GuiConfig g = plugin.gui();
         int base = inventory.getSize() - 9;
-        setButton(g.template("bet-bar.back", ItemTemplate.of(0, Material.ARROW, "&c← Casino", "&7Back to the casino lobby"))
-                .withSlot(base).toBuilder().onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
+        setButton(Icons.lobbyBack(g).withSlot(base).toBuilder().onClick(e -> navigate(() -> new LobbyMenu(plugin, viewer))).build());
         double tax = plugin.settings().coinflip().tax() * 100;
         setButton(g.template(MENU + ".create", ItemTemplate.of(0, Material.GOLD_BLOCK, "&a&lCreate a coinflip",
                         "&7Put a bet up: another player", "&7matches it and the coin decides.", "&7House tax: &f{tax}%"))

@@ -9,7 +9,6 @@ import it.bamboo.spawners.model.ShopEntry;
 import it.bamboo.spawners.model.UnlockIds;
 import it.bamboo.spawners.service.AccessService;
 import it.bamboo.spawners.service.Names;
-import org.bukkit.Material;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -26,7 +25,7 @@ public final class ShopCategoryMenu extends PaginatedGui<BambooSpawners, ShopEnt
     private final String categoryId;
 
     public ShopCategoryMenu(BambooSpawners plugin, Player viewer, String categoryId, int page) {
-        super(plugin, viewer, titleOf(plugin, categoryId), plugin.guiConfig().rows(MENU, 6), page);
+        super(plugin, viewer, titleOf(plugin, categoryId), plugin.gui().rows(MENU, 6), page);
         this.categoryId = categoryId;
     }
 
@@ -60,7 +59,7 @@ public final class ShopCategoryMenu extends PaginatedGui<BambooSpawners, ShopEnt
                 .put("type", plugin.names().entity(entry.type()))
                 .put("level", Math.min(entry.level(), max))
                 .put("max_level", max)
-                .put("costs", plugin.feedback().costLines(entry.rule().price()))
+                .put("costs", plugin.gui().costLines(entry.rule().price()))
                 .put("status", plugin.feedback().status(denial))
                 .put("unlock", unlockId)
                 .put("credits", plugin.unlocks().get(viewer.getUniqueId(), unlockId).credits());
@@ -70,7 +69,7 @@ public final class ShopCategoryMenu extends PaginatedGui<BambooSpawners, ShopEnt
             b = entry.icon().withSlot(slot).toBuilder(ph.array()); // a custom icon in shop.yml wins
         } else {
             // The mob's head (gui.yml mob-heads) or its spawn egg; name and lore from the entry template.
-            b = plugin.guiConfig().template(MENU + ".entry", def).withMaterial(Names.eggOf(entry.type())).withSlot(slot)
+            b = plugin.gui().template(MENU + ".entry", def).withMaterial(Names.eggOf(entry.type())).withSlot(slot)
                     .toBuilder(ph.array()).customItem(plugin.heads().icon(entry.type()));
         }
         if (denial == AccessService.Denial.NONE) {
@@ -83,7 +82,7 @@ public final class ShopCategoryMenu extends PaginatedGui<BambooSpawners, ShopEnt
 
     @Override
     protected void decorate() {
-        ItemTemplate back = plugin.guiConfig().template(MENU + ".back", ItemTemplate.of(inventory.getSize() - 9, Material.ARROW, "&c← Back"));
+        ItemTemplate back = plugin.gui().back(MENU, inventory.getSize() - 9);
         setButton(back.toBuilder().onClick(e -> navigate(() -> new ShopMenu(plugin, viewer))).build());
     }
 }

@@ -1,5 +1,6 @@
 # bbCasino messages. Set any message to "" to disable it. Lists send several lines.
-# Shared messages (command.*, chat-input.*, economy.*) come from bbCore's messages.yml unless you copy them here.
+# Shared messages (command.*, chat-input.*, economy.*, player-unknown, admin.auto-reload*) come from bbCore's
+# messages.yml unless you copy them here.
 prefix: "&8[&6Casino&8] &r"
 
 # Game names, used in menus, results, broadcasts and stats. Slot machines use their name from slots.yml.
@@ -12,8 +13,6 @@ games:
   wheel: "Wheel of Fortune"
   plinko: "Plinko"
   coinflip: "Coinflip"
-
-player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
 
 game:
   disabled: "{prefix}&c{game} &cis closed right now."
@@ -113,5 +112,3 @@ link:
 
 admin:
   reloaded: "{prefix}&aConfiguration, slot machines ({machines}), menus and messages reloaded."
-  auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
-  auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."

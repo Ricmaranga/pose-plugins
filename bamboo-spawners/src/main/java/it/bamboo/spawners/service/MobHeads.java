@@ -91,9 +91,9 @@ public final class MobHeads {
         configured.clear();
         failed.clear();
         attempts.clear();
-        String s = plugin.guiConfig().string("shop-category.icons", "HEAD").trim().toUpperCase(Locale.ROOT);
+        String s = plugin.gui().string("shop-category.icons", "HEAD").trim().toUpperCase(Locale.ROOT);
         style = "EGG".equals(s) ? Style.EGG : Style.HEAD;
-        ConfigurationSection sec = plugin.guiConfig().section("mob-heads");
+        ConfigurationSection sec = plugin.gui().section("mob-heads");
         if (sec == null) return;
         for (String key : sec.getKeys(false)) {
             EntityType type;

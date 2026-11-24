@@ -3,10 +3,10 @@ package it.bamboo.casino.gui;
 import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.config.GameSettings;
-import it.bamboo.casino.config.GuiConfig;
 import it.bamboo.casino.stats.StatsStore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.Material;
@@ -84,7 +84,7 @@ public final class LobbyMenu extends BambooGui<BambooCasino> {
             close();
             viewer.performCommand("casino top");
         }).build());
-        setButton(g.template(MENU + ".close", ItemTemplate.of(44, Material.BARRIER, "&cClose")).toBuilder().onClick(e -> close()).build());
-        fillEmpty(GuiButton.filler(0, g.material(MENU + ".filler", Material.BLACK_STAINED_GLASS_PANE)));
+        setButton(g.close(MENU, 44).toBuilder().onClick(e -> close()).build());
+        fillEmpty(g.filler(MENU, Material.BLACK_STAINED_GLASS_PANE));
     }
 }

@@ -1,7 +1,6 @@
 package it.bamboo.battlepass.gui;
 
 import it.bamboo.battlepass.BambooBattlepass;
-import it.bamboo.battlepass.config.GuiConfig;
 import it.bamboo.battlepass.gui.admin.PassEditorMenu;
 import it.bamboo.battlepass.gui.admin.RewardEditorMenu;
 import it.bamboo.battlepass.model.Lane;
@@ -16,6 +15,7 @@ import it.bamboo.core.BambooCore;
 import it.bamboo.core.gui.BambooGui;
 import it.bamboo.core.gui.ConfirmGui;
 import it.bamboo.core.gui.GuiButton;
+import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
@@ -27,7 +27,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * The battle pass track: one column per level, premium rewards on top, the level bar in the middle, free rewards below.
@@ -144,7 +143,7 @@ public final class TrackMenu extends BambooGui<BambooBattlepass> {
         else buildPlayerBar(pass, premium, claimable, ph);
 
         Material filler = g.filler(MENU, Material.BLACK_STAINED_GLASS_PANE);
-        fillEmpty(GuiButton.filler(0, filler));
+        fillEmpty(filler);
     }
 
     private void turn(int newPage) {
@@ -198,8 +197,7 @@ public final class TrackMenu extends BambooGui<BambooBattlepass> {
             setButton(g.template(MENU + ".premium-store", ItemTemplate.of(42, Material.GOLD_NUGGET, "&6Premium",
                     "&7Premium is available", "&7from the server store.")).toBuilder(ph).build());
         }
-        setButton(g.template(MENU + ".close", ItemTemplate.of(44, Material.BARRIER, "&cClose")).toBuilder(ph)
-                .onClick(e -> close()).build());
+        setButton(g.close(MENU, 44).toBuilder(ph).onClick(e -> close()).build());
     }
 
     private void confirmPremium(Pass pass) {
@@ -225,8 +223,8 @@ public final class TrackMenu extends BambooGui<BambooBattlepass> {
                 .lore("&7This is the menu players see.", "&7Click any reward slot (top or bottom", "&7row) to edit it.", "",
                         "&7Levels: &f" + pass.levels() + " &8(change in the pass settings)")
                 .slot(40).build());
-        setButton(GuiButton.backButton(36, e -> navigate(() -> new PassEditorMenu(plugin, viewer, passId))));
-        setButton(GuiButton.closeButton(44));
+        addBackButton(36, () -> new PassEditorMenu(plugin, viewer, passId));
+        addCloseButton(44);
     }
 
     // ------------------------------------------------------------------ track buttons
@@ -336,9 +334,6 @@ public final class TrackMenu extends BambooGui<BambooBattlepass> {
 
     private Object[] placeholders(Pass pass, XpCurve.Progress prog, boolean premium, int claimable, Instant now, int pages) {
         GuiConfig g = plugin.gui();
-        String costLine = g.string("cost-line", "&8 • &f{cost}");
-        String costs = pass.premiumPrice().describe(BambooCore.get().currencies()).stream()
-                .map(c -> Text.apply(costLine, "cost", c)).collect(Collectors.joining("\n"));
         return new Object[]{
                 "player", viewer.getName(),
                 "pass", pass.name(),
@@ -355,7 +350,7 @@ public final class TrackMenu extends BambooGui<BambooBattlepass> {
                 "end", pass.end() == null ? "-" : Dates.format(pass.end(), plugin.settings().zone()),
                 "page", page + 1,
                 "pages", pages,
-                "costs", costs.isEmpty() ? plugin.messages().get("economy.free") : costs,
+                "costs", g.costLines(pass.premiumPrice()),
         };
     }
 

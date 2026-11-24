@@ -47,7 +47,7 @@ public final class TrophyListMenu extends PaginatedGui<BambooTrophies, Trophy> {
     @Override
     protected void decorate() {
         int size = inventory.getSize();
-        setButton(GuiButton.backButton(size - 9, e -> navigate(() -> new AdminMenu(plugin, viewer))));
+        addBackButton(size - 9, () -> new AdminMenu(plugin, viewer));
         setButton(GuiButton.builder().material(Material.EMERALD).name("&a+ Create New Trophy")
                 .lore("&7Instantly creates a new trophy", "&7with a unique ID.").slot(size - 1)
                 .onClick(e -> create()).build());
