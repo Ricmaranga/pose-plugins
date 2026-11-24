@@ -56,6 +56,26 @@ cards:
   # clubs), and start + 52 for the back.
   custom-model-data-start: 0
 
+# ---------------------------------------------------------------- win flash
+
+# The menu lights up when the player wins: every blank pane (frame, felt, sky, lamps) takes these colours in turn,
+# with the normal menu between two flashes. Big wins (broadcast.min-multiplier in config.yml or more) flash longer,
+# in big-colors.
+win-flash:
+  enabled: true
+  colors: [YELLOW_STAINED_GLASS_PANE, LIME_STAINED_GLASS_PANE]
+  big-colors:
+    - RED_STAINED_GLASS_PANE
+    - ORANGE_STAINED_GLASS_PANE
+    - YELLOW_STAINED_GLASS_PANE
+    - LIME_STAINED_GLASS_PANE
+    - LIGHT_BLUE_STAINED_GLASS_PANE
+    - MAGENTA_STAINED_GLASS_PANE
+  flashes: 4
+  big-flashes: 10
+  # How long each flash, and each pause between two flashes, lasts in ticks (20 = 1 second).
+  ticks: 3
+
 # ---------------------------------------------------------------- lobby (/casino)
 
 lobby:

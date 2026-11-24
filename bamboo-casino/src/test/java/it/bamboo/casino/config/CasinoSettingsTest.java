@@ -4,16 +4,19 @@ import it.bamboo.casino.Game;
 import it.bamboo.casino.engine.plinko.PlinkoBoard;
 import it.bamboo.casino.engine.wheel.WheelLayout;
 import it.bamboo.core.util.SoundEffect;
+import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CasinoSettingsTest {
@@ -24,6 +27,22 @@ class CasinoSettingsTest {
             y.load(in);
         }
         return CasinoSettings.load(y, Logger.getAnonymousLogger());
+    }
+
+    @Test
+    void shippedGuiFileLoadsWithValidWinFlashColours() throws Exception {
+        YamlConfiguration g = new YamlConfiguration();
+        try (var in = new InputStreamReader(Objects.requireNonNull(CasinoSettingsTest.class.getResourceAsStream("/gui.yml")), StandardCharsets.UTF_8)) {
+            g.load(in);
+        }
+        assertTrue(g.getBoolean("win-flash.enabled"));
+        for (String key : List.of("win-flash.colors", "win-flash.big-colors")) {
+            List<String> names = g.getStringList(key);
+            assertFalse(names.isEmpty(), key);
+            for (String n : names) assertNotNull(Material.matchMaterial(n), key + ": " + n);
+        }
+        assertTrue(g.getBoolean("blackjack-menu.click-to-reveal"));
+        assertTrue(g.getBoolean("baccarat-menu.click-to-reveal"));
     }
 
     @Test

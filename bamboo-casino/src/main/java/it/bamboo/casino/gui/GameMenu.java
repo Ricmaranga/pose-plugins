@@ -44,6 +44,8 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
     protected Stake stake;
     private Tickable animation;
     private boolean closed;
+    /** The win flash lighting this menu up, if any ({@link WinFlash}). */
+    WinFlash flash;
 
     protected GameMenu(BambooCasino plugin, Player viewer, Game game, String table, GameSettings settings, String title, int rows) {
         super(plugin, viewer, title, rows);
@@ -106,7 +108,7 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
 
     /**
      * How a round ended, for one player: a win always in chat, a push, partial return or loss only when they were not
-     * watching (in the menu the result is on screen). Sounds only while watching.
+     * watching (in the menu the result is on screen). Sounds, and the flash of a win, only while watching.
      */
     public static void tellResult(BambooCasino plugin, Player player, Stake s, double paid, String game, boolean watching) {
         if (player == null || !player.isOnline()) return;
@@ -115,7 +117,11 @@ public abstract class GameMenu extends BambooGui<BambooCasino> implements Sessio
         double ratio = s.amount() <= 0 ? 0 : paid / s.amount();
         if (paid > s.amount() + 1e-9) {
             plugin.messages().send(player, "result.win", ph);
-            if (watching) plugin.settings().sound(ratio >= plugin.settings().broadcast().minMultiplier() ? "big-win" : "win").play(player);
+            if (watching) {
+                boolean big = ratio >= plugin.settings().broadcast().minMultiplier();
+                plugin.settings().sound(big ? "big-win" : "win").play(player);
+                WinFlash.play(plugin, player, big);
+            }
         } else {
             String key = Math.abs(paid - s.amount()) < 1e-9 ? "push" : paid > 0 ? "partial" : "lose";
             if (!watching) plugin.messages().send(player, "result." + key, ph);

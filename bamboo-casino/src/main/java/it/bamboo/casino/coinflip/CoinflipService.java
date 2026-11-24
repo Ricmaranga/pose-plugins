@@ -4,6 +4,7 @@ import it.bamboo.casino.BambooCasino;
 import it.bamboo.casino.Game;
 import it.bamboo.casino.config.CasinoSettings;
 import it.bamboo.casino.config.GameSettings;
+import it.bamboo.casino.gui.WinFlash;
 import it.bamboo.casino.gui.coinflip.CoinflipListMenu;
 import it.bamboo.casino.gui.coinflip.FlipMenu;
 import it.bamboo.casino.money.Stake;
@@ -242,9 +243,12 @@ public final class CoinflipService {
         Player w = Bukkit.getPlayer(winner.player()), l = Bukkit.getPlayer(loser.player());
         if (w != null) plugin.messages().send(w, "coinflip.won", "amount", amount, "opponent", loserName);
         if (l != null) plugin.messages().send(l, "coinflip.lost", "amount", plugin.bank().format(loser.currency(), loser.amount()), "opponent", winnerName);
+        boolean big = winner.amount() > 0 && paid / winner.amount() >= plugin.settings().broadcast().minMultiplier();
         for (FlipMenu m : flip.viewers) {
-            m.sound(m.getViewer().getUniqueId().equals(winner.player()) ? "win" : "lose");
+            boolean won = m.getViewer().getUniqueId().equals(winner.player());
+            m.sound(won ? "win" : "lose");
             m.redraw();
+            if (won) WinFlash.play(plugin, m, big);
         }
     }
 
