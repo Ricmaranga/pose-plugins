@@ -1,0 +1,84 @@
+# bbPolls messages. Set any message to "" to disable it. Lists send several lines.
+# Shared messages (command.*, chat-input.*, economy.*, player-unknown, admin.auto-reload*) come from bbCore's
+# messages.yml unless you copy them here.
+prefix: "&8[&dPolls&8] &r"
+
+time:
+  no-end: "no end"
+
+# {id} = the poll's number, {input}
+poll:
+  unknown: "{prefix}&cThere is no poll '&f{input}&c'. See &f/polls&c."
+  created: "{prefix}&aPoll &f#{id} &acreated: add its options, then start it."
+  option-added: "{prefix}&aOption &f{n} &aadded to poll &f#{id}&a."
+  option-max: "{prefix}&cA poll can have at most &f{max} &coptions."
+  not-draft: "{prefix}&cPoll &f#{id} &chas already started."
+  need-options: "{prefix}&cPoll &f#{id} &cneeds at least 2 options before it can start."
+  started: "{prefix}&aPoll &f#{id} &ahas started."
+  not-open: "{prefix}&cPoll &f#{id} &cis not open."
+  ended-by-you: "{prefix}&aPoll &f#{id} &ahas ended."
+  deleted: "{prefix}&aPoll &f#{id} &aand its votes were deleted."
+
+# {id}, {choice}, {max}
+vote:
+  counted: "{prefix}&aThanks! You voted for &f{choice}&a."
+  changed: "{prefix}&aYour vote is now &f{choice}&a."
+  withdrawn: "{prefix}&7Your vote was taken back."
+  final: "{prefix}&cYou already voted, and votes in this poll can't be changed."
+  too-many: "{prefix}&cYou can pick up to &f{max} &coptions in this poll."
+  no-choice: "{prefix}&cPick at least one option."
+  unknown-option: "{prefix}&cThat poll has no such option."
+  not-open: "{prefix}&cThat poll is not open."
+  ended: "{prefix}&cThat poll has ended."
+  not-allowed: "{prefix}&cYou can't vote in this poll."
+
+# {amount}
+reward:
+  money: "{prefix}&aYou got &f{amount} &afor voting."
+  thanks: ""
+
+# Clicking these opens the poll. {id}, {question}, {ends}, {winner}, {percent}, {votes}, {voters}, {left}
+announce:
+  start:
+    - "&8&m                                        "
+    - "&d&lNEW POLL &8» &f{question}"
+    - "&7Ends in &f{ends}&7. &e&lClick here to vote!"
+    - "&8&m                                        "
+  end: "{prefix}&d&lPOLL ENDED &f{question} &8» &a{winner} &7({percent}%, {votes} of {voters} votes) &eClick for the results"
+  end-tie: "{prefix}&d&lPOLL ENDED &f{question} &8» &7tie: &a{winner} &7({percent}% each) &eClick for the results"
+  end-no-votes: "{prefix}&d&lPOLL ENDED &f{question} &8» &7nobody voted."
+  ending-soon: "{prefix}&ePoll &f#{id} &eends in &f{left} &eand you haven't voted: &f{question} &e&lClick to vote"
+  hover-vote: "&eClick to open the poll"
+  hover-results: "&eClick to see the results"
+
+# {count}, {question}, {id}
+remind:
+  one: "{prefix}&eA poll is waiting for your vote: &f{question} &e&lClick to vote"
+  many: "{prefix}&e{count} polls are waiting for your vote. &e&lClick to see them"
+
+# Admins type these in chat from the editor.
+editor:
+  enter-question: "{prefix}&eType the question in chat."
+  enter-option: "{prefix}&eType the option in chat."
+  enter-duration: "{prefix}&eHow long should it run? e.g. &f2d&e, &f12h&e, &f1d 6h&e, or &fnone&e (until you end it)."
+  enter-permission: "{prefix}&eType the permission needed to vote, or &fnone&e."
+  invalid-duration: "{prefix}&c'{input}' is not a length (2d, 12h, 1d 6h, none)."
+  hold-icon: "{prefix}&cHold the item you want as the icon, then right-click the option."
+
+# /polls results, /polls list, /polls voters
+results:
+  header: "{prefix}&d#{id} &f{question} &8({voters} votes, {status})"
+  line: "&8 - &f{n}. {option}&8: &f{percent}% &7({votes})"
+  line-top: "&8 - &6{n}. {option}&8: &6{percent}% &7({votes}) &6★"
+  hidden: "{prefix}&7The results of poll &f#{id} &7aren't shown yet."
+  status-draft: "draft"
+  status-open: "open"
+  status-ended: "ended"
+list:
+  header: "{prefix}&7Open polls: &f{count}"
+  line: "&8 - &d#{id} &f{question} &7({voters} votes, ends in {left})"
+  empty: "{prefix}&7There are no open polls."
+voters:
+  header: "{prefix}&7Who voted in poll &f#{id} &7({voters} votes):"
+  line: "&8 - &f{n}. {option}&8: &7{names}"
+  anonymous: "{prefix}&7Poll &f#{id} &7doesn't show who voted what."

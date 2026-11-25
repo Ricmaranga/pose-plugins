@@ -10,6 +10,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbBattlepass** | `bbBattlepass-1.0.0.jar` | 1.0.0 | Seasonal battle passes: players earn XP, level up and claim free and premium rewards; admins build passes and rewards in game. | — |
 | **bbCasino** | `bbCasino-1.0.0.jar` | 1.0.0 | Casino games in animated menus: blackjack, roulette, slot machines (with progressive jackpots), baccarat, crash, wheel of fortune, plinko and player-vs-player coinflip. Crash-safe bets, stats and leaderboards. | — |
 | **bbStocks** | `bbStocks-1.0.0.jar` | 1.0.0 | A stock market: players buy and sell shares of made-up companies whose prices move at random, with news, fees and live charts drawn in the menus. | — |
+| **bbPolls** | `bbPolls-1.0.0.jar` | 1.0.0 | Server polls: admins make them in game, everyone votes in a menu with live result bars, click-to-vote announcements, reminders and optional vote rewards. | — |
 
 ---
 
@@ -23,8 +24,9 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 6. [bbBattlepass](#6-bbbattlepass)
 7. [bbCasino](#7-bbcasino)
 8. [bbStocks](#8-bbstocks)
-9. [For developers](#9-for-developers)
-10. [Troubleshooting and FAQ](#10-troubleshooting-and-faq)
+9. [bbPolls](#9-bbpolls)
+10. [For developers](#10-for-developers)
+11. [Troubleshooting and FAQ](#11-troubleshooting-and-faq)
 
 ---
 
@@ -51,7 +53,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 ### Install
 
 1. Stop the server.
-2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`).
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`, `bbPolls-1.0.0.jar`).
 3. Start the server. The jars stay in `plugins/`, and every Bamboo plugin keeps its files in its own folder inside **`plugins/bbPlugins/`**:
 
 ```
@@ -63,7 +65,8 @@ plugins/
     ├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
     ├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
     ├── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
-    └── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
+    ├── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
+    └── bbPolls/       config.yml, gui.yml, messages.yml, data/polls/<number>.yml, data/state.yml
 ```
 
    **Coming from a version with `plugins/bbCore/`, `plugins/bbCasino/` and so on:** there is nothing to do. On the first start each plugin moves its old folder into `plugins/bbPlugins/`, with everything in it, and says so in the console. If both folders exist, the one in `bbPlugins` is used and the old one is left as it is (delete it once you've checked it). To go back to an older version, stop the server and move the folders back out of `bbPlugins` first.
@@ -105,7 +108,7 @@ When a plugin update adds an option, it is added to your existing file **with it
 
 Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml`, bbBattlepass' `passes.yml`, bbCasino's `slots.yml` and bbStocks' `stocks.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`, bbCasino's `games.wheel.segments` and `games.plinko.boards`).
 
-### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino, bbStocks)
+### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino, bbStocks, bbPolls)
 
 With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
 
@@ -1435,9 +1438,97 @@ Data files, written by the plugin (edit them only with the server stopped):
 
 ---
 
-## 9. For developers
+## 9. bbPolls
 
-### 9.1 Building
+**Polls** for the server. Admins write a question and its options in game and start the poll; everyone online gets a chat announcement they can click to vote. Players vote in a menu where every option has a **coloured bar** showing its share of the votes, and the bars move as votes come in. When the poll ends (on time or by hand) the result is announced, and it stays in `/polls` for a week.
+
+### 9.1 How it works for players
+
+- `/polls` lists the open polls first (the ones waiting for your vote glow), then those that ended in the last 7 days, each with its leading options.
+- Click a poll to open it: one row per option, with a bar of 7 cells for its share of the voters, its percentage and votes, and a green marker on your own vote. Click an option to vote, and click another to change your vote (if the poll allows it). In a poll with several choices, each click ticks or unticks an option, up to the limit. In a poll where votes are final, you choose and then confirm. *Take my vote back* withdraws it.
+- Depending on the poll, the results show all the time, once you have voted, or only when it ends. Some polls show who voted what (in the tooltips); by default they are anonymous.
+- If you haven't voted, you are reminded when you join, every 30 minutes, and 10 minutes before a poll ends. Clicking a reminder opens the poll.
+- Some polls give a reward for voting, once per poll.
+- `/polls vote <poll> <option>` votes from chat (`/polls vote 3 2` = option 2 of poll #3), and `/polls results <poll>` prints the results.
+
+### 9.2 Making a poll
+
+1. `/polls` → *New poll* (or `/polls create <question>`), and type the question in chat. The editor opens.
+2. Add the options with *+ Add an option*. Left-click an option to rename it, right-click it to use the item in your hand as its icon, and shift-right-click to remove it. Without an icon, an option shows a block in its colour.
+3. Set the rules: how many options a player picks, whether votes can be changed, when the results show, whether voters are shown, how long it runs (`2d`, `12h`, `1d 6h`, or `none` for "until I end it"), a permission needed to vote, and vote rewards on or off. *Preview* shows the poll as players will see it.
+4. *Start the poll*: everyone online gets the announcement.
+
+Once a poll has started, options can't be added or removed and the voting rules are locked, because the votes depend on them. The question, the options' names and icons, the length (which moves the end), when results show, the permission and the rewards can still change. *End the poll now* closes it early and announces the result; *Delete* removes it with its votes. Polls are numbered `#1`, `#2`...; numbers are never reused.
+
+Votes are stored with the player's id, so nobody can vote twice and players can change their vote. "Anonymous" means that nobody sees in game who voted what; the poll's file still says it.
+
+### 9.3 Commands
+
+Main command `/polls`, aliases `/poll`, `/survey`.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/polls` | `bbpolls.use` | The list of polls |
+| `/polls view <poll>` | `bbpolls.use` | Open a poll |
+| `/polls vote <poll> <option> [option...]` | `bbpolls.vote` | Vote from chat |
+| `/polls results <poll>` | `bbpolls.use` | The results in chat (when they are shown) |
+| `/polls list` | `bbpolls.use` | The open polls in chat (click one to open it) |
+| `/polls create <question>` | `bbpolls.admin` | A new poll; opens its editor (from the console: prints its number) |
+| `/polls option <poll> add <text>` | `bbpolls.admin` | Add an option to a poll that hasn't started (handy from the console) |
+| `/polls edit <poll>` | `bbpolls.admin` | Open a poll's editor |
+| `/polls start <poll>` / `end <poll>` | `bbpolls.admin` | Start a poll and announce it / end it now and announce the result |
+| `/polls delete <poll>` | `bbpolls.admin` | Delete a poll and its votes |
+| `/polls voters <poll>` | `bbpolls.admin` | Who voted what (only for polls that show their voters) |
+| `/polls reload` | `bbpolls.admin` | Reload config.yml, gui.yml and messages.yml |
+
+### 9.4 Permissions
+
+| Permission | Default | Allows |
+|---|---|---|
+| `bbpolls.use` | everyone | Seeing the polls and their results |
+| `bbpolls.vote` | everyone | Voting (a poll can ask for one more permission on top) |
+| `bbpolls.admin` | op | Making, editing, starting, ending and deleting polls, always seeing the results, drafts, messages about automatic reloads |
+
+### 9.5 config.yml
+
+```yaml
+auto-reload: true
+default-duration: 1d            # length of a new poll; none = until an admin ends it
+max-options: 10
+show-ended-days: 7              # ended polls stay in everyone's /polls this long
+announce:
+  start: true                   # "NEW POLL ... Click here to vote!"
+  end: true                     # the result
+  ending-soon-minutes: 10       # remind those who haven't voted (0 = no)
+remind:
+  on-join: true
+  every-minutes: 30             # 0 = only on join
+rewards:                        # once per poll and player; each poll turns them on or off
+  default: false                # for new polls
+  currency: vault               # any bbCore currency
+  amount: 0
+  commands: []                  # console commands: {player}, {uuid}, {poll}
+sounds: {vote: ..., start: ..., end: ..., click: ..., error: ...}
+```
+
+### 9.6 gui.yml, messages.yml and data files
+
+`gui.yml` sets the option colours (the bars and the default icons, in order), how wide questions are wrapped, the status texts, the list's icons for each kind of poll (waiting for your vote, open, ended, draft), the bar's empty and hidden cells, and the menus' titles and fillers. Every key has a built-in default.
+
+`messages.yml` (prefix `&8[&dPolls&8] &r`): the announcements (the start one is several lines), reminders, vote messages, the editor's chat prompts and the chat results.
+
+Data files, written by the plugin within a second of every change (edit them only with the server stopped):
+
+| File | Holds |
+|---|---|
+| `data/polls/<number>.yml` | One poll: question, options, rules, times and every vote |
+| `data/state.yml` | The number of the next poll |
+
+---
+
+## 10. For developers
+
+### 10.1 Building
 
 ```bash
 mvn clean package      # from the repository root: builds every module and runs the unit tests
@@ -1451,10 +1542,11 @@ mvn clean package      # from the repository root: builds every module and runs 
 | `bamboo-battlepass` | `bamboo-battlepass/target/bbBattlepass-1.0.0.jar` |
 | `bamboo-casino` | `bamboo-casino/target/bbCasino-1.0.0.jar` |
 | `bamboo-stocks` | `bamboo-stocks/target/bbStocks-1.0.0.jar` |
+| `bamboo-polls` | `bamboo-polls/target/bbPolls-1.0.0.jar` |
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 
-### 9.2 Repository layout
+### 10.2 Repository layout
 
 ```
 pom.xml                    parent: Java 21, dependency versions, modules
@@ -1464,6 +1556,7 @@ bamboo-trophies/           it.bamboo.trophies   bbTrophies (own version, 3.0.0)
 bamboo-battlepass/         it.bamboo.battlepass bbBattlepass
 bamboo-casino/             it.bamboo.casino     bbCasino
 bamboo-stocks/             it.bamboo.stocks     bbStocks
+bamboo-polls/              it.bamboo.polls      bbPolls
 system_architecture.md     design rules: read before changing the plugins
 implementation_plan.md     original design and exploit checklist
 docs/                      diagrams
@@ -1471,7 +1564,7 @@ docs/                      diagrams
 
 Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
 
-### 9.3 Writing a new Bamboo plugin
+### 10.3 Writing a new Bamboo plugin
 
 ```java
 public final class MyPlugin extends BambooPlugin {
@@ -1501,7 +1594,7 @@ public final class MyPlugin extends BambooPlugin {
 
 `plugin.yml` needs `depend: [bbCore]`. The plugin's files are in `plugins/bbPlugins/<name>/`: `getDataFolder()`, `getConfig()` and `saveResource()` already point there. To find another plugin's folder (e.g. Essentials), use `PluginFolders.serverPluginsFolder(plugin)`, never `getDataFolder().getParentFile()`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
-### 9.4 bbCore API tour
+### 10.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
@@ -1529,13 +1622,13 @@ public final class MyPlugin extends BambooPlugin {
 - Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
 - Everything except file I/O runs on the main thread.
 
-### 9.5 Tests
+### 10.5 Tests
 
-`mvn test` runs 193 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins` (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 211 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins` (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
-## 10. Troubleshooting and FAQ
+## 11. Troubleshooting and FAQ
 
 **Where are the config files?** In `plugins/bbPlugins/<plugin>/`, e.g. `plugins/bbPlugins/bbCasino/config.yml`. A folder still in `plugins/` directly means the plugin couldn't move it: the console says why at start-up (usually a file kept open by another program); stop the server and move it into `plugins/bbPlugins/` by hand.
 

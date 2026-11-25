@@ -19,6 +19,7 @@
         <module>bamboo-battlepass</module>
         <module>bamboo-casino</module>
         <module>bamboo-stocks</module>
+        <module>bamboo-polls</module>
     </modules>
 
     <properties>

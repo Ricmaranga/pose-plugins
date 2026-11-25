@@ -1,0 +1,25 @@
+name: bbPolls
+version: '${project.version}'
+main: it.bamboo.polls.BambooPolls
+api-version: '1.20'
+description: Server polls with live results in menus, announcements, reminders and vote rewards
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ Vault, PlayerPoints, PlaceholderAPI ]
+
+commands:
+  polls:
+    description: See the polls and vote
+    usage: /polls help
+    aliases: [ poll, survey ]
+
+permissions:
+  bbpolls.use:
+    description: See the polls and their results
+    default: true
+  bbpolls.vote:
+    description: Vote in polls
+    default: true
+  bbpolls.admin:
+    description: Create, edit, start, end and delete polls; reload
+    default: op

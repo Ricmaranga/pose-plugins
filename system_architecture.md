@@ -157,6 +157,20 @@
   tick. The tooltip charts use `█`/`▄` with "empty" cells as blocks in black: every character must have the same width,
   and a space is narrower than a block.
 
+## bbPolls
+- `poll/Poll` holds the rules and is pure (unit tested): one vote per player (sorted option indexes), `choices` limit,
+  `changeVote`, results visibility (admins and ended polls always), tally/shares/winners (ties = several). Structural
+  edits (options, choices, changeVote, showVoters) only in DRAFT; renames, icons, question, duration (moves `ends`),
+  results, permission and rewards any time before the end.
+- Votes are keyed by UUID (no double votes, changes possible); "anonymous" is in-game only. Rewards are given on the
+  first vote of a player per poll (`rewarded` set, persisted), never on changes.
+- `PollStore`: `data/polls/<id>.yml` + `data/state.yml` (next id: never reused). Snapshot on the main thread, write and
+  delete on one ordered thread (so a late write can't resurrect a deleted poll); `PollService.tick` (every second)
+  ends due polls, sends the ending-soon/periodic reminders and flushes; `close()` drains the thread.
+- Menus extend `PollsMenu`; `BambooPolls.refreshMenus(poll)` redraws those showing it on every vote (live bars) and all
+  of them every 20 s (time left). Announcements and reminders are BungeeCord chat components (`Chat`) that run
+  `/polls view <id>` when clicked; their text comes from `messages().lines(...)`.
+
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
   one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

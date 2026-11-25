@@ -1,0 +1,44 @@
+# bbPolls menus. Every key has a built-in default: delete what you don't change, add any button you want to change
+# (material, name, lore, slot) using the paths in the comments. Colours: & codes and &#rrggbb.
+
+# Every option has a colour, in this order: its bar in the poll and its icon (unless the poll gives it one).
+option-colors: [LIME, LIGHT_BLUE, YELLOW, MAGENTA, ORANGE, CYAN, PINK, RED, PURPLE, WHITE, GREEN, BLUE, BROWN]
+
+# Questions are split over tooltip lines of about this many characters.
+question-width: 32
+question-style: "&f"
+
+status:
+  draft: "&8✎ Draft: only admins see it"
+  open: "&a● Open &7· ends in &f{left}"
+  open-no-end: "&a● Open &7· until an admin ends it"
+  ended: "&7Ended &f{ago} &7ago"
+
+# ---------------------------------------------------------------- /polls
+
+list:
+  title: "&8Polls"
+  filler: BLACK_STAINED_GLASS_PANE
+  name: "&d&lPoll #{id}"
+  # Icons: a poll waiting for your vote (it glows), open, ended, draft.
+  material-waiting: WRITABLE_BOOK
+  material-open: BOOK
+  material-ended: ENCHANTED_BOOK
+  material-draft: PAPER
+
+# ---------------------------------------------------------------- a poll
+
+poll:
+  title: "&8{question}"
+  filler: BLACK_STAINED_GLASS_PANE
+  option-name: "&f&l{n}. &f{option}"
+  # The bar: the option's share of the voters, 7 cells. Empty cells, and cells while the results are hidden.
+  bar-empty: GRAY_STAINED_GLASS_PANE
+  bar-hidden: LIGHT_GRAY_STAINED_GLASS_PANE
+  bar-name: "&f{percent}% &8· &7{votes} votes"
+
+# ---------------------------------------------------------------- the editor (admins)
+
+editor:
+  title: "&8Edit poll #{id}"
+  filler: BLACK_STAINED_GLASS_PANE

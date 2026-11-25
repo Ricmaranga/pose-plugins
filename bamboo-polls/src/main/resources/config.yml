@@ -1,0 +1,51 @@
+# ===========================================================
+#                     bbPolls configuration
+#  Menu look: gui.yml     Texts: messages.yml
+#  Polls are made in game: /polls (admins see "New poll"), or /polls create <question>.
+# ===========================================================
+
+# Reload by itself a few seconds after you save any of these .yml files (no /polls reload needed).
+auto-reload: true
+
+# How long a new poll runs once started: 2d, 12h, 1d 6h... or none (until an admin ends it).
+# Each poll can be given its own length in the editor.
+default-duration: 1d
+
+# Most options a poll can have.
+max-options: 10
+
+# Ended polls stay in everyone's /polls this many days (admins always see them all).
+show-ended-days: 7
+
+announce:
+  # Tell everyone when a poll starts (click the message to vote)...
+  start: true
+  # ...and the result when it ends.
+  end: true
+  # Remind the players who haven't voted this many minutes before a poll ends. 0 = no reminder.
+  ending-soon-minutes: 10
+
+remind:
+  # Players who haven't voted in an open poll are reminded when they join...
+  on-join: true
+  # ...and every this many minutes while they are online. 0 = only on join.
+  every-minutes: 30
+
+# A thank-you for voting, given once per poll (not again when a player changes their vote). Each poll can turn it on
+# or off in the editor; this is the setting of new polls.
+rewards:
+  default: false
+  # Money (or any bbCore currency: vault, playerpoints, item:<key>...). 0 = none.
+  currency: vault
+  amount: 0
+  # Console commands. {player}, {uuid}, {poll} (its number).
+  commands: []
+  #  - "crate key give {player} vote 1"
+
+# "sound volume pitch", or "" for none.
+sounds:
+  vote: "entity.experience_orb.pickup 0.8 1.4"
+  start: "block.note_block.bell 0.8 1.2"
+  end: "ui.toast.challenge_complete 0.6 1.2"
+  click: "block.stone_button.click_on 0.5 1.6"
+  error: "entity.villager.no 0.6 1.0"
