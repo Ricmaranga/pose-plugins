@@ -36,6 +36,9 @@ public abstract class BambooPlugin extends JavaPlugin {
     private Tasks tasks;
     private FileWatcher fileWatcher;
     private boolean started;
+    /** For bbCore's {@link StartupMessage}: how long onEnable took, and why the plugin didn't start (null if it did). */
+    long enableNanos;
+    String startFailure;
 
     public BambooPlugin() {
         // Before anything reads a file: every Bamboo plugin keeps its folder inside plugins/bbPlugins/.
@@ -89,8 +92,19 @@ public abstract class BambooPlugin extends JavaPlugin {
     protected void onReload() {
     }
 
+    /**
+     * A few words about what the plugin loaded, shown next to its name in the console when the server starts
+     * ({@link StartupMessage}), e.g. {@code "124 spawners placed"}. Numbers are highlighted; colour codes are allowed.
+     * Called once on the main thread after every plugin is enabled. Null shows nothing.
+     */
+    protected String startupSummary() {
+        return null;
+    }
+
     @Override
     public final void onEnable() {
+        long begin = System.nanoTime();
+        startFailure = null;
         BambooCore core = BambooCore.getOrNull();
         if (core == null || !core.isEnabled()) {
             getLogger().severe("bbCore is not enabled. Install bbCore (same version family) and restart.");
@@ -98,6 +112,7 @@ public abstract class BambooPlugin extends JavaPlugin {
             return;
         }
         if (BambooCore.apiVersion() < requiredCoreApi()) {
+            startFailure = "needs a newer bbCore (API " + requiredCoreApi() + "+, installed " + BambooCore.apiVersion() + ")";
             getLogger().severe(getName() + " needs bbCore API " + requiredCoreApi() + "+, but the installed bbCore "
                     + core.getDescription().getVersion() + " provides API " + BambooCore.apiVersion() + ". Update bbCore.");
             getServer().getPluginManager().disablePlugin(this);
@@ -117,6 +132,7 @@ public abstract class BambooPlugin extends JavaPlugin {
             onBambooEnable();
             started = true;
         } catch (Throwable t) {
+            startFailure = "failed to start: " + StartupMessage.describe(t) + " (error above)";
             getLogger().log(Level.SEVERE, "Failed to enable " + getName() + "; disabling it.", t);
             getServer().getPluginManager().disablePlugin(this);
             return;
@@ -133,6 +149,7 @@ public abstract class BambooPlugin extends JavaPlugin {
         if (spigotResourceId() > 0 && core.getConfig().getBoolean("update-checker", true)) {
             UpdateChecker.check(this, spigotResourceId());
         }
+        enableNanos = System.nanoTime() - begin;
         getLogger().info(getName() + " v" + getDescription().getVersion() + " enabled.");
     }
 

@@ -30,6 +30,15 @@ final class VaultCurrency extends StyledCurrency {
         cached = null;
     }
 
+    String providerName() {
+        Economy e = economy();
+        try {
+            return e == null ? null : e.getName();
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
     private Economy economy() {
         Economy e = cached;
         if (e == null) {

@@ -86,6 +86,12 @@ public final class BambooSpawners extends BambooPlugin {
     }
 
     @Override
+    protected String startupSummary() {
+        int n = registry.size();
+        return n == 0 ? "no spawners placed yet" : n + (n == 1 ? " spawner" : " spawners") + " placed";
+    }
+
+    @Override
     protected String adminPermission() {
         return ADMIN_PERMISSION;
     }

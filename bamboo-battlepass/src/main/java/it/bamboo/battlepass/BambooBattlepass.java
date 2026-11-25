@@ -3,12 +3,15 @@ package it.bamboo.battlepass;
 import it.bamboo.battlepass.command.BattlepassCommand;
 import it.bamboo.battlepass.config.BattlepassSettings;
 import it.bamboo.battlepass.listener.PlayerListener;
+import it.bamboo.battlepass.model.Pass;
 import it.bamboo.battlepass.service.PlaytimeTracker;
 import it.bamboo.battlepass.service.ProgressService;
 import it.bamboo.battlepass.service.RewardService;
 import it.bamboo.battlepass.storage.PassStore;
 import it.bamboo.battlepass.storage.PlayerDataStore;
 import it.bamboo.core.plugin.BambooPlugin;
+
+import java.time.Instant;
 
 /**
  * bbBattlepass: seasonal battle passes. Players earn XP (playtime, or any plugin/store through {@code /battlepass xp}),
@@ -28,6 +31,19 @@ public final class BambooBattlepass extends BambooPlugin {
     @Override
     protected int requiredCoreApi() {
         return 4; // shared gui.yml, reload, GUI and player-file helpers
+    }
+
+    @Override
+    protected String startupSummary() {
+        Instant now = Instant.now();
+        int total = 0, running = 0;
+        for (String id : passes.ids()) {
+            Pass p = passes.get(id);
+            if (p == null) continue;
+            total++;
+            if (p.status(now) == Pass.Status.ACTIVE) running++;
+        }
+        return total == 0 ? "no passes yet" : total + (total == 1 ? " pass, " : " passes, ") + running + " running";
     }
 
     @Override

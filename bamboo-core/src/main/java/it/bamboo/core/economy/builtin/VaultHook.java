@@ -32,4 +32,9 @@ public final class VaultHook {
     public static void invalidate(Currency currency) {
         if (currency instanceof VaultCurrency v) v.invalidate();
     }
+
+    /** The economy plugin behind the {@code vault} currency, e.g. "EssentialsX Economy"; null if there is none. */
+    public static String providerName(Currency currency) {
+        return currency instanceof VaultCurrency v ? v.providerName() : null;
+    }
 }

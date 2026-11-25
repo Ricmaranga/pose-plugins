@@ -12,6 +12,11 @@
   fails, the plugin stays in `plugins/<name>`; nothing is ever split. Consequences: never find other plugins' folders
   with `getDataFolder().getParentFile()` (that is `plugins/bbPlugins`): use `PluginFolders.serverPluginsFolder`.
   bStats is created inside `withStandardFolder`, so it keeps reading the server-wide `plugins/bStats` (and its opt-out).
+- Startup message (`StartupMessage`, API 6): printed on `ServerLoadEvent` (every plugin enabled), or on the next tick
+  when bbCore itself is enabled late (no event then). One row per `BambooPlugin` or plugin with `depend: [bbCore]`; the
+  text is the plugin's `startupSummary()` (an exception shows nothing), a failure is `BambooPlugin#startFailure`, set in
+  `onEnable`. Sent through the console sender, so colours become ANSI. When `stdout.encoding` can't encode ✔ ✖ ·, ASCII
+  is used instead. `render()` is pure and unit-tested. `startup-message: false` brings back bbCore's one-line enable log.
 - Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
 - Anything two plugins need lives in bbCore (API 4): `BambooPlugin` owns `gui()` (gui.yml as a core `GuiConfig`),
   `reloadAll()` (config, messages, gui.yml, then the plugin's `onReload()`), the auto-reload `FileWatcher`

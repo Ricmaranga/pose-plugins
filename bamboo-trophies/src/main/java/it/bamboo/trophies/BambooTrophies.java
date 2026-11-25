@@ -34,6 +34,12 @@ public final class BambooTrophies extends BambooPlugin {
     }
 
     @Override
+    protected String startupSummary() {
+        int n = trophies.ids().size();
+        return n == 0 ? "no trophies yet" : n + (n == 1 ? " trophy" : " trophies");
+    }
+
+    @Override
     protected String adminPermission() {
         return ADMIN_PERMISSION;
     }

@@ -57,6 +57,18 @@ public final class BambooCasino extends BambooPlugin {
     }
 
     @Override
+    protected String startupSummary() {
+        int games = 0, all = Game.values().length;
+        for (Game g : Game.values()) if (settings.game(g).enabled()) games++;
+        String text = games == all ? all + " games" : games + " of " + all + " games";
+        if (settings.game(Game.SLOTS).enabled()) {
+            int n = machines.ids().size();
+            text += ", " + n + (n == 1 ? " slot machine" : " slot machines");
+        }
+        return text;
+    }
+
+    @Override
     protected String adminPermission() {
         return ADMIN_PERMISSION;
     }

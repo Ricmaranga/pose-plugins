@@ -36,6 +36,13 @@ public final class BambooStocks extends BambooPlugin implements Listener {
     }
 
     @Override
+    protected String startupSummary() {
+        int n = market.listed().size();
+        if (n == 0) return "no stocks listed";
+        return n + (n == 1 ? " stock" : " stocks") + (market.paused() ? ", &emarket paused" : ", market open");
+    }
+
+    @Override
     protected String adminPermission() {
         return ADMIN_PERMISSION;
     }

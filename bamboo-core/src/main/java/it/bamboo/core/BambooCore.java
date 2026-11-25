@@ -10,6 +10,7 @@ import it.bamboo.core.hologram.HologramService;
 import it.bamboo.core.input.ChatInput;
 import it.bamboo.core.plugin.ModuleRegistry;
 import it.bamboo.core.plugin.PluginFolders;
+import it.bamboo.core.plugin.StartupMessage;
 import it.bamboo.core.scheduler.Tasks;
 import it.bamboo.core.storage.AsyncWriter;
 import it.bamboo.core.text.Messages;
@@ -33,7 +34,7 @@ public final class BambooCore extends JavaPlugin {
      * Bumped whenever a public API is added. Dependents compare against {@link #apiVersion()} (a method, not this
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
-    public static final int API_VERSION = 5; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders
+    public static final int API_VERSION = 6; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders, 6: startup message (BambooPlugin#startupSummary)
 
     /** bbCore's plugin id on bstats.org (each Bamboo plugin has its own, see BambooPlugin#bStatsId). */
     private static final int BSTATS_ID = 35284;
@@ -62,6 +63,7 @@ public final class BambooCore extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        long begin = System.nanoTime();
         instance = this;
         ConfigUpdater.update(this, "config.yml", "currencies.items");
         reloadConfig();
@@ -85,8 +87,13 @@ public final class BambooCore extends JavaPlugin {
 
         new CoreCommand(this).register();
 
-        getLogger().info("bbCore v" + getDescription().getVersion() + " enabled (API " + API_VERSION
-                + ", server " + ServerVersion.current() + ", currencies: " + String.join(", ", currencies.ids()) + ").");
+        if (getConfig().getBoolean("startup-message", true)) {
+            // The summary of every Bamboo plugin, printed once they have all started.
+            new StartupMessage(this, System.nanoTime() - begin).schedule();
+        } else {
+            getLogger().info("bbCore v" + getDescription().getVersion() + " enabled (API " + API_VERSION
+                    + ", server " + ServerVersion.current() + ", currencies: " + String.join(", ", currencies.ids()) + ").");
+        }
 
         // bStats (bbCore's own id). Never let a metrics failure take bbCore, and every plugin needing it, down.
         try {

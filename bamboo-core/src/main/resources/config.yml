@@ -6,6 +6,10 @@
 # Check SpigotMC for new versions of Bamboo plugins on startup.
 update-checker: true
 
+# When the server has started, show a summary in the console: every Bamboo plugin with its version and what it
+# loaded (or why it didn't start), the currencies ready to use and the plugins bbCore works with.
+startup-message: true
+
 gui:
   # Clicks faster than this (per player) are ignored. Stops auto-clickers from
   # buying or upgrading many times in a single burst. 0 disables the protection.

@@ -171,6 +171,29 @@ Bukkit gives operators **every permission that isn't explicitly denied**, includ
 
 bbCore is the foundation. Install it on every server that runs a Bamboo plugin; it has no gameplay of its own.
 
+When the server has started, bbCore prints a summary in the console: its version and the server's, one line per Bamboo plugin with what it loaded (or why it didn't start), the currencies you can use in prices and the plugins it works with.
+
+```
+  _     _
+ | |__ | |__     bbCore 1.0.0 · API 6
+ | '_ \| '_ \    Paper 1.21.4 · Java 21
+ | |_) | |_) |   2 Bamboo plugins ready in 412 ms, 1 failed to start
+ |_.__/|_.__/    Files in plugins/bbPlugins/
+
+  ✔ bbCasino      1.0.0  8 games, 3 slot machines
+  ✖ bbPolls       1.0.0  failed to start: IllegalStateException: ... (error above)
+  ✔ bbSpawners    1.0.0  124 spawners placed
+
+  Currencies  vault (EssentialsX Economy), exp_levels,
+              exp_points, playerpoints
+  Hooks       PlaceholderAPI, ViaVersion
+```
+
+- A red ✖ means that plugin isn't running. Its error is further up in the console.
+- `vault (no economy plugin)` in red means Vault is installed but no economy plugin (EssentialsX, CMI...) is registered with it, so money prices can't be paid.
+- Consoles that can't show ✔ and · (some Windows and Docker setups) get `+`, `x` and `-` instead.
+- Turn the summary off with `startup-message: false` in bbCore's `config.yml`.
+
 ### 3.1 Commands and permissions
 
 | Command | Alias | Permission | What it does |
@@ -189,6 +212,7 @@ bbCore is the foundation. Install it on every server that runs a Bamboo plugin; 
 | Option | Default | Meaning |
 |---|---|---|
 | `update-checker` | `true` | Check SpigotMC for new versions of Bamboo plugins on startup |
+| `startup-message` | `true` | Print the Bamboo summary in the console once the server has started (see above) |
 | `gui.click-cooldown-ms` | `150` | Ignore clicks in Bamboo menus faster than this, per player. `0` disables it |
 | `chat-input.timeout-seconds` | `60` | How long a chat prompt waits (minimum 5) |
 | `chat-input.cancel-words` | `cancel, annulla, stop` | Words that abort a prompt (case-insensitive) |
@@ -1574,6 +1598,7 @@ public final class MyPlugin extends BambooPlugin {
     @Override protected int spigotResourceId() { return 0; }      // >0 = update check
     @Override protected String[] configIgnoredPrefixes() { return new String[0]; }  // map sections admins edit
     @Override protected String adminPermission() { return "myplugin.admin"; }      // told about auto-reloads
+    @Override protected String startupSummary() { return widgets.size() + " widgets"; }  // in the startup message
 
     @Override
     protected void onBambooEnable() {          // config.yml, messages.yml and gui.yml are already loaded
@@ -1592,13 +1617,13 @@ public final class MyPlugin extends BambooPlugin {
 }
 ```
 
-`plugin.yml` needs `depend: [bbCore]`. The plugin's files are in `plugins/bbPlugins/<name>/`: `getDataFolder()`, `getConfig()` and `saveResource()` already point there. To find another plugin's folder (e.g. Essentials), use `PluginFolders.serverPluginsFolder(plugin)`, never `getDataFolder().getParentFile()`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
+`plugin.yml` needs `depend: [bbCore]`. The plugin's files are in `plugins/bbPlugins/<name>/`: `getDataFolder()`, `getConfig()` and `saveResource()` already point there. To find another plugin's folder (e.g. Essentials), use `PluginFolders.serverPluginsFolder(plugin)`, never `getDataFolder().getParentFile()`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. `startupSummary()` is the few words next to the plugin's name in bbCore's startup message. Numbers in it are highlighted, and it is called once, after every plugin is enabled. Overriding it doesn't need `requiredCoreApi()` 6: an older bbCore just never calls it. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
 ### 10.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
-| `plugin` | `BambooPlugin`, `ModuleRegistry`, `PluginFolders` | Base class; list of loaded Bamboo plugins; the shared `plugins/bbPlugins/` folder (`serverPluginsFolder(plugin)` for other plugins' folders) |
+| `plugin` | `BambooPlugin`, `ModuleRegistry`, `PluginFolders`, `StartupMessage` | Base class; list of loaded Bamboo plugins; the shared `plugins/bbPlugins/` folder (`serverPluginsFolder(plugin)` for other plugins' folders); the console summary at startup |
 | `gui` | `BambooGui<P>`, `PaginatedGui<P, T>`, `ConfirmGui`, `GuiButton`, `ItemTemplate`, `GuiConfig` | Menus. `build()` fills the inventory; `refresh()` rebuilds in place; `navigate(() -> new Other(...))` switches menus safely; `abort(msg)` cancels opening. Helpers: `addBackButton(slot, () -> new Previous(...))`, `addCloseButton(slot)`, `fillEmpty(material)`, `ask(messageKey, onInput, onCancel, placeholders...)` (closes the menu and asks in chat). Hooks: `onTopClick`, `allowPlayerInventoryClicks`, `onPlayerInventoryClick`, `onClose`. `GuiButton.builder()` with `onLeft/onRight/onShiftLeft/...`. `ItemTemplate.from(section, default)` reads a configurable button; `plugin.gui()` (the plugin's gui.yml) gives `template`, `material`, `filler`, `back`, `close`, `costLines(price)` |
 | `command` | `BambooCommand`, `SubCommand`, `CommandContext`, `ReloadCommand` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion. `onNoArgsPlayer(permission, player -> ...)` opens a menu on `/name`; `ctx.knownPlayer(input, player -> ...)` resolves an online or offline player without blocking (else `player-unknown`) |
 | `text` | `Messages`, `Text`, `PapiHook` | messages.yml access (`send`, `get`, `lines`, `raw`); colours and `{placeholder}` replacement |
@@ -1613,7 +1638,7 @@ public final class MyPlugin extends BambooPlugin {
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -1624,7 +1649,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 10.5 Tests
 
-`mvn test` runs 211 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins` (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 218 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 

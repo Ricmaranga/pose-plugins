@@ -34,6 +34,17 @@ public final class BambooPolls extends BambooPlugin implements Listener {
     }
 
     @Override
+    protected String startupSummary() {
+        int open = 0, drafts = 0;
+        for (Poll p : store.all()) {
+            if (p.status() == Poll.Status.OPEN) open++;
+            else if (p.status() == Poll.Status.DRAFT) drafts++;
+        }
+        String text = open == 0 ? "no open polls" : open + (open == 1 ? " open poll" : " open polls");
+        return drafts == 0 ? text : text + ", " + drafts + (drafts == 1 ? " draft" : " drafts");
+    }
+
+    @Override
     protected String adminPermission() {
         return ADMIN_PERMISSION;
     }
