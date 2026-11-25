@@ -23,7 +23,8 @@ import java.util.logging.Level;
  * and closing the plugin's GUIs on disable.
  * <p>
  * Subclasses implement {@link #onBambooEnable()} / {@link #onBambooDisable()} instead of onEnable/onDisable.
- * plugin.yml must contain {@code depend: [bbCore]}.
+ * plugin.yml must contain {@code depend: [bbCore]}. The plugin's files are in {@code plugins/bbPlugins/<name>/}
+ * ({@link PluginFolders}).
  */
 public abstract class BambooPlugin extends JavaPlugin {
 
@@ -35,6 +36,11 @@ public abstract class BambooPlugin extends JavaPlugin {
     private Tasks tasks;
     private FileWatcher fileWatcher;
     private boolean started;
+
+    public BambooPlugin() {
+        // Before anything reads a file: every Bamboo plugin keeps its folder inside plugins/bbPlugins/.
+        PluginFolders.relocate(this);
+    }
 
     /** Core API version this plugin was written against. Bump it when you start using newer core APIs. */
     protected int requiredCoreApi() {
@@ -118,7 +124,8 @@ public abstract class BambooPlugin extends JavaPlugin {
         core.modules().register(this);
         if (bStatsId() > 0) {
             try {
-                new Metrics(this, bStatsId());
+                // bStats reads its server-wide settings from plugins/bStats, next to the usual plugin folder.
+                PluginFolders.withStandardFolder(this, () -> new Metrics(this, bStatsId()));
             } catch (Throwable t) {
                 getLogger().fine("bStats could not start: " + t);
             }

@@ -52,17 +52,21 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 
 1. Stop the server.
 2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`).
-3. Start the server. Each plugin creates its own folder:
+3. Start the server. The jars stay in `plugins/`, and every Bamboo plugin keeps its files in its own folder inside **`plugins/bbPlugins/`**:
 
 ```
 plugins/
-├── bbCore/        config.yml, messages.yml
-├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
-├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
-├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
-├── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
-└── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
+├── bbCore-1.0.0.jar, bbSpawners-1.0.0.jar, ...
+└── bbPlugins/
+    ├── bbCore/        config.yml, messages.yml
+    ├── bbSpawners/    config.yml, upgrades.yml, shop.yml, loot.yml, prices.yml, gui.yml, messages.yml, spawners.db
+    ├── bbTrophies/    config.yml, messages.yml, trophies.yml, playerdata/<uuid>.yml
+    ├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
+    ├── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
+    └── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
 ```
+
+   **Coming from a version with `plugins/bbCore/`, `plugins/bbCasino/` and so on:** there is nothing to do. On the first start each plugin moves its old folder into `plugins/bbPlugins/`, with everything in it, and says so in the console. If both folders exist, the one in `bbPlugins` is used and the old one is left as it is (delete it once you've checked it). To go back to an older version, stop the server and move the folders back out of `bbPlugins` first.
 
 4. Check `/bbcore modules` — it lists every Bamboo plugin that loaded — and `/bbcore currencies` to see which currencies are usable.
 
@@ -719,7 +723,7 @@ With `shop-category.icons: HEAD` (the default) each spawner in the shop shows it
 - **Unlisted mobs:** a mob that isn't listed shows its spawn egg.
 - **Custom icons:** a custom `icon` on a shop.yml entry always replaces the head.
 - **Changing or removing a head:** set the value to `EGG` instead of deleting the line. gui.yml updates itself, so a deleted default comes back.
-- **Other player names:** any other player name's skin has to be looked up from Mojang once. Mojang refuses bursts of lookups (HTTP 429), so they run one at a time in the background, 1.5 seconds apart, and a failed one is retried after 10 seconds and again after 1 minute. The result is saved in `plugins/bbSpawners/cache/heads.yml`, so restarts and Mojang outages don't matter after that. Until a skin arrives the shop shows the spawn egg, and open shop menus switch to the head when it arrives. If a name still can't be found (no internet, typo, rate limit), the console says so once and the egg stays; `/spawners reload` tries again. A texture URL or base64 value never needs a lookup. Deleting the cache file looks everything up again.
+- **Other player names:** any other player name's skin has to be looked up from Mojang once. Mojang refuses bursts of lookups (HTTP 429), so they run one at a time in the background, 1.5 seconds apart, and a failed one is retried after 10 seconds and again after 1 minute. The result is saved in `plugins/bbPlugins/bbSpawners/cache/heads.yml`, so restarts and Mojang outages don't matter after that. Until a skin arrives the shop shows the spawn egg, and open shop menus switch to the head when it arrives. If a name still can't be found (no internet, typo, rate limit), the console says so once and the egg stays; `/spawners reload` tries again. A texture URL or base64 value never needs a lookup. Deleting the cache file looks everything up again.
 
 #### messages.yml
 
@@ -1495,13 +1499,13 @@ public final class MyPlugin extends BambooPlugin {
 }
 ```
 
-`plugin.yml` needs `depend: [bbCore]`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
+`plugin.yml` needs `depend: [bbCore]`. The plugin's files are in `plugins/bbPlugins/<name>/`: `getDataFolder()`, `getConfig()` and `saveResource()` already point there. To find another plugin's folder (e.g. Essentials), use `PluginFolders.serverPluginsFolder(plugin)`, never `getDataFolder().getParentFile()`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
 ### 9.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
-| `plugin` | `BambooPlugin`, `ModuleRegistry` | Base class; list of loaded Bamboo plugins |
+| `plugin` | `BambooPlugin`, `ModuleRegistry`, `PluginFolders` | Base class; list of loaded Bamboo plugins; the shared `plugins/bbPlugins/` folder (`serverPluginsFolder(plugin)` for other plugins' folders) |
 | `gui` | `BambooGui<P>`, `PaginatedGui<P, T>`, `ConfirmGui`, `GuiButton`, `ItemTemplate`, `GuiConfig` | Menus. `build()` fills the inventory; `refresh()` rebuilds in place; `navigate(() -> new Other(...))` switches menus safely; `abort(msg)` cancels opening. Helpers: `addBackButton(slot, () -> new Previous(...))`, `addCloseButton(slot)`, `fillEmpty(material)`, `ask(messageKey, onInput, onCancel, placeholders...)` (closes the menu and asks in chat). Hooks: `onTopClick`, `allowPlayerInventoryClicks`, `onPlayerInventoryClick`, `onClose`. `GuiButton.builder()` with `onLeft/onRight/onShiftLeft/...`. `ItemTemplate.from(section, default)` reads a configurable button; `plugin.gui()` (the plugin's gui.yml) gives `template`, `material`, `filler`, `back`, `close`, `costLines(price)` |
 | `command` | `BambooCommand`, `SubCommand`, `CommandContext`, `ReloadCommand` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion. `onNoArgsPlayer(permission, player -> ...)` opens a menu on `/name`; `ctx.knownPlayer(input, player -> ...)` resolves an online or offline player without blocking (else `player-unknown`) |
 | `text` | `Messages`, `Text`, `PapiHook` | messages.yml access (`send`, `get`, `lines`, `raw`); colours and `{placeholder}` replacement |
@@ -1516,7 +1520,7 @@ public final class MyPlugin extends BambooPlugin {
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -1527,11 +1531,13 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 9.5 Tests
 
-`mvn test` runs 188 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 193 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins` (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
 ## 10. Troubleshooting and FAQ
+
+**Where are the config files?** In `plugins/bbPlugins/<plugin>/`, e.g. `plugins/bbPlugins/bbCasino/config.yml`. A folder still in `plugins/` directly means the plugin couldn't move it: the console says why at start-up (usually a file kept open by another program); stop the server and move it into `plugins/bbPlugins/` by hand.
 
 **A plugin doesn't start.** Read the console. "bbCore is not enabled" → install bbCore. "needs bbCore API 4+" → update bbCore to the same release as the plugin.
 

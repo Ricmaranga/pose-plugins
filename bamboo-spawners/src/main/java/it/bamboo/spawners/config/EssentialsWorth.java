@@ -1,5 +1,6 @@
 package it.bamboo.spawners.config;
 
+import it.bamboo.core.plugin.PluginFolders;
 import it.bamboo.core.scheduler.Tasks;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
@@ -31,7 +32,8 @@ public final class EssentialsWorth {
 
     public EssentialsWorth(JavaPlugin plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder().getParentFile(), "Essentials" + File.separator + "worth.yml");
+        // Essentials' folder is next to the jars, not next to ours (that is inside plugins/bbPlugins).
+        this.file = new File(PluginFolders.serverPluginsFolder(plugin), "Essentials" + File.separator + "worth.yml");
     }
 
     public File file() {

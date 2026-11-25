@@ -1,5 +1,6 @@
 package it.bamboo.trophies.storage;
 
+import it.bamboo.core.plugin.PluginFolders;
 import it.bamboo.core.storage.AsyncWriter;
 import it.bamboo.trophies.BambooTrophies;
 import org.bukkit.configuration.ConfigurationSection;
@@ -60,7 +61,7 @@ public final class LegacyImport {
     public static void runIfNeeded(BambooTrophies plugin) {
         Logger log = plugin.getLogger();
         File dataFolder = plugin.getDataFolder();
-        File oldDir = new File(dataFolder.getParentFile(), "Trophies");
+        File oldDir = new File(PluginFolders.serverPluginsFolder(plugin), "Trophies");
         File marker = new File(dataFolder, MARKER);
         if (!oldDir.isDirectory() || marker.exists()) return;
 

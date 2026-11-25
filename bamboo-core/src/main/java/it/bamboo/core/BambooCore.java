@@ -9,6 +9,7 @@ import it.bamboo.core.gui.GuiManager;
 import it.bamboo.core.hologram.HologramService;
 import it.bamboo.core.input.ChatInput;
 import it.bamboo.core.plugin.ModuleRegistry;
+import it.bamboo.core.plugin.PluginFolders;
 import it.bamboo.core.scheduler.Tasks;
 import it.bamboo.core.storage.AsyncWriter;
 import it.bamboo.core.text.Messages;
@@ -32,7 +33,7 @@ public final class BambooCore extends JavaPlugin {
      * Bumped whenever a public API is added. Dependents compare against {@link #apiVersion()} (a method, not this
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
-    public static final int API_VERSION = 4; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers
+    public static final int API_VERSION = 5; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders
 
     /** bbCore's plugin id on bstats.org (each Bamboo plugin has its own, see BambooPlugin#bStatsId). */
     private static final int BSTATS_ID = 35284;
@@ -48,6 +49,11 @@ public final class BambooCore extends JavaPlugin {
     private HologramService holograms;
     private ClientVersion clientVersion;
     private ModuleRegistry modules;
+
+    public BambooCore() {
+        // Before anything reads a file: bbCore's folder is plugins/bbPlugins/bbCore, like every Bamboo plugin's.
+        PluginFolders.relocate(this);
+    }
 
     @Override
     public void onLoad() {
@@ -84,7 +90,7 @@ public final class BambooCore extends JavaPlugin {
 
         // bStats (bbCore's own id). Never let a metrics failure take bbCore, and every plugin needing it, down.
         try {
-            new Metrics(this, BSTATS_ID);
+            PluginFolders.withStandardFolder(this, () -> new Metrics(this, BSTATS_ID));
         } catch (Throwable t) {
             getLogger().fine("bStats could not start: " + t);
         }

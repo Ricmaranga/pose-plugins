@@ -30,7 +30,7 @@ public final class BambooTrophies extends BambooPlugin {
 
     @Override
     protected int requiredCoreApi() {
-        return 4; // shared reload, GUI and player-file helpers
+        return 5; // 4: shared reload, GUI and player-file helpers, 5: PluginFolders (the Trophies 2.x import)
     }
 
     @Override

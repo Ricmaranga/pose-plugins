@@ -5,6 +5,13 @@
   (implements `onBambooEnable/onBambooDisable`). `BambooCore.API_VERSION` + `BambooPlugin#requiredCoreApi()` guard version
   mismatches; compare with `BambooCore.apiVersion()` (a method: constants get inlined into dependents).
 - bStats is shaded once, in bbCore, relocated to `it.bamboo.core.libs.bstats`. Plugins pass `bStatsId()`.
+- Folders: every Bamboo plugin, bbCore included, keeps its files in `plugins/bbPlugins/<name>/`. Bukkit has no API for
+  this, so `PluginFolders.relocate` (called from the `BambooPlugin` and `BambooCore` constructors, before anything reads
+  a file) repoints JavaPlugin's private `dataFolder` and `configFile` by reflection; old plugin jars follow too. The old
+  `plugins/<name>` is moved there once (both present: the new one wins, with a warning). If reflection or the move
+  fails, the plugin stays in `plugins/<name>`; nothing is ever split. Consequences: never find other plugins' folders
+  with `getDataFolder().getParentFile()` (that is `plugins/bbPlugins`): use `PluginFolders.serverPluginsFolder`.
+  bStats is created inside `withStandardFolder`, so it keeps reading the server-wide `plugins/bStats` (and its opt-out).
 - Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
 - Anything two plugins need lives in bbCore (API 4): `BambooPlugin` owns `gui()` (gui.yml as a core `GuiConfig`),
   `reloadAll()` (config, messages, gui.yml, then the plugin's `onReload()`), the auto-reload `FileWatcher`
