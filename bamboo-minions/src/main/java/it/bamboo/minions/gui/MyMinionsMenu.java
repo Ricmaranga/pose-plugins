@@ -1,5 +1,6 @@
 package it.bamboo.minions.gui;
 
+import it.bamboo.core.gui.ConfirmGui;
 import it.bamboo.core.gui.GuiButton;
 import it.bamboo.core.gui.GuiConfig;
 import it.bamboo.core.gui.ItemTemplate;
@@ -118,6 +119,24 @@ public final class MyMinionsMenu extends MinionsGui {
         }
     }
 
+    /** Admins: delete a minion for good (also one nobody can reach, e.g. of a type that was removed). */
+    private void confirmDelete(Minion m, String name) {
+        GuiConfig g = plugin.gui();
+        List<String> lore = Text.applyLines(g.lines(MENU + ".delete-confirm.lore", List.of(
+                        "&7{name} &7of &f{owner}", "&7at &f{where}", "&cIts storage and unpaid money are lost.")),
+                "name", name, "owner", m.ownerName(), "where", m.pos().describe());
+        navigate(() -> new ConfirmGui(plugin, viewer, g.string(MENU + ".delete-confirm.title", "&8Delete this minion?"), lore,
+                () -> {
+                    if (plugin.registry().get(m.id()) == m) {
+                        plugin.service().remove(m);
+                        plugin.messages().send(viewer, "remove.done", "name", name, "owner", m.ownerName(), "where", m.pos().describe());
+                        plugin.service().tellRemoved(m.owner(), viewer, 1);
+                    }
+                    new MyMinionsMenu(plugin, viewer, owner, ownerName).open();
+                },
+                () -> new MyMinionsMenu(plugin, viewer, owner, ownerName).open()));
+    }
+
     private void draw(Minion m, int slot) {
         GuiConfig g = plugin.gui();
         MinionService service = plugin.service();
@@ -133,7 +152,11 @@ public final class MyMinionsMenu extends MinionsGui {
         if (m.earnings() > 0) {
             lore.add(Text.apply(g.string(MENU + ".minion.earnings", "&7Auto-sell money: &f{money}"), "money", service.money(m.earnings())));
         }
-        if (admin() && w != null) lore.addAll(g.lines(MENU + ".minion.teleport", List.of("", "&eClick to go there")));
+        if (admin()) {
+            lore.add("");
+            if (w != null) lore.addAll(g.lines(MENU + ".minion.teleport", List.of("&eClick to go there")));
+            lore.addAll(g.lines(MENU + ".minion.delete", List.of("&cShift-right-click to delete it")));
+        }
         String name = Text.apply(g.string(MENU + ".minion.name", "{name} &8[&f{tier}&8]"),
                 "name", type == null ? m.type() : type.name(), "tier", Roman.of(m.tier()));
         GuiButton.Builder b = GuiButton.builder().customItem(item(type == null ? Material.BARRIER : type.icon(), name, lore,
@@ -144,6 +167,7 @@ public final class MyMinionsMenu extends MinionsGui {
                 viewer.teleport(new Location(w, m.pos().x() + 0.5, m.pos().y(), m.pos().z() + 1.5));
             });
         }
+        if (admin()) b.onShiftRight(e -> confirmDelete(m, name));
         setButton(b.build());
     }
 }

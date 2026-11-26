@@ -348,6 +348,12 @@ public final class MinionService {
         plugin.refreshMenus(m);
     }
 
+    /** Tells the owner, if online and not the admin who did it, that an admin deleted {@code count} of their minions. */
+    public void tellRemoved(UUID owner, org.bukkit.command.CommandSender by, int count) {
+        Player p = plugin.getServer().getPlayer(owner);
+        if (p != null && !p.equals(by)) messages().send(p, "remove.yours-removed", "count", count);
+    }
+
     // ------------------------------------------------------------------ storage
 
     /** Moves as much of the storage as fits into the inventory ({@code only}: just that item, at most {@code max}). */

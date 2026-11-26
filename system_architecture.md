@@ -206,6 +206,10 @@
   dirty ones every `autosave-seconds`, all on shutdown. Pick up refuses when the storage plus the minion don't fit in
   the inventory or unpaid auto-sell money can't be paid. A type removed from minions.yml leaves its minions saved
   and dormant.
+- Admin deletion: `/minions remove` (looked at: entity ray trace; `near`, `player`; bulk needs `confirm`) and the
+  list's shift-right-click call `MinionService.remove` (no item, storage and earnings lost). Minions have nothing
+  saved in the world, so unloaded ones are deleted at once. `/spawners remove` uses `SpawnerRemover`: block and data
+  go together, one chunk per tick (loading it), then a flush; owners online are told.
 - In this Bukkit version `Material#isBlock/isItem/isAir` need a server (registries): the file readers use
   `model/Materials`, which skips those checks when there is no server (unit tests).
 

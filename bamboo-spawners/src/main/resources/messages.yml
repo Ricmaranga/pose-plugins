@@ -130,6 +130,16 @@ admin:
   enter-discount-percent: "{prefix}&eType the discount in percent for &f{min}+ &espawners &7(0-100, e.g. 10 or 12.5)&e:"
   invalid-discount: "{prefix}&c'{input}' is not a number from {min} to {max}."
 
+# /spawners remove (admins): deletes spawners for good, block, storage and XP; nothing drops.
+remove:
+  done: "{prefix}&aDeleted the {type} spawner at {where} &7(stack {stack})&a."
+  none: "{prefix}&7No spawners found."
+  confirm: "{prefix}&eThis deletes &f{count} &espawners for good &7({stacked} counting stacks)&e: blocks, storage and XP. To go ahead: &f{command}"
+  started: "{prefix}&7Deleting {count} spawners..."
+  done-many: "{prefix}&aDeleted &f{count} &aspawners."
+  # Sent to the owner, if online.
+  yours-removed: "{prefix}&cAn admin deleted {count} of your spawners."
+
 # Optional translations: entity-names.ZOMBIE: "Zombi", material-names.ROTTEN_FLESH: "Carne marcia"
 entity-names: {}
 material-names: {}

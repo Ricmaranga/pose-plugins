@@ -59,6 +59,16 @@ shop:
   dropped: "{prefix}&eYour inventory was full: the minion is on the ground at your feet."
   empty: "{prefix}&cThe minion shop has nothing for sale."
 
+# /minions remove and the admin list (shift-right-click): deletes minions for good, no item back, storage lost.
+remove:
+  done: "{prefix}&aDeleted {owner}'s {name} &aat {where}."
+  look: "{prefix}&cLook at a minion, or use &f/minions remove near [radius] &cor &f/minions remove player <name>&c."
+  none: "{prefix}&7No minions found."
+  confirm: "{prefix}&eThis deletes &f{count} &eminions for good, with their storage and unpaid money. To go ahead: &f{command}"
+  done-many: "{prefix}&aDeleted &f{count} &aminions."
+  # Sent to the owner, if online.
+  yours-removed: "{prefix}&cAn admin deleted {count} of your minions."
+
 give:
   done: "{prefix}&aGave &f{amount}× {name} &ato &f{player}&a."
   received: "{prefix}&aYou received &f{amount}× {name}&a."

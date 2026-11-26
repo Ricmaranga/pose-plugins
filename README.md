@@ -419,6 +419,9 @@ Main command `/spawners`, aliases `/spawner`, `/pspawners`. `/spawners` alone op
 | `/spawners give <player> <mob> [level] [amount]` | `bbspawners.admin` | Give spawner items (up to 2304) |
 | `/spawners setlevel <level>` | `bbspawners.admin` | Set the level of the spawner you look at |
 | `/spawners setstack <size>` | `bbspawners.admin` | Set its stack size |
+| `/spawners remove` (`delete`) | `bbspawners.admin` | Delete the spawner you look at for good, block included. Nothing drops: no spawner item, no storage, no XP |
+| `/spawners remove near [radius] [confirm]` | `bbspawners.admin` | Every spawner within the radius (default 16, at most 128). The first time it only says how many; add `confirm` to delete them |
+| `/spawners remove player <name> [confirm]` | `bbspawners.admin` | Every spawner the player owns, wherever it is (works from the console). Spawners in unloaded chunks are deleted one chunk per tick, loading the chunk for it |
 | `/spawners unlock <player\|uuid> <id> [amount]` (`grant`) | `bbspawners.admin` | Grant a locked upgrade, console-friendly (store command). Works for offline players |
 | `/spawners lock <player\|uuid> <id>` (`revoke`) | `bbspawners.admin` | Remove an unlock (e.g. after a chargeback). Spawners already upgraded keep their upgrade |
 | `/spawners unlocks <player\|uuid>` | `bbspawners.admin` | List a player's unlocks and credits |
@@ -1615,8 +1618,13 @@ Main command `/minions`, alias `/minion`.
 | `/minions` | `bbminions.use` | Your minions: where they are, how full, their auto-sell money |
 | `/minions shop` | `bbminions.shop` | Buy minions (tier I) |
 | `/minions give <player> <type> [tier] [amount]` | `bbminions.admin` | Give minion items, e.g. `/minions give Steve wheat 3` |
-| `/minions list <player>` | `bbminions.admin` | A player's minions; click one to teleport to it |
+| `/minions list <player>` | `bbminions.admin` | A player's minions; click one to teleport to it, shift-right-click to delete it |
+| `/minions remove` (`delete`) | `bbminions.admin` | Delete the minion you look at for good: no item back, its storage and unpaid auto-sell money are lost |
+| `/minions remove near [radius] [confirm]` | `bbminions.admin` | Every minion within the radius (default 16, at most 128). The first time it only says how many; add `confirm` to delete them |
+| `/minions remove player <name> [confirm]` | `bbminions.admin` | Every minion of the player, loaded or not, including ones of a type that was removed (works from the console) |
 | `/minions reload` | `bbminions.admin` | Reload config.yml, minions.yml, gui.yml and messages.yml |
+
+Deleting is for admins only. An owner who is online is told that an admin deleted their minions or spawners; set `remove.yours-removed` to `""` in the plugin's `messages.yml` to turn that off.
 
 ### 10.4 Permissions
 

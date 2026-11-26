@@ -186,8 +186,15 @@ list:
     earnings: "&7Auto-sell money: &f{money}"
     # Admins only.
     teleport:
-      - ""
       - "&eClick to go there"
+    delete:
+      - "&cShift-right-click to delete it"
+  delete-confirm:
+    title: "&8Delete this minion?"
+    lore:
+      - "&7{name} &7of &f{owner}"
+      - "&7at &f{where}"
+      - "&cIts storage and unpaid money are lost."
 
 # ---------------------------------------------------------------- /minions shop
 

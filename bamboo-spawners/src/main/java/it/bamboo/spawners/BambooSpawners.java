@@ -21,6 +21,7 @@ import it.bamboo.spawners.service.LimitService;
 import it.bamboo.spawners.service.Names;
 import it.bamboo.spawners.service.SellService;
 import it.bamboo.spawners.service.ShopService;
+import it.bamboo.spawners.service.SpawnerRemover;
 import it.bamboo.spawners.service.SpawnerApplier;
 import it.bamboo.spawners.service.SpawnerItems;
 import it.bamboo.spawners.service.SpawnerLifecycle;
@@ -71,6 +72,7 @@ public final class BambooSpawners extends BambooPlugin {
     private SpawnerLifecycle lifecycle;
     private SellService sellService;
     private ShopService shopService;
+    private SpawnerRemover remover;
     private Feedback feedback;
     private BukkitTask autosave;
     private BukkitTask worthCheck;
@@ -129,6 +131,7 @@ public final class BambooSpawners extends BambooPlugin {
         lifecycle = new SpawnerLifecycle(this);
         sellService = new SellService(this);
         shopService = new ShopService(this);
+        remover = new SpawnerRemover(this);
         feedback = new Feedback(this);
 
         List<SpawnerData> loaded = repository.loadAll();
@@ -370,6 +373,10 @@ public final class BambooSpawners extends BambooPlugin {
 
     public ShopService shopService() {
         return shopService;
+    }
+
+    public SpawnerRemover remover() {
+        return remover;
     }
 
     public Feedback feedback() {

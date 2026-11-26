@@ -4,6 +4,7 @@ import it.bamboo.core.command.CommandContext;
 import it.bamboo.core.command.ReloadCommand;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.SubCommand;
+import it.bamboo.core.util.ChunkPos;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.core.util.Players;
 import it.bamboo.spawners.BambooSpawners;
@@ -15,6 +16,7 @@ import it.bamboo.spawners.model.UnlockScope;
 import it.bamboo.spawners.service.UnlockRules;
 import it.bamboo.spawners.service.UnlockService;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.block.Block;
@@ -22,9 +24,11 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * {@code /spawners}. Every admin sub-command works from the console, so stores (Tebex, CraftingStore, ...) can run
@@ -288,6 +292,23 @@ public final class SpawnersCommand {
             }
         });
 
+        cmd.add(new SubCommand("remove", List.of("delete"), "bbspawners.admin", "[near [radius] | player <name>] [confirm]",
+                "Delete spawners for good: block, storage and all", false, 0) {
+            @Override
+            public void execute(CommandContext ctx) {
+                remove(ctx);
+            }
+
+            @Override
+            public List<String> tabComplete(CommandContext ctx) {
+                if (ctx.size() == 1) return BambooCommand.filter(List.of("near", "player"), ctx.arg(0));
+                if (ctx.size() == 2 && "player".equalsIgnoreCase(ctx.arg(0))) return BambooCommand.filter(Players.onlineNames(), ctx.arg(1));
+                if (ctx.size() == 2 && "near".equalsIgnoreCase(ctx.arg(0))) return BambooCommand.filter(List.of("16", "32", "64", "confirm"), ctx.arg(1));
+                if (ctx.size() == 3) return BambooCommand.filter(List.of("confirm"), ctx.arg(2));
+                return List.of();
+            }
+        });
+
         cmd.add(new SubCommand("admin", List.of("editor"), "bbspawners.admin", "", "Open the in-game editor", true, 0) {
             @Override
             public void execute(CommandContext ctx) {
@@ -303,6 +324,91 @@ public final class SpawnersCommand {
     private String describe(UnlockService.Entry e) {
         if (e.permanent()) return plugin.messages().raw("unlock.state-permanent", "permanent");
         return plugin.messages().raw("unlock.state-credits", "{credits} credit(s)").replace("{credits}", String.valueOf(e.credits()));
+    }
+
+    /**
+     * {@code /spawners remove}: the spawner looked at at once; with {@code near [radius]} or {@code player <name>},
+     * first how many it would be, then the deletion when the same command ends with {@code confirm}.
+     */
+    private void remove(CommandContext ctx) {
+        String mode = ctx.arg(0);
+        boolean confirm = ctx.size() > 0 && "confirm".equalsIgnoreCase(ctx.arg(ctx.size() - 1));
+        String usage = "/" + ctx.label() + " remove [near [radius] | player <name>] [confirm]";
+        if ((mode == null || mode.equalsIgnoreCase("near")) && ctx.player() == null) {
+            // The console has no spawner to look at and no place to measure from.
+            ctx.reply("command.usage", "usage", "/" + ctx.label() + " remove player <name> [confirm]");
+            return;
+        }
+        if (mode == null) {
+            SpawnerData d = target(ctx);
+            if (d == null) return;
+            String type = plugin.names().entity(d.type()), where = d.pos().describe();
+            UUID owner = d.owner();
+            plugin.remover().remove(d);
+            plugin.flush(false);
+            ctx.reply("remove.done", "type", type, "where", where, "stack", d.stack());
+            tellOwner(owner, ctx, 1);
+            return;
+        }
+        if (mode.equalsIgnoreCase("near")) {
+            Integer typed = ctx.arg(1) == null ? null : Numbers.parseInt(ctx.arg(1));
+            int radius = Math.max(1, Math.min(128, typed == null ? 16 : typed));
+            Location at = ctx.player().getLocation();
+            removeMany(ctx, near(at, radius), "/" + ctx.label() + " remove near " + radius + " confirm", confirm);
+            return;
+        }
+        if (mode.equalsIgnoreCase("player") && ctx.arg(1) != null && !ctx.arg(1).equalsIgnoreCase("confirm")) {
+            String name = ctx.arg(1);
+            ctx.knownPlayer(name, target -> removeMany(ctx, plugin.registry().ownedBy(target.getUniqueId()),
+                    "/" + ctx.label() + " remove player " + name + " confirm", confirm));
+            return;
+        }
+        ctx.reply("command.usage", "usage", usage);
+    }
+
+    private void removeMany(CommandContext ctx, List<SpawnerData> found, String confirmCommand, boolean confirm) {
+        if (found.isEmpty()) {
+            ctx.reply("remove.none");
+            return;
+        }
+        int stacked = 0;
+        Map<UUID, Integer> owners = new HashMap<>();
+        for (SpawnerData d : found) {
+            stacked += d.stack();
+            if (d.owner() != null) owners.merge(d.owner(), 1, Integer::sum);
+        }
+        if (!confirm) {
+            ctx.reply("remove.confirm", "count", found.size(), "stacked", stacked, "command", confirmCommand);
+            return;
+        }
+        ctx.reply("remove.started", "count", found.size());
+        plugin.remover().removeAll(found, n -> {
+            ctx.reply("remove.done-many", "count", n);
+            owners.forEach((owner, count) -> tellOwner(owner, ctx, count));
+        });
+    }
+
+    /** Spawners within {@code radius} blocks of {@code at}. */
+    private List<SpawnerData> near(Location at, int radius) {
+        List<SpawnerData> out = new ArrayList<>();
+        if (at.getWorld() == null) return out;
+        UUID world = at.getWorld().getUID();
+        int cx = at.getBlockX() >> 4, cz = at.getBlockZ() >> 4, reach = (radius >> 4) + 1;
+        for (int x = cx - reach; x <= cx + reach; x++) {
+            for (int z = cz - reach; z <= cz + reach; z++) {
+                for (SpawnerData d : plugin.registry().inChunk(new ChunkPos(world, x, z))) {
+                    if (d.pos().distanceSquared(at) <= (double) radius * radius) out.add(d);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The owner, if online and not the admin doing it, is told an admin deleted their spawners. */
+    private void tellOwner(UUID owner, CommandContext ctx, int count) {
+        if (owner == null) return;
+        Player p = Bukkit.getPlayer(owner);
+        if (p != null && !p.equals(ctx.sender())) plugin.messages().send(p, "remove.yours-removed", "count", count);
     }
 
     private SpawnerData target(CommandContext ctx) {
