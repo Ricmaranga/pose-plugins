@@ -1,6 +1,8 @@
 package it.bamboo.spawners.config;
 
+import it.bamboo.core.BambooCore;
 import it.bamboo.core.config.YamlFile;
+import it.bamboo.core.economy.Worth;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -34,7 +36,8 @@ public final class SellConfig {
     private final JavaPlugin plugin;
     // Settings file: new options are added, but price and multiplier entries the admin deleted stay deleted.
     private final YamlFile file;
-    private final EssentialsWorth worth;
+    /** bbCore's reader of EssentialsX's worth.yml, shared with every Bamboo plugin that sells. */
+    private final Worth worth;
     private final Map<Material, Double> prices = new EnumMap<>(Material.class);
     private final Map<String, Double> multipliers = new LinkedHashMap<>();
     private boolean enabled = true;
@@ -44,7 +47,7 @@ public final class SellConfig {
     public SellConfig(JavaPlugin plugin) {
         this.plugin = plugin;
         this.file = new YamlFile(plugin, "prices.yml", true, "prices", "multipliers");
-        this.worth = new EssentialsWorth(plugin);
+        this.worth = BambooCore.get().worth();
         parse();
     }
 
@@ -113,7 +116,7 @@ public final class SellConfig {
         return source != Source.BBSPAWNERS;
     }
 
-    public EssentialsWorth worth() {
+    public Worth worth() {
         return worth;
     }
 

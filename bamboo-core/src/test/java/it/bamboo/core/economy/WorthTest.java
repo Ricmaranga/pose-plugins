@@ -1,4 +1,4 @@
-package it.bamboo.spawners.config;
+package it.bamboo.core.economy;
 
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class EssentialsWorthTest {
+/** Reading EssentialsX's worth.yml (shared by every Bamboo plugin that sells). */
+class WorthTest {
 
     @Test
     void readsEssentialsNamesDataValuesAndUnderscoreNames() throws InvalidConfigurationException {
@@ -28,7 +29,7 @@ class EssentialsWorthTest {
                   diamond: 0
                   notanitem: 99
                 """);
-        Map<Material, Double> prices = EssentialsWorth.parse(y);
+        Map<Material, Double> prices = Worth.parse(y);
 
         assertEquals(2.0, prices.get(Material.ROTTEN_FLESH));
         assertEquals(8.5, prices.get(Material.IRON_INGOT));
@@ -43,6 +44,6 @@ class EssentialsWorthTest {
     void missingWorthSectionMeansNoPrices() throws InvalidConfigurationException {
         YamlConfiguration y = new YamlConfiguration();
         y.loadFromString("something: else\n");
-        assertTrue(EssentialsWorth.parse(y).isEmpty());
+        assertTrue(Worth.parse(y).isEmpty());
     }
 }

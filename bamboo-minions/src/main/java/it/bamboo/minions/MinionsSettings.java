@@ -36,6 +36,7 @@ public record MinionsSettings(
         long maxAwayMs,
         boolean sellEnabled,
         String sellCurrency,
+        PriceSource priceSource,
         Map<Material, Double> prices,
         Price autoSellPrice,
         double autoSellRate,
@@ -50,6 +51,16 @@ public record MinionsSettings(
         boolean hologram,
         double hologramHeight,
         Sounds sounds) {
+
+    /** {@code sell.source}: where sell prices come from (the same choice as bbSpawners' prices.yml). */
+    public enum PriceSource {
+        /** EssentialsX's worth.yml when it lists the item, otherwise {@code sell.prices}. */
+        BOTH,
+        /** Only EssentialsX's worth.yml. */
+        ESSENTIALS,
+        /** Only {@code sell.prices}. */
+        BBMINIONS
+    }
 
     /** One fertilizer item: {@code speed}% faster for {@code minutes}. */
     public record Fertilizer(Material item, int speed, int minutes) {
@@ -116,6 +127,7 @@ public record MinionsSettings(
                 maxHours > 0 && Double.isFinite(maxHours) ? (long) (maxHours * 3_600_000L) : 0,
                 c.getBoolean("sell.enabled", true),
                 c.getString("sell.currency", "vault"),
+                priceSource(c.getString("sell.source", "both"), log),
                 Collections.unmodifiableMap(prices),
                 Price.fromConfig(c.get("auto-sell.price")),
                 Math.max(0, Math.min(1, c.getDouble("auto-sell.rate", 0.9))),
@@ -182,6 +194,17 @@ public record MinionsSettings(
         }
     }
 
+    private static PriceSource priceSource(String text, Logger log) {
+        String s = text.trim().toUpperCase(Locale.ROOT);
+        if (s.equals("CONFIG")) return PriceSource.BBMINIONS;
+        try {
+            return PriceSource.valueOf(s);
+        } catch (IllegalArgumentException e) {
+            log.warning("config.yml sell.source: unknown source '" + text + "' (use both, essentials or bbminions); using both.");
+            return PriceSource.BOTH;
+        }
+    }
+
     /** What buying an upgrade costs. */
     public Price upgradePrice(Upgrade u) {
         return switch (u) {
@@ -196,7 +219,7 @@ public record MinionsSettings(
         return s == null ? SoundEffect.NONE : SoundEffect.parse(s.getString(key, ""));
     }
 
-    /** Unit sell price (0 = can't be sold). */
+    /** Unit sell price in {@code sell.prices} (0 = none). Selling goes through {@code SellPrices}, which may ask Essentials. */
     public double price(Material item) {
         return prices.getOrDefault(item, 0.0);
     }

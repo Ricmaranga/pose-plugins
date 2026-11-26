@@ -4,6 +4,7 @@ import it.bamboo.core.compat.ClientVersion;
 import it.bamboo.core.compat.ServerVersion;
 import it.bamboo.core.config.ConfigUpdater;
 import it.bamboo.core.economy.CurrencyRegistry;
+import it.bamboo.core.economy.Worth;
 import it.bamboo.core.gui.GuiListener;
 import it.bamboo.core.gui.GuiManager;
 import it.bamboo.core.hologram.HologramService;
@@ -34,7 +35,7 @@ public final class BambooCore extends JavaPlugin {
      * Bumped whenever a public API is added. Dependents compare against {@link #apiVersion()} (a method, not this
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
-    public static final int API_VERSION = 8; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders, 6: startup message (BambooPlugin#startupSummary), 7: checked reloads (BambooPlugin#reloadChecked, FileWatcher.yamlErrors), 8: OwnedHologram, Hologram#exclude/show(UUID)
+    public static final int API_VERSION = 9; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders, 6: startup message (BambooPlugin#startupSummary), 7: checked reloads (BambooPlugin#reloadChecked, FileWatcher.yamlErrors), 8: OwnedHologram, Hologram#exclude/show(UUID), 9: Worth (Essentials' worth.yml prices)
 
     /** bbCore's plugin id on bstats.org (each Bamboo plugin has its own, see BambooPlugin#bStatsId). */
     private static final int BSTATS_ID = 35284;
@@ -47,6 +48,7 @@ public final class BambooCore extends JavaPlugin {
     private GuiManager guiManager;
     private ChatInput chatInput;
     private CurrencyRegistry currencies;
+    private Worth worth;
     private HologramService holograms;
     private ClientVersion clientVersion;
     private ModuleRegistry modules;
@@ -76,6 +78,9 @@ public final class BambooCore extends JavaPlugin {
         chatInput = new ChatInput(this);
         currencies = new CurrencyRegistry(this);
         currencies.reload();
+        worth = new Worth(this);
+        worth.loadNow();
+        worth.start(tasks);
         holograms = new HologramService(this);
         clientVersion = new ClientVersion(getLogger());
 
@@ -108,6 +113,7 @@ public final class BambooCore extends JavaPlugin {
         if (guiManager != null) guiManager.closeAll();
         if (holograms != null) holograms.removeAll();
         if (chatInput != null) chatInput.clear();
+        if (worth != null) worth.stop();
         if (writer != null) writer.shutdown(Duration.ofSeconds(30));
         instance = null;
     }
@@ -122,6 +128,7 @@ public final class BambooCore extends JavaPlugin {
         chatInput.reload();
         guiManager.setClickCooldownMs(getConfig().getLong("gui.click-cooldown-ms", 150));
         PapiHook.reset();
+        worth.loadNow();
     }
 
     // ------------------------------------------------------------------ access
@@ -165,6 +172,11 @@ public final class BambooCore extends JavaPlugin {
 
     public CurrencyRegistry currencies() {
         return currencies;
+    }
+
+    /** What items sell for in Essentials' worth.yml (the prices of /sell), for plugins that sell items. */
+    public Worth worth() {
+        return worth;
     }
 
     public HologramService holograms() {

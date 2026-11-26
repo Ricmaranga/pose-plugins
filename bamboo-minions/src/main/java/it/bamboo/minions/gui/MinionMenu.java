@@ -107,7 +107,7 @@ public final class MinionMenu extends MinionsGui {
             if (i >= STORAGE.length) break;
             Material item = e.getKey();
             int count = e.getValue();
-            double price = s.sellEnabled() ? s.price(item) : 0;
+            double price = s.sellEnabled() ? plugin.prices().price(item) : 0;
             List<String> lore = new ArrayList<>();
             lore.add(Text.apply(g.string(MENU + ".storage.count", "&7Stored: &f{count}"), "count", Numbers.format(count)));
             if (price > 0) lore.add(Text.apply(g.string(MENU + ".storage.worth", "&7Worth: &f{money}"), "money", service.money(price * count)));
@@ -142,7 +142,7 @@ public final class MinionMenu extends MinionsGui {
                 .toBuilder("stored", Numbers.format(stored)).onClick(ev -> service.collect(viewer, m, null, 0)).build());
 
         if (s.sellEnabled()) {
-            double worth = Production.worth(m.storage(), s::price, 1);
+            double worth = Production.worth(m.storage(), plugin.prices(), 1);
             setButton(g.template(MENU + ".sell", ItemTemplate.of(SELL, Material.GOLD_INGOT, "&6&lSell all",
                             "&7Sells what has a price for &f{money}&7."))
                     .toBuilder("money", service.money(worth)).onClick(ev -> service.sell(viewer, m)).build());

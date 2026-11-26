@@ -113,7 +113,7 @@ public final class MinionService {
         MinionsSettings s = plugin.settings();
         Tier tier = tier(m);
         Production.Rules rules = new Production.Rules(type.seconds(tier), tier.storage(), type.drops(),
-                m.isOn(Upgrade.AUTO_SELL) && s.sellEnabled(), s.autoSellRate(), s::price, s.maxAwayMs(), recipes(m),
+                m.isOn(Upgrade.AUTO_SELL) && s.sellEnabled(), s.autoSellRate(), plugin.prices(), s.maxAwayMs(), recipes(m),
                 m.discarded());
         return Production.advance(m, now, away, rules, rng);
     }
@@ -437,19 +437,20 @@ public final class MinionService {
             fail(p, "sell.unavailable");
             return;
         }
-        double value = Production.worth(m.storage(), s::price, 1);
+        SellPrices prices = plugin.prices();
+        double value = Production.worth(m.storage(), prices, 1);
         if (value <= 0) {
             fail(p, "sell.nothing");
             return;
         }
         int count = 0;
-        for (Map.Entry<Material, Integer> e : m.storage().contents().entrySet()) if (s.price(e.getKey()) > 0) count += e.getValue();
+        for (Map.Entry<Material, Integer> e : m.storage().contents().entrySet()) if (prices.price(e.getKey()) > 0) count += e.getValue();
         // Paid first: if the payment fails the items stay.
         if (!c.deposit(p, value)) {
             fail(p, "sell.failed");
             return;
         }
-        Production.sellAll(m.storage(), s::price, 1);
+        Production.sellAll(m.storage(), prices, 1);
         m.markDirty();
         s.sounds().sell().play(p);
         messages().send(p, "sell.sold", "amount", Numbers.format(count), "money", c.format(value));

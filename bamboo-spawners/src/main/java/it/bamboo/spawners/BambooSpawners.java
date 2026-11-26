@@ -48,7 +48,6 @@ import java.util.List;
 public final class BambooSpawners extends BambooPlugin {
 
     public static final String ADMIN_PERMISSION = "bbspawners.admin";
-    private static final long WORTH_CHECK_TICKS = 100L;
 
     private SpawnersSettings settings;
     private UpgradeConfig upgrades;
@@ -75,7 +74,6 @@ public final class BambooSpawners extends BambooPlugin {
     private SpawnerRemover remover;
     private Feedback feedback;
     private BukkitTask autosave;
-    private BukkitTask worthCheck;
     private HologramLookTracker lookTracker;
     private MobHeads heads;
     private BukkitTask pendingUpgradeSave;
@@ -84,7 +82,7 @@ public final class BambooSpawners extends BambooPlugin {
 
     @Override
     protected int requiredCoreApi() {
-        return 8; // 3: per-player hologram visibility, 4: shared gui.yml, reload and GUI helpers, 5: PluginFolders, 8: OwnedHologram
+        return 9; // 3: per-player hologram visibility, 4: shared gui.yml, reload and GUI helpers, 5: PluginFolders, 8: OwnedHologram, 9: Worth (worth.yml, read by bbCore)
     }
 
     @Override
@@ -155,10 +153,10 @@ public final class BambooSpawners extends BambooPlugin {
         lookTracker.start();
         startAutosave();
         setAutoReload(settings.autoReload);
-        // EssentialsX's worth.yml is outside our folder, so the file watcher doesn't see /setworth: poll it.
-        worthCheck = tasks().timer(() -> {
-            if (sell.usesEssentials()) sell.worth().checkForChanges(tasks(), this::afterSellPricesChange);
-        }, WORTH_CHECK_TICKS, WORTH_CHECK_TICKS);
+        // EssentialsX's worth.yml is outside our folder: bbCore checks it for /setworth and tells us.
+        core().worth().onChange(this, () -> {
+            if (sell.usesEssentials()) afterSellPricesChange();
+        });
 
         // Spawners in chunks that are already loaded (spawn chunks, /reload) never get a ChunkLoadEvent.
         tasks().later(() -> {
@@ -181,7 +179,6 @@ public final class BambooSpawners extends BambooPlugin {
         }
         if (pendingSettingsApply != null) pendingSettingsApply.cancel();
         if (autosave != null) autosave.cancel();
-        if (worthCheck != null) worthCheck.cancel();
         if (ticker != null) ticker.stop();
         if (lookTracker != null) lookTracker.stop();
         if (views != null) views.stop();

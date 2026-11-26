@@ -47,6 +47,13 @@ sell:
   enabled: true
   # Currency of the sell prices (any bbCore currency id; vault = your economy plugin).
   currency: vault
+  # Where each item's price comes from (the same choice as bbSpawners' prices.yml):
+  #   both        EssentialsX's worth.yml (what /sell pays) when it lists the item, otherwise the prices below
+  #   essentials  only worth.yml: items it doesn't list can't be sold
+  #   bbminions   only the prices below
+  # What auto-smelt and auto-block make sells like what it is made of (a hay bale like 9 wheat) when worth.yml lists
+  # that but not the product. Without EssentialsX, both simply uses the prices below. /setworth counts within seconds.
+  source: both
   # Price of one item. Items without a price stay in the minion when it sells.
   prices:
     WHEAT: 1.5

@@ -55,6 +55,11 @@
 - `Price` = list of `Cost(currency, amount)`; parsed from list/map/number YAML; `[]` = free.
 - `Transactions.purchase`: check all, withdraw all (refund partial on failure), run action, refund if action fails.
 - `PriceEditorGui` (core) edits any Price in game; reuse it in every plugin.
+- `Worth` (API 9, `core.worth()`): EssentialsX's `plugins/Essentials/worth.yml`, read straight from the file (no API,
+  any load order; Essentials names like `rottenflesh`, old `'0'`/`'*'` data values and material names). bbCore loads it
+  on enable and on its reload, checks the file every 5 s (modified time + length) and re-reads it async when it changed;
+  a YAML error keeps the old prices. Plugins register `onChange(plugin, runnable)` (main thread; dropped once their
+  plugin is disabled) to refresh what shows prices. It moved here from bbSpawners so every selling plugin reads it once.
 
 ## bbSpawners data model
 - Source of truth: in-memory `SpawnerRegistry` (by pos / chunk / owner) + SQLite (`spawners.db`: spawners, storage,
@@ -232,6 +237,10 @@
   added to minions.yml later is kept. `Production` skips discarded drops before rolling them (by the raw drop, before
   smelting/packing; not counted as lost). Always at least one kept. Free unless `filter.price`: then it is the
   `ITEM_FILTER` upgrade (bought, never switched off, not on the upgrades page).
+- Sell prices (`service/SellPrices`, unit tested): `sell.source` both/essentials/bbminions like bbSpawners'
+  prices.yml, through bbCore's `Worth`. An upgrade product worth.yml doesn't list is priced from its ingredient's
+  worth.yml price (recipes reversed, at most 3 deep) before falling back to `sell.prices`, so auto-smelt/auto-block
+  never change a harvest's value. Everything that sells or shows a price (auto-sell rules, Sell all, the menu) uses it.
 - Admin deletion: `/minions remove` (looked at: entity ray trace; `near`, `player`; bulk needs `confirm`) and the
   list's shift-right-click call `MinionService.remove` (no item, storage and earnings lost). Minions have nothing
   saved in the world, so unloaded ones are deleted at once. `/spawners remove` uses `SpawnerRemover`: block and data

@@ -136,6 +136,7 @@ public final class StartupMessage implements Listener {
         List<String> hooks = new ArrayList<>();
         if (PapiHook.isAvailable()) hooks.add("&fPlaceholderAPI");
         if (core.clientVersion().isViaAvailable()) hooks.add("&fViaVersion");
+        if (core.worth().exists()) hooks.add("&fEssentials worth.yml");
 
         File parent = core.getDataFolder().getAbsoluteFile().getParentFile();
         String folder = parent != null && PluginFolders.PARENT.equalsIgnoreCase(parent.getName())

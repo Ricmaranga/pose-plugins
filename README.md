@@ -712,7 +712,7 @@ prices:                    # price per single item; unlisted or 0 = can't be sol
 | `essentials` | Only `worth.yml`. The `prices` list is ignored; items worth.yml doesn't list can't be sold |
 | `bbspawners` | Only the `prices` list |
 
-With `worth.yml`, `/sell` and spawner storage pay the same for every item, and you keep one price list. bbSpawners reads `plugins/Essentials/worth.yml` directly, so it works in any load order and doesn't need EssentialsX's API. EssentialsX writes that file on `/setworth`. bbSpawners checks it every 5 seconds and re-reads it in the background when it changed, then refreshes the storage values on holograms and menus. A YAML error in worth.yml keeps the previous prices. Both EssentialsX's names (`rottenflesh`, nested `'0'` data values from old files) and material names (`ROTTEN_FLESH`) are understood. Without EssentialsX, `both` simply uses the `prices` list. The console says at startup how many prices came from worth.yml.
+With `worth.yml`, `/sell` and spawner storage pay the same for every item, and you keep one price list. bbCore reads `plugins/Essentials/worth.yml` directly for every Bamboo plugin that sells (bbSpawners and bbMinions, which has the same `source` option), so it works in any load order and doesn't need EssentialsX's API. EssentialsX writes that file on `/setworth`. bbCore checks it every 5 seconds and re-reads it in the background when it changed; bbSpawners then refreshes the storage values on holograms and menus. A YAML error in worth.yml keeps the previous prices. Both EssentialsX's names (`rottenflesh`, nested `'0'` data values from old files) and material names (`ROTTEN_FLESH`) are understood. Without EssentialsX, `both` simply uses the `prices` list. The console says at startup how many prices came from worth.yml.
 
 `currency` and `multipliers` stay in prices.yml either way, so the sell currency and VIP multipliers still apply. `prices.yml` gets new options added automatically, but price and multiplier entries you deleted stay deleted.
 
@@ -1683,6 +1683,7 @@ away:
 sell:
   enabled: true                 # Sell all and auto-sell
   currency: vault               # any bbCore currency
+  source: both                  # both, essentials or bbminions: where prices come from (see below)
   prices: {WHEAT: 1.5, WHEAT_SEEDS: 0.2, CARROT: 1.2, ...}   # items without a price can't be sold
 auto-sell:
   price: [{currency: vault, amount: 15000}]
@@ -1716,7 +1717,17 @@ sounds: {place: ..., pickup: ..., upgrade: ..., sell: ..., fertilize: ..., click
 
 Feeding the same fertilizer adds time. A stronger one replaces a weaker one, and a weaker one is refused while a stronger one is working.
 
-Everything the upgrades make can be sold. Without its own line in `sell.prices`, a smelted item sells like the raw one and a block like the 9 items it is made of. The recipe lists get new entries with updates; to turn one off, set it to `none` rather than deleting it.
+**Prices from EssentialsX's worth.yml.** `sell.source` works like `source` in bbSpawners' `prices.yml` ([Using EssentialsX's worth.yml](#pricesyml)):
+
+| `source` | Price of an item |
+|---|---|
+| `both` (default) | EssentialsX's `worth.yml` when it lists the item, otherwise `sell.prices` |
+| `essentials` | Only `worth.yml`; items it doesn't list can't be sold |
+| `bbminions` | Only `sell.prices` |
+
+So with EssentialsX installed, "Sell all" and auto-sell pay what `/sell` pays, and a `/setworth` counts within 5 seconds (open minion menus update). Without EssentialsX, `both` simply uses `sell.prices`. The console says at startup how many prices came from worth.yml.
+
+Everything the upgrades make can be sold. Without its own price, a smelted item sells like the raw one and a block like the 9 items it is made of. With worth.yml that is worth.yml's price of what it is made of, so if worth.yml lists wheat but not hay bales, a hay bale sells for 9 wheat at the worth.yml price and auto-block never changes what a harvest is worth. The recipe lists get new entries with updates; to turn one off, set it to `none` rather than deleting it.
 
 ### 10.6 minions.yml
 
@@ -1836,7 +1847,7 @@ public final class MyPlugin extends BambooPlugin {
 | `command` | `BambooCommand`, `SubCommand`, `CommandContext`, `ReloadCommand` | Root command with sub-commands, automatic help, permission checks, permission-aware tab completion. `onNoArgsPlayer(permission, player -> ...)` opens a menu on `/name`; `ctx.knownPlayer(input, player -> ...)` resolves an online or offline player without blocking (else `player-unknown`) |
 | `text` | `Messages`, `Text`, `PapiHook` | messages.yml access (`send`, `get`, `lines`, `raw`); colours and `{placeholder}` replacement |
 | `input` | `ChatInput` (`BambooCore.get().chatInput()`) | `prompt(plugin, player, text, onInput, onCancel)` (menus: `ask(...)`); `ChatInput.isClear(text)` for none/clear/default/- |
-| `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game |
+| `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `Worth`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game. `worth().price(material)`: EssentialsX's worth.yml price (null if not listed), read and watched by bbCore once for every plugin; `worth().onChange(plugin, runnable)` runs after a `/setworth` (API 9) |
 | `config` | `YamlFile`, `ConfigUpdater`, `FileWatcher` | Extra YAML files with async save; add new default keys; auto-reload with own-write detection |
 | `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase`, `PlayerFiles<T>` | Ordered background file writes (atomic: temp file + move); SQLite helper; one cached `<uuid>.yml` per player, saved on every change, safe for offline edits |
 | `hologram` | `HologramService`, `Hologram`, `OwnedHologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays. `create(..., false)` + `show(player)` / `hide(player)` = seen only by chosen players (API 3); `exclude(uuid)` hides one from a player while everyone else sees it (API 8). `createOwned(plugin, location, owner, ownerLines, othersLines, visibleByDefault)`: the owner reads one text and everyone else another, e.g. with "Owner: Steve" (API 8). Who sees what is kept across chunk reloads and players logging out and back in |
@@ -1846,7 +1857,7 @@ public final class MyPlugin extends BambooPlugin {
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message, 7 = `reloadChecked()` and `FileWatcher.yamlErrors(folder)`: reloads that skip broken files, 8 = `OwnedHologram`, `Hologram#exclude` and `show(UUID)`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message, 7 = `reloadChecked()` and `FileWatcher.yamlErrors(folder)`: reloads that skip broken files, 8 = `OwnedHologram`, `Hologram#exclude` and `show(UUID)`, 9 = `Worth`: EssentialsX's worth.yml prices). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -1857,7 +1868,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 11.5 Tests
 
-`mvn test` runs 261 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, the item filter, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, where each crop grows (farmland only for wheat, water beside sugar cane, cactus spacing, rows of melon stems with room for the fruit) and the old minions.yml, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 265 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout, reading EssentialsX's worth.yml (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, the item filter, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, where each crop grows (farmland only for wheat, water beside sugar cane, cactus spacing, rows of melon stems with room for the fruit) and the old minions.yml, sell prices from worth.yml and config.yml, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
