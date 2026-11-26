@@ -106,6 +106,30 @@ minion:
     kind: "&8 • &f{item}&7: +{speed}% for {time}"
     active: "&a+{bonus}% speed, {time} left"
     inactive: "&7None"
+  # Next to the storage, for minions that harvest more than one item. {kept} {thrown}
+  filter:
+    slot: 17
+    material: COMPARATOR
+    name: "&b&lItem filter"
+    lore:
+      - "&7Keeps: &a{kept}"
+      - "&7Throws away: &c{thrown}"
+      - ""
+      - "&eClick to choose"
+    none: "nothing"
+  # The same while it still has to be bought (config.yml filter.price). {costs}
+  filter-buy:
+    slot: 17
+    material: COMPARATOR
+    name: "&b&lItem filter &7(not bought)"
+    lore:
+      - "&7Choose which items it keeps:"
+      - "&7only the wheat, not the seeds."
+      - ""
+      - "&7Costs:"
+      - "{costs}"
+      - ""
+      - "&eClick to buy"
   # Opens the upgrades page. {states}: one line per upgrade.
   upgrades:
     slot: 38
@@ -232,6 +256,34 @@ upgrades:
       material: CRAFTING_TABLE
       name: "&7&l{name}: off"
       lore: ["{what}", "", "&eClick to turn it on"]
+
+# ---------------------------------------------------------------- a minion's item filter
+
+# Every item the minion harvests, kept or thrown away (never stored). {item}
+filter:
+  title: "{name} &8» Filter"
+  filler: GRAY_STAINED_GLASS_PANE
+  kept:
+    name: "&a✔ {item}"
+    lore:
+      - "&7Kept."
+      - ""
+      - "&eClick &7throw it away"
+      - "&eShift-click &7keep only this"
+  discarded:
+    name: "&c✘ {item}"
+    lore:
+      - "&7Thrown away: never stored."
+      - ""
+      - "&eClick &7keep it"
+  keep-all:
+    slot: 26
+    material: LIME_DYE
+    name: "&aKeep everything"
+    lore:
+      - "&7Turns the filter off."
+      - ""
+      - "&eClick"
 
 # ---------------------------------------------------------------- /minions
 

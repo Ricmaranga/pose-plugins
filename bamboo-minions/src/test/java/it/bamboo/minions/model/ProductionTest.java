@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 
@@ -24,7 +25,7 @@ class ProductionTest {
     }
 
     private static Production.Rules rules(int capacity, boolean autoSell, double price, long maxAwayMs) {
-        return new Production.Rules(30, capacity, ONE_WHEAT, autoSell, 0.5, item -> price, maxAwayMs, Recipes.NONE);
+        return new Production.Rules(30, capacity, ONE_WHEAT, autoSell, 0.5, item -> price, maxAwayMs, Recipes.NONE, Set.of());
     }
 
     /** The shipped recipes: potatoes and cactus smelt, wheat, melon slices and nether wart pack into blocks. */
@@ -35,7 +36,7 @@ class ProductionTest {
                     Material.NETHER_WART, new Recipes.Compact(Material.NETHER_WART_BLOCK, 9)));
 
     private static Production.Rules crafting(List<Drop> drops, int capacity, Recipes recipes) {
-        return new Production.Rules(30, capacity, drops, false, 1, item -> 0, 0, recipes);
+        return new Production.Rules(30, capacity, drops, false, 1, item -> 0, 0, recipes, Set.of());
     }
 
     private static Production.Result advance(Minion m, long now, Production.Rules rules) {
@@ -216,5 +217,18 @@ class ProductionTest {
         assertEquals(5, s.get(Material.BAKED_POTATO));
         assertEquals(4, s.get(Material.CARROT));
         assertEquals(13, s.total());
+    }
+
+    @Test
+    void theItemFilterThrowsAwayWhatItShouldNotKeep() {
+        List<Drop> wheat = List.of(new Drop(Material.WHEAT, 1, 1, 1), new Drop(Material.WHEAT_SEEDS, 2, 2, 1));
+        Minion m = minion();
+        Production.Result r = Production.advance(m, 300_000, false,
+                new Production.Rules(30, 1000, wheat, false, 1, item -> 0, 0, Recipes.NONE, Set.of(Material.WHEAT_SEEDS)),
+                new SplittableRandom(1));
+        assertEquals(10, r.harvests());
+        assertEquals(10, m.storage().get(Material.WHEAT));
+        assertEquals(0, m.storage().get(Material.WHEAT_SEEDS), "never stored");
+        assertEquals(0, r.lost(), "thrown away on purpose: not lost to a full storage");
     }
 }

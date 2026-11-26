@@ -53,6 +53,7 @@ public final class UpgradesMenu extends MinionsGui {
             case AUTO_SELL -> "Auto-sell";
             case AUTO_SMELT -> "Auto-smelt";
             case AUTO_BLOCK -> "Auto-block";
+            case ITEM_FILTER -> "Item filter";
         });
     }
 
@@ -72,7 +73,7 @@ public final class UpgradesMenu extends MinionsGui {
         GuiConfig g = plugin.gui();
         fillEmpty(g.filler(MENU, Material.GRAY_STAINED_GLASS_PANE));
         for (Upgrade u : Upgrade.values()) {
-            if (u == Upgrade.AUTO_SELL && !plugin.settings().sellEnabled()) continue;
+            if (u == Upgrade.ITEM_FILTER || (u == Upgrade.AUTO_SELL && !plugin.settings().sellEnabled())) continue;
             button(m, type, u);
         }
         setButton(g.back(MENU, BACK).toBuilder().onClick(e -> navigate(() -> new MinionMenu(plugin, viewer, m))).build());
@@ -86,11 +87,13 @@ public final class UpgradesMenu extends MinionsGui {
             case AUTO_SELL -> 11;
             case AUTO_SMELT -> 13;
             case AUTO_BLOCK -> 15;
+            case ITEM_FILTER -> 22;
         };
         Material icon = switch (u) {
             case AUTO_SELL -> Material.HOPPER;
             case AUTO_SMELT -> Material.FURNACE;
             case AUTO_BLOCK -> Material.CRAFTING_TABLE;
+            case ITEM_FILTER -> Material.COMPARATOR;
         };
         if (!plugin.service().useful(type, u)) {
             put(g.number(path + ".slot", slot), item(Material.GRAY_DYE, Text.apply(g.string(MENU + ".useless-name", "&8&l{name}"), "name", name),

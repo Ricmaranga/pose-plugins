@@ -4,6 +4,7 @@ import org.bukkit.Material;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 import java.util.random.RandomGenerator;
 
@@ -27,12 +28,14 @@ public final class Production {
      * @param price     unit price of an item (0 = can't be sold)
      * @param maxAwayMs most time farmed in one go when away; 0 = no limit
      * @param recipes   what auto-smelt and auto-block make of a harvest (only those that are on)
+     * @param discarded drops its item filter throws away: never stored
      */
     public record Rules(double seconds, int capacity, List<Drop> drops, boolean autoSell, double sellRate,
-                        ToDoubleFunction<Material> price, long maxAwayMs, Recipes recipes) {
+                        ToDoubleFunction<Material> price, long maxAwayMs, Recipes recipes, Set<Material> discarded) {
 
         public Rules {
             recipes = recipes == null ? Recipes.NONE : recipes;
+            discarded = discarded == null ? Set.of() : Set.copyOf(discarded);
         }
     }
 
@@ -79,6 +82,7 @@ public final class Production {
                 if (storage.total() >= rules.capacity()) break;
             }
             for (Drop d : rules.drops()) {
+                if (rules.discarded().contains(d.item())) continue; // the item filter throws it away
                 int k = d.roll(rng);
                 if (k > 0) lost += store(storage, d.item(), k, rules.capacity(), rules.recipes());
             }

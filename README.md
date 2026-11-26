@@ -1583,6 +1583,7 @@ Data files, written by the plugin within a second of every change (edit them onl
 5. **Right-click it** to open its menu:
    - **Storage**: what it holds. Click an item to take a stack, shift-click to take all of it, or use *Collect all*.
    - **Sell all**: sells everything that has a price, and the money goes straight to you.
+   - **Item filter** (next to the storage, for minions that harvest more than one item: wheat and seeds, potatoes and poisonous potatoes, beetroots and seeds): what it keeps and what it throws away. Click an item to switch it, shift-click to keep only that one, or use *Keep everything*. Thrown-away items are never stored, so they don't fill its storage; what is already stored stays. It always keeps at least one item. Free unless `filter.price` says otherwise.
    - **Upgrade**: the next tier, with its speed, storage and cost.
    - **Fertilizer**: bone meal makes it 25% faster for 15 minutes, a bone block for 135 minutes. Click to use one from your inventory, or shift-click to use all of them. You can also right-click the minion while holding the fertilizer (sneak to use all).
    - **Upgrades**: a page with three upgrades. Each is bought once per minion and can then be switched on and off for free. The menu says when an upgrade does nothing for that minion's crop, and doesn't sell it.
@@ -1592,7 +1593,7 @@ Data files, written by the plugin within a second of every change (edit them onl
 
      Switching auto-smelt or auto-block on also processes what is already in the storage. They work together: smelted items are packed too if they have a block.
    - **Field**: how many spots it can farm, what soil it needs, and how many farmland spots miss water.
-   - **Pick up**: gives you the minion back as an item. It keeps its tier, its upgrades, its fertilizer time and its harvest count, and its storage goes into your inventory.
+   - **Pick up**: gives you the minion back as an item. It keeps its tier, its upgrades, its item filter, its fertilizer time and its harvest count, and its storage goes into your inventory.
 6. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
 
 A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs ("Needs farmland around it", "Its farmland needs water"). Fewer spots don't make it slower: the field is there for the looks and to make players build one.
@@ -1674,6 +1675,8 @@ auto-sell:
   price: [{currency: vault, amount: 15000}]
   rate: 0.9                     # share of the price it pays
   payout-minutes: 5
+filter:
+  price: []                     # the item filter: [] = free; a price = bought once per minion
 auto-smelt:
   price: [{currency: vault, amount: 10000}]
   items:                        # what becomes what (the vanilla furnace recipes); none turns one off
@@ -1840,7 +1843,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 11.5 Tests
 
-`mvn test` runs 248 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 250 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, the item filter, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 

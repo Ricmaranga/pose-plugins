@@ -167,4 +167,17 @@ class PartsTest {
         assertNull(Recipes.parseCompact("HAY_BLOCK 1"));
         assertNull(Recipes.parseCompact("NOT_A_BLOCK"));
     }
+
+    @Test
+    void theFilterIsRememberedAsWhatItThrowsAway() {
+        Minion m = new Minion(UUID.randomUUID(), UUID.randomUUID(), "Alex", "wheat", 1, new BlockPos(UUID.randomUUID(), 0, 64, 0), 0, null);
+        m.discard(Material.WHEAT_SEEDS, true);
+        assertTrue(m.isDiscarded(Material.WHEAT_SEEDS));
+        assertFalse(m.isDiscarded(Material.WHEAT), "anything else is kept, also drops added to minions.yml later");
+        assertEquals("WHEAT_SEEDS", m.encodeDiscarded());
+        assertEquals(java.util.EnumSet.of(Material.WHEAT_SEEDS, Material.POISONOUS_POTATO),
+                Minion.decodeItems("WHEAT_SEEDS, poisonous_potato,NOT_AN_ITEM"));
+        m.keepAll();
+        assertTrue(m.discarded().isEmpty());
+    }
 }

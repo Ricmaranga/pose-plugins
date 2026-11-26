@@ -103,6 +103,12 @@ auto-block:
     MELON_SLICE: MELON
     NETHER_WART: NETHER_WART_BLOCK
 
+filter:
+  # The item filter of minions that harvest more than one item (wheat and seeds): what they keep and what they
+  # throw away. Thrown-away items are never stored. [] = free for everyone; a price makes it a one-time purchase
+  # per minion, like the upgrades.
+  price: []
+
 fertilizer:
   # Items that make a minion faster for a while: right-click it holding one (sneak to use them all) or use its menu.
   # speed: percent faster (25 = 25% more harvests). The same item adds time; a stronger one replaces a weaker one.

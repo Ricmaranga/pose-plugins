@@ -25,20 +25,20 @@ import java.util.logging.Logger;
 public final class MinionRepository {
 
     private static final String COLUMNS = "id, owner, owner_name, type, tier, world, x, y, z, placed, last_worked, "
-            + "progress, spots, fuel_bonus, fuel_until, auto_sell, auto_sell_on, earnings, harvests, storage, upgrades";
+            + "progress, spots, fuel_bonus, fuel_until, auto_sell, auto_sell_on, earnings, harvests, storage, upgrades, discarded";
 
     /** A minion's row, copied on the main thread so the database thread never reads live objects. */
     public record Snapshot(String id, String owner, String ownerName, String type, int tier, String world, int x, int y,
                            int z, long placed, long lastWorked, double progress, int spots, int fuelBonus,
                            long fuelUntil, boolean autoSell, boolean autoSellOn, double earnings, long harvests,
-                           String storage, String upgrades) {
+                           String storage, String upgrades, String discarded) {
 
         public static Snapshot of(Minion m) {
             BlockPos p = m.pos();
             return new Snapshot(m.id().toString(), m.owner().toString(), m.ownerName(), m.type(), m.tier(),
                     p.world().toString(), p.x(), p.y(), p.z(), m.placed(), m.lastWorked(), m.progress(), m.spots(),
                     m.fuelBonus(), m.fuelUntil(), m.has(Upgrade.AUTO_SELL), m.isOn(Upgrade.AUTO_SELL), m.earnings(),
-                    m.harvests(), m.storage().encode(), m.encodeUpgrades());
+                    m.harvests(), m.storage().encode(), m.encodeUpgrades(), m.encodeDiscarded());
         }
     }
 
@@ -57,11 +57,12 @@ public final class MinionRepository {
                         + "fuel_bonus INTEGER NOT NULL DEFAULT 0, fuel_until INTEGER NOT NULL DEFAULT 0, "
                         + "auto_sell INTEGER NOT NULL DEFAULT 0, auto_sell_on INTEGER NOT NULL DEFAULT 0, "
                         + "earnings REAL NOT NULL DEFAULT 0, harvests INTEGER NOT NULL DEFAULT 0, storage TEXT NOT NULL DEFAULT '', "
-                        + "upgrades TEXT NOT NULL DEFAULT '')");
+                        + "upgrades TEXT NOT NULL DEFAULT '', discarded TEXT NOT NULL DEFAULT '')");
                 s.execute("CREATE INDEX IF NOT EXISTS minions_owner ON minions(owner)");
             }
             // Databases made before the column existed (auto-sell only, in its own columns).
             addColumnIfMissing(c, "upgrades", "TEXT NOT NULL DEFAULT ''");
+            addColumnIfMissing(c, "discarded", "TEXT NOT NULL DEFAULT ''");
             return null;
         });
     }
@@ -82,7 +83,7 @@ public final class MinionRepository {
                             upgrades = Upgrade.AUTO_SELL.id() + (r.getInt("auto_sell_on") != 0 ? ":on" : ":off");
                         }
                         m.load(r.getLong("last_worked"), r.getDouble("progress"), r.getInt("spots"), r.getInt("fuel_bonus"),
-                                r.getLong("fuel_until"), upgrades, r.getDouble("earnings"), r.getLong("harvests"));
+                                r.getLong("fuel_until"), upgrades, r.getString("discarded"), r.getDouble("earnings"), r.getLong("harvests"));
                         out.add(m);
                     } catch (IllegalArgumentException e) {
                         log.warning("Skipped a damaged minion row (" + r.getString("id") + "): " + e.getMessage());
@@ -113,7 +114,7 @@ public final class MinionRepository {
 
     private static void upsert(java.sql.Connection c, List<Snapshot> rows) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT OR REPLACE INTO minions (" + COLUMNS + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (Snapshot s : rows) {
                 int i = 1;
                 ps.setString(i++, s.id());
@@ -136,7 +137,8 @@ public final class MinionRepository {
                 ps.setDouble(i++, s.earnings());
                 ps.setLong(i++, s.harvests());
                 ps.setString(i++, s.storage());
-                ps.setString(i, s.upgrades());
+                ps.setString(i++, s.upgrades());
+                ps.setString(i, s.discarded());
                 ps.addBatch();
             }
             ps.executeBatch();

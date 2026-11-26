@@ -1,6 +1,7 @@
 package it.bamboo.minions.model;
 
 import it.bamboo.core.util.BlockPos;
+import org.bukkit.Material;
 
 import java.util.EnumSet;
 import java.util.Set;
@@ -30,6 +31,8 @@ public final class Minion {
     /** Upgrades bought for it, and those of them that are on. */
     private final Set<Upgrade> upgrades = EnumSet.noneOf(Upgrade.class);
     private final Set<Upgrade> upgradesOn = EnumSet.noneOf(Upgrade.class);
+    /** Drops its filter throws away: never stored. What isn't here is kept, so a drop added later is kept too. */
+    private final Set<Material> discarded = EnumSet.noneOf(Material.class);
     /** Auto-sell money not paid to the owner yet. */
     private double earnings;
     private long harvests;
@@ -166,6 +169,50 @@ public final class Minion {
         return upgrades.isEmpty() ? EnumSet.noneOf(Upgrade.class) : EnumSet.copyOf(upgrades);
     }
 
+    public Set<Material> discarded() {
+        return discarded.isEmpty() ? EnumSet.noneOf(Material.class) : EnumSet.copyOf(discarded);
+    }
+
+    public boolean isDiscarded(Material item) {
+        return discarded.contains(item);
+    }
+
+    /** The filter keeps ({@code false}) or throws away ({@code true}) this drop from now on. */
+    public void discard(Material item, boolean throwAway) {
+        boolean changed = throwAway ? discarded.add(item) : discarded.remove(item);
+        if (changed) dirty = true;
+    }
+
+    /** Filter off: everything kept. */
+    public void keepAll() {
+        if (!discarded.isEmpty()) {
+            discarded.clear();
+            dirty = true;
+        }
+    }
+
+    /** {@code "WHEAT_SEEDS,POISONOUS_POTATO"}, for the database and the item. */
+    public String encodeDiscarded() {
+        return encodeItems(discarded);
+    }
+
+    public static String encodeItems(Set<Material> items) {
+        StringBuilder sb = new StringBuilder();
+        for (Material m : items) sb.append(sb.isEmpty() ? "" : ",").append(m.name());
+        return sb.toString();
+    }
+
+    /** Reads {@link #encodeItems}'s text; unknown items are skipped. */
+    public static Set<Material> decodeItems(String text) {
+        Set<Material> out = EnumSet.noneOf(Material.class);
+        if (text == null || text.isBlank()) return out;
+        for (String part : text.split(",")) {
+            Material m = Material.matchMaterial(part.trim());
+            if (m != null) out.add(m);
+        }
+        return out;
+    }
+
     /** {@code "auto-sell:on,auto-block:off"}, for the database. */
     public String encodeUpgrades() {
         return Upgrade.encode(upgrades, upgradesOn);
@@ -215,7 +262,7 @@ public final class Minion {
 
     /** Restores the fields saved in the database (loading only). */
     public void load(long lastWorked, double progress, int spots, int fuelBonus, long fuelUntil, String upgradesText,
-                     double earnings, long harvests) {
+                     String discardedText, double earnings, long harvests) {
         this.lastWorked = lastWorked;
         progress(progress);
         this.spots = spots;
@@ -224,6 +271,8 @@ public final class Minion {
         this.upgrades.clear();
         this.upgradesOn.clear();
         Upgrade.decode(upgradesText, this.upgrades, this.upgradesOn);
+        this.discarded.clear();
+        this.discarded.addAll(decodeItems(discardedText));
         this.earnings = Double.isFinite(earnings) ? Math.max(0, earnings) : 0;
         this.harvests = Math.max(0, harvests);
         this.dirty = false;

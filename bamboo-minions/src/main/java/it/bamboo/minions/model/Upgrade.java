@@ -11,7 +11,12 @@ public enum Upgrade {
     /** What it harvests comes out of a furnace (potatoes → baked potatoes). */
     AUTO_SMELT,
     /** Packs 9 of an item into its block (wheat → hay bale), so the storage lasts much longer. */
-    AUTO_BLOCK;
+    AUTO_BLOCK,
+    /**
+     * The item filter (which of its drops it keeps), when {@code filter.price} isn't free: bought once, never switched
+     * off. Not on the upgrades page: the filter has its own button.
+     */
+    ITEM_FILTER;
 
     /** "auto-sell": in files, messages and gui.yml. */
     public String id() {

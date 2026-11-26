@@ -14,6 +14,7 @@ import it.bamboo.minions.BambooMinions;
 import it.bamboo.minions.MinionsSettings;
 import it.bamboo.minions.Roman;
 import it.bamboo.minions.Words;
+import it.bamboo.minions.model.Drop;
 import it.bamboo.minions.model.Field;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
@@ -36,6 +37,8 @@ import org.bukkit.permissions.PermissionAttachmentInfo;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
@@ -107,7 +110,8 @@ public final class MinionService {
         MinionsSettings s = plugin.settings();
         Tier tier = tier(m);
         Production.Rules rules = new Production.Rules(type.seconds(tier), tier.storage(), type.drops(),
-                m.isOn(Upgrade.AUTO_SELL) && s.sellEnabled(), s.autoSellRate(), s::price, s.maxAwayMs(), recipes(m));
+                m.isOn(Upgrade.AUTO_SELL) && s.sellEnabled(), s.autoSellRate(), s::price, s.maxAwayMs(), recipes(m),
+                m.discarded());
         return Production.advance(m, now, away, rules, rng);
     }
 
@@ -285,6 +289,7 @@ public final class MinionService {
                 Math.min(info.tier(), plugin.catalog().maxTier()), pos, now, new Storage());
         if (info.fuelMs() > 0 && info.fuelBonus() > 0) m.fuel(info.fuelBonus(), now + info.fuelMs());
         for (Upgrade u : info.upgrades()) m.unlock(u);
+        for (Material item : info.discarded()) m.discard(item, true);
         m.addHarvests(info.harvests());
         registry().add(m);
         plugin.repository().save(List.of(MinionRepository.Snapshot.of(m)), false);
@@ -338,7 +343,7 @@ public final class MinionService {
         long now = System.currentTimeMillis();
         int bonus = m.fuelBonusAt(now);
         MinionItems.Info info = new MinionItems.Info(m.type(), m.tier(), m.upgrades(), bonus,
-                bonus > 0 ? m.fuelUntil() - now : 0, m.harvests());
+                bonus > 0 ? m.fuelUntil() - now : 0, m.harvests(), m.discarded());
         Players.giveOrDrop(p, plugin.items().create(type, info, p), 1);
         remove(m);
         plugin.settings().sounds().pickup().play(p);
@@ -494,7 +499,74 @@ public final class MinionService {
             case AUTO_SELL -> true;
             case AUTO_SMELT -> !r.smeltsFor(type.drops()).isEmpty();
             case AUTO_BLOCK -> !r.blocksFor(type.drops(), false).isEmpty() || !r.blocksFor(type.drops(), true).isEmpty();
+            case ITEM_FILTER -> filterable(type).size() > 1;
         };
+    }
+
+    // ------------------------------------------------------------------ the item filter
+
+    /** The different items this type harvests, in minions.yml's order: what its item filter can keep or throw away. */
+    public static List<Material> filterable(MinionType type) {
+        Set<Material> items = new LinkedHashSet<>();
+        for (Drop d : type.drops()) items.add(d.item());
+        return new ArrayList<>(items);
+    }
+
+    /** Whether the player can use the filter now: it's free ({@code filter.price}) or bought for this minion. */
+    public boolean filterReady(Minion m) {
+        return plugin.settings().filterPrice().isFree() || m.has(Upgrade.ITEM_FILTER);
+    }
+
+    /** Buys the item filter for this minion. */
+    public boolean buyFilter(Player p, Minion m) {
+        if (filterReady(m)) return true;
+        Transactions.Result r = Transactions.purchase(p, plugin.settings().filterPrice(), currencies(), () -> {
+            m.unlock(Upgrade.ITEM_FILTER);
+            return true;
+        });
+        if (!r.ok()) {
+            Transactions.notify(p, r, currencies());
+            plugin.settings().sounds().error().play(p);
+            return false;
+        }
+        plugin.settings().sounds().upgrade().play(p);
+        messages().send(p, "filter.bought");
+        changed(m);
+        return true;
+    }
+
+    /**
+     * Keeps or throws away one drop from now on ({@code only}: keep just this one). What is already stored stays.
+     * It always keeps at least one of the items it harvests.
+     */
+    public void filter(Player p, Minion m, Material item, boolean only) {
+        MinionType type = plugin.catalog().type(m.type());
+        if (type == null || !filterReady(m)) return;
+        if (registry().isActive(m)) advance(m, false); // what it harvested until now, with the old filter
+        List<Material> items = filterable(type);
+        if (only) {
+            for (Material other : items) m.discard(other, other != item);
+        } else if (m.isDiscarded(item)) {
+            m.discard(item, false);
+        } else {
+            int kept = 0;
+            for (Material other : items) if (!m.isDiscarded(other)) kept++;
+            if (kept <= 1) {
+                fail(p, "filter.keep-one");
+                return;
+            }
+            m.discard(item, true);
+        }
+        plugin.settings().sounds().click().play(p);
+        changed(m);
+    }
+
+    /** Filter off: everything is kept again. */
+    public void keepAll(Player p, Minion m) {
+        if (registry().isActive(m)) advance(m, false);
+        m.keepAll();
+        plugin.settings().sounds().click().play(p);
+        changed(m);
     }
 
     /** The recipes of this minion's upgrades that are on. */

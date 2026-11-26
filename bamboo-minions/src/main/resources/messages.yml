@@ -61,6 +61,10 @@ auto-block:
 upgrades:
   useless: "{prefix}&7This minion has nothing to use that upgrade on."
 
+filter:
+  bought: "{prefix}&aItem filter bought: choose which items it keeps."
+  keep-one: "{prefix}&cIt has to keep at least one item."
+
 earnings:
   claimed: "{prefix}&aYou took &f{money} &aof auto-sell money."
   paid: "{prefix}&aYour minions sold crops for &f{money}&a."

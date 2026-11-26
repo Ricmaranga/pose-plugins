@@ -31,7 +31,7 @@ import java.util.UUID;
  * A minion's menu, opened by right-clicking it. Redraws by itself after every harvest.
  * <pre>
  *  ·  ·  ·  · [info] ·  ·  ·  ·
- *  ·  s  s  s  s  s  s  s  ·        what it holds: click takes a stack, shift-click all of it
+ *  ·  s  s  s  s  s  s  s filter    what it holds: click takes a stack, shift-click all of it
  *  ·  ■  ■  ■  ■  ■  ■  ■  ·        how full it is
  *  · collect · sell · upgrade · fertilizer ·
  *  close · upgrades · field · earnings · pick up
@@ -40,7 +40,7 @@ import java.util.UUID;
 public final class MinionMenu extends MinionsGui {
 
     public static final String MENU = "minion";
-    private static final int INFO = 4, COLLECT = 28, SELL = 30, UPGRADE = 32, FERTILIZE = 34,
+    private static final int INFO = 4, FILTER = 17, COLLECT = 28, SELL = 30, UPGRADE = 32, FERTILIZE = 34,
             CLOSE = 36, UPGRADES = 38, FIELD = 40, EARNINGS = 42, PICKUP = 44;
     private static final int[] STORAGE = {10, 11, 12, 13, 14, 15, 16};
     private static final int[] BAR = {19, 20, 21, 22, 23, 24, 25};
@@ -122,6 +122,8 @@ public final class MinionMenu extends MinionsGui {
         if (m.storage().isEmpty()) {
             put(13, item(Material.CHEST, g.string(MENU + ".storage.empty", "&7Nothing harvested yet"), List.of(), false));
         }
+
+        filterButton(m, type);
 
         // ---- how full
         double fill = capacity <= 0 ? 1 : Math.min(1, stored / (double) capacity);
@@ -231,12 +233,37 @@ public final class MinionMenu extends MinionsGui {
                 }).build());
     }
 
+    /** Next to the storage, for a minion that harvests more than one item: what it keeps and what it throws away. */
+    private void filterButton(Minion m, MinionType type) {
+        List<Material> items = MinionService.filterable(type);
+        if (items.size() < 2) return;
+        GuiConfig g = plugin.gui();
+        if (!plugin.service().filterReady(m)) {
+            setButton(g.template(MENU + ".filter-buy", ItemTemplate.of(FILTER, Material.COMPARATOR, "&b&lItem filter &7(not bought)",
+                            "&7Choose which items it keeps:", "&7only the wheat, not the seeds.", "", "&7Costs:", "{costs}", "",
+                            "&eClick to buy"))
+                    .toBuilder("costs", g.costLines(plugin.settings().filterPrice()))
+                    .onClick(ev -> {
+                        if (plugin.service().buyFilter(viewer, m)) navigate(() -> new FilterMenu(plugin, viewer, m));
+                    }).build());
+            return;
+        }
+        List<String> kept = new ArrayList<>(), thrown = new ArrayList<>();
+        for (Material item : items) (m.isDiscarded(item) ? thrown : kept).add(Words.name(item));
+        String none = g.string(MENU + ".filter.none", "nothing");
+        setButton(g.template(MENU + ".filter", ItemTemplate.of(FILTER, Material.COMPARATOR, "&b&lItem filter",
+                        "&7Keeps: &a{kept}", "&7Throws away: &c{thrown}", "", "&eClick to choose"))
+                .toBuilder("kept", String.join(", ", kept), "thrown", thrown.isEmpty() ? none : String.join(", ", thrown))
+                .glow(!thrown.isEmpty())
+                .onClick(ev -> navigate(() -> new FilterMenu(plugin, viewer, m))).build());
+    }
+
     /** The upgrades page: each upgrade bought and on, bought and off, or still to buy. */
     private void upgradesButton(Minion m, MinionType type) {
         GuiConfig g = plugin.gui();
         List<String> states = new ArrayList<>();
         for (Upgrade u : Upgrade.values()) {
-            if (u == Upgrade.AUTO_SELL && !plugin.settings().sellEnabled()) continue;
+            if (u == Upgrade.ITEM_FILTER || (u == Upgrade.AUTO_SELL && !plugin.settings().sellEnabled())) continue;
             String key = !plugin.service().useful(type, u) ? "useless" : m.isOn(u) ? "on" : m.has(u) ? "off" : "locked";
             states.add(Text.apply(g.string(MENU + ".upgrades.state-" + key, switch (key) {
                 case "on" -> "&a✔ {upgrade}";

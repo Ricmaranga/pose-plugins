@@ -98,6 +98,7 @@ class ShippedFilesTest {
         assertEquals(0.9, s.autoSellRate(), 1e-9);
         assertFalse(s.autoSmeltPrice().isFree());
         assertFalse(s.autoBlockPrice().isFree());
+        assertTrue(s.filterPrice().isFree(), "the item filter is free by default");
         assertEquals(Material.BAKED_POTATO, s.recipes().smelt().get(Material.POTATO));
         assertEquals(Material.GREEN_DYE, s.recipes().smelt().get(Material.CACTUS));
         assertEquals(new Recipes.Compact(Material.HAY_BLOCK, 9), s.recipes().blocks().get(Material.WHEAT));

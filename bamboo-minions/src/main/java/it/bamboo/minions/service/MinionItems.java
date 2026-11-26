@@ -8,6 +8,7 @@ import it.bamboo.minions.BambooMinions;
 import it.bamboo.minions.Roman;
 import it.bamboo.minions.Words;
 import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Tier;
 import it.bamboo.minions.model.Upgrade;
@@ -30,20 +31,25 @@ import java.util.Set;
  */
 public final class MinionItems {
 
-    /** What a minion item carries. {@code upgrades}: bought ones; {@code fuelMs}: fertilizer time left when picked up. */
-    public record Info(String type, int tier, Set<Upgrade> upgrades, int fuelBonus, long fuelMs, long harvests) {
+    /**
+     * What a minion item carries. {@code upgrades}: bought ones; {@code fuelMs}: fertilizer time left when picked up;
+     * {@code discarded}: what its item filter throws away.
+     */
+    public record Info(String type, int tier, Set<Upgrade> upgrades, int fuelBonus, long fuelMs, long harvests,
+                       Set<Material> discarded) {
 
         public Info {
             upgrades = upgrades == null || upgrades.isEmpty() ? EnumSet.noneOf(Upgrade.class) : EnumSet.copyOf(upgrades);
+            discarded = discarded == null || discarded.isEmpty() ? EnumSet.noneOf(Material.class) : EnumSet.copyOf(discarded);
         }
 
         public static Info fresh(String type, int tier) {
-            return new Info(type, tier, Set.of(), 0, 0, 0);
+            return new Info(type, tier, Set.of(), 0, 0, 0, Set.of());
         }
     }
 
     private final BambooMinions plugin;
-    private final NamespacedKey typeKey, tierKey, upgradesKey, autoSellKey, fuelBonusKey, fuelMsKey, harvestsKey;
+    private final NamespacedKey typeKey, tierKey, upgradesKey, autoSellKey, fuelBonusKey, fuelMsKey, harvestsKey, discardedKey;
 
     public MinionItems(BambooMinions plugin) {
         this.plugin = plugin;
@@ -54,6 +60,7 @@ public final class MinionItems {
         this.fuelBonusKey = new NamespacedKey(plugin, "minion-fuel-bonus");
         this.fuelMsKey = new NamespacedKey(plugin, "minion-fuel-ms");
         this.harvestsKey = new NamespacedKey(plugin, "minion-harvests");
+        this.discardedKey = new NamespacedKey(plugin, "minion-discarded");
     }
 
     /** @param skin whose face the item shows when the type has no head texture of its own (null = the default head) */
@@ -67,6 +74,7 @@ public final class MinionItems {
                 case AUTO_SELL -> "&a✔ Auto-sell";
                 case AUTO_SMELT -> "&a✔ Auto-smelt";
                 case AUTO_BLOCK -> "&a✔ Auto-block";
+                case ITEM_FILTER -> "&a✔ Item filter";
             }));
         }
         if (info.fuelMs() > 0 && info.fuelBonus() > 0) {
@@ -123,6 +131,7 @@ public final class MinionItems {
             pdc.set(fuelMsKey, PersistentDataType.LONG, info.fuelMs());
         }
         if (info.harvests() > 0) pdc.set(harvestsKey, PersistentDataType.LONG, info.harvests());
+        if (!info.discarded().isEmpty()) pdc.set(discardedKey, PersistentDataType.STRING, Minion.encodeItems(info.discarded()));
     }
 
     /** @return what the item carries, or null if it isn't a minion item */
@@ -139,6 +148,7 @@ public final class MinionItems {
         Set<Upgrade> upgrades = Upgrade.parseList(pdc.get(upgradesKey, PersistentDataType.STRING));
         if (pdc.has(autoSellKey, PersistentDataType.BYTE)) upgrades.add(Upgrade.AUTO_SELL);
         return new Info(type, tier == null ? 1 : Math.max(1, tier), upgrades,
-                bonus == null ? 0 : bonus, fuel == null ? 0 : fuel, harvests == null ? 0 : harvests);
+                bonus == null ? 0 : bonus, fuel == null ? 0 : fuel, harvests == null ? 0 : harvests,
+                Minion.decodeItems(pdc.get(discardedKey, PersistentDataType.STRING)));
     }
 }

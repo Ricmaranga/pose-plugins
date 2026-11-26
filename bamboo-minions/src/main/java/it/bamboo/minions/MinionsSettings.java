@@ -43,6 +43,7 @@ public record MinionsSettings(
         Price autoSmeltPrice,
         Price autoBlockPrice,
         Recipes recipes,
+        Price filterPrice,
         Map<Material, Fertilizer> fertilizers,
         int maxFertilizerMinutes,
         int autosaveSeconds,
@@ -122,6 +123,7 @@ public record MinionsSettings(
                 Price.fromConfig(c.get("auto-smelt.price")),
                 Price.fromConfig(c.get("auto-block.price")),
                 recipes,
+                Price.fromConfig(c.get("filter.price")),
                 Collections.unmodifiableMap(fertilizers),
                 Math.max(1, c.getInt("fertilizer.max-minutes", 1440)),
                 Math.max(10, c.getInt("storage.autosave-seconds", 60)),
@@ -186,6 +188,7 @@ public record MinionsSettings(
             case AUTO_SELL -> autoSellPrice;
             case AUTO_SMELT -> autoSmeltPrice;
             case AUTO_BLOCK -> autoBlockPrice;
+            case ITEM_FILTER -> filterPrice;
         };
     }
 

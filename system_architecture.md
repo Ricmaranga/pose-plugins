@@ -220,6 +220,10 @@
   `Production.process` over the storage. `MinionService.useful` hides upgrades a crop can't use. Prices of what they
   make are derived when `sell.prices` lacks them (that list is ignored by the config updater, the recipes aren't:
   entries are turned off with `none`).
+- Item filter: the minion stores what it throws away (`discarded`, column and item key `minion-discarded`), so a drop
+  added to minions.yml later is kept. `Production` skips discarded drops before rolling them (by the raw drop, before
+  smelting/packing; not counted as lost). Always at least one kept. Free unless `filter.price`: then it is the
+  `ITEM_FILTER` upgrade (bought, never switched off, not on the upgrades page).
 - Admin deletion: `/minions remove` (looked at: entity ray trace; `near`, `player`; bulk needs `confirm`) and the
   list's shift-right-click call `MinionService.remove` (no item, storage and earnings lost). Minions have nothing
   saved in the world, so unloaded ones are deleted at once. `/spawners remove` uses `SpawnerRemover`: block and data
