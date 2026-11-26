@@ -19,6 +19,10 @@ status:
   full: "&cStorage full!"
   no-field: "&cNeeds {soil} around it"
   dry: "&cIts farmland needs water"
+  # Sugar cane with no water right next to the block it grows on. {crop}
+  dry-beside: "&cIts {crop} needs water next to it"
+  # Melon and pumpkin stems with no free spot beside them, cacti next to a block. {crop}
+  no-room: "&cIts {crop} has no room to grow"
   unknown-type: "&cUnknown type"
 
 # The item that places a minion. {name} {tier} {crop} {side} {seconds} {storage} {soil} {extras} {tip}
@@ -35,6 +39,8 @@ item:
     - "{tip}"
   # {tip} for minions that farm on farmland.
   tip: "&8Best on a carpet over water: the water keeps the farmland wet."
+  # {tip} for sugar cane minions.
+  tip-cane: "&8Sugar cane needs water right next to it."
   auto-sell: "&a✔ Auto-sell"
   auto-smelt: "&a✔ Auto-smelt"
   auto-block: "&a✔ Auto-block"
@@ -154,10 +160,18 @@ minion:
       - "&7square around it."
       - "{water}"
       - "&8Fewer spots don't slow it down."
-    # {dry}: farmland spots without water near them (empty when there are none).
+    # {dry}: spots that only miss water or room (empty when there are none).
     dry: "&c{n} of them miss water within 4 blocks"
-    # {water}: for minions that farm on farmland (with field.needs-water).
+    dry-beside: "&c{n} of them miss water right next to them"
+    no-room: "&c{n} of them have no room to grow"
+    # {water}: the rules of its crop. For farmland (with field.needs-water):
     water: "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it."
+    # For sugar cane (with field.needs-water):
+    water-beside: "&7Sugar cane needs water right next\n&7to the block it grows on."
+    # For melons and pumpkins. {fruits} Melons, {fruit-lower} melon
+    stems: "&7{fruits} grow next to their stems:\n&7rows of stems, with the rows between\n&7left free for the {fruit-lower}s."
+    # For cactus:
+    cactus: "&7Cactus grows on every other spot:\n&7nothing may be right next to it."
   earnings:
     slot: 42
     material: EMERALD

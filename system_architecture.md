@@ -197,10 +197,18 @@
   later), removed on unload; stray tagged ones are swept on `EntitiesLoadEvent` unless a live view owns them. A harvest
   is shown by shrinking one crop and growing it back (display interpolation), particles and the crop's own break
   sound. Displays mean nothing to break or dupe: only the soil is real.
-- The soil must already be there (the minion never makes farmland). A spot is usable when its block is air, the
-  block under it is in the type's `soil`, and, for farmland with `field.needs-water`, water is within 4 blocks at
-  the farmland's height or one above (`Field.wet`, the vanilla rule; water, bubble columns, water plants,
-  waterlogged blocks). Placed on top of a carpet, the minion goes into the carpet's block (the classic field: a
+- The soil must already be there (the minion never makes farmland). Where crops go is `model/FieldPlan` (pure, unit
+  tested), by the crop's vanilla rules (`model/Growth`, from `crop`): a spot needs air and soil from the type's `soil`,
+  which `MinionCatalog` cuts down to what the crop grows on in vanilla (one console line lists what it ignored: the
+  first minions.yml had dirt for wheat, to till it). Farmland crops need it wet with `field.needs-water`: water within
+  4 blocks at the farmland's height or one above (`Field.wet`; water, bubble columns, water plants, waterlogged
+  blocks). Sugar cane needs water (or frosted ice) right next to its soil (`Field.beside`). Cactus takes the
+  checkerboard that fits the sand best, without a solid block or lava beside it. Melons and pumpkins: the edge rows are
+  for fruit, then stem rows and fruit rows alternate inwards (rows along x, or along z if that fits the build better);
+  each stem on wet farmland takes a free fruit spot beside it (farmland or `dirt`-tag soil; outer side first), shown as
+  an attached stem facing its fruit. `usable` counts crops and stems with a fruit spot; `dry` and `cramped` (spots that
+  only miss water or room) feed the status texts. `FieldPlan.capacity` is the most a perfect field gives (10 stems on
+  5x5), shown as the field's size. Placed on top of a carpet, the minion goes into the carpet's block (the classic field: a
   carpet on a water block, farmland around, one lower) and stands on it (`getBoundingBox` height < 0.5). On first
   activation after placing, the found spots are planted one by one (3 ticks apart); on chunk load they appear grown.
   Hoe use and buckets near a field rescan it at once; otherwise every 15 s.

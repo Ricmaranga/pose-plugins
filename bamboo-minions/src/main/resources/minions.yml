@@ -12,11 +12,22 @@
 #     crop crop  minion  crop crop      <- the minion's height (it stands on the carpet)
 #     farm farm  water   farm farm      <- one block lower
 #
+# Crops follow the vanilla rules, so a field that works in vanilla works for a minion:
+#   wheat, carrots, potatoes, beetroots  farmland only, wet: water within 4 blocks
+#   melons, pumpkins                     a stem on wet farmland grows its fruit on a free spot next to it (farmland,
+#                                        dirt or grass): the minion plants rows of stems and leaves the rows between
+#                                        free for the fruit, so the same farmland field works
+#   sugar cane                           dirt or sand with water right next to that block
+#   cactus                               sand, on every other spot: nothing may be right next to a cactus
+#   nether wart                          soul sand
+#   sweet berries                        dirt, grass or farmland
+#
 # A type:
 #   name:          shown on its item, hologram and menus
 #   crop:          the block growing in its field (crops are shown fully grown)
 #   soil:          blocks a field spot needs under it, already there (the minion never makes them); the spot
-#                  itself must be air. Farmland must also be wet: water within 4 blocks (see config.yml field)
+#                  itself must be air. Only blocks the crop grows on in vanilla count (wheat never grows on dirt);
+#                  other crops grow on what you list. Water: see config.yml field.needs-water
 #   harvest-time:  multiplier on the tier's seconds (1.3 = harvests take 30% longer)
 #   drops:         what one harvest gives: item, amount (2 or 1-3), chance (optional: 0.05 or 5%)
 #   color:         its leather clothes

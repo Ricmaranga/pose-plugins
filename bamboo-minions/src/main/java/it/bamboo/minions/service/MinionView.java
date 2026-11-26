@@ -7,6 +7,8 @@ import it.bamboo.core.item.Skulls;
 import it.bamboo.minions.BambooMinions;
 import it.bamboo.minions.MinionsSettings;
 import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.FieldPlan;
+import it.bamboo.minions.model.Growth;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import org.bukkit.Bukkit;
@@ -17,8 +19,10 @@ import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Waterlogged;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
@@ -45,10 +49,10 @@ import java.util.random.RandomGenerator;
  * nothing to break, nothing that drops) and its hologram. Spawned when the chunk loads, removed when it unloads;
  * none of it is saved with the world.
  * <p>
- * Crops only appear on soil that is already there (it never makes farmland): the minion looks at its field, and
- * every spot with the right soil, air above and, for farmland, water within 4 blocks gets a crop. Spots it finds
- * after it was placed are planted one by one, the minion turning to each: a seedling that grows. A harvest is shown
- * the same way: the crop breaks (particles, its own sound) and grows back.
+ * Crops only appear where they could grow in vanilla, on soil that is already there (it never makes farmland): see
+ * {@link FieldPlan}. Melons and pumpkins are stems, each bent towards its fruit on the free spot beside it. Spots it
+ * finds after it was placed are planted one by one, the minion turning to each: a seedling that grows. A harvest is
+ * shown the same way: the crop (or fruit) breaks, with particles and its own sound, and grows back.
  */
 public final class MinionView {
 
@@ -56,6 +60,7 @@ public final class MinionView {
             EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final Set<Material> WATER_PLANTS = Set.of(Material.WATER, Material.BUBBLE_COLUMN, Material.KELP,
             Material.KELP_PLANT, Material.SEAGRASS, Material.TALL_SEAGRASS);
+    private static final BlockFace[] SIDES = {BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
     private static final EulerAngle ARM_REST = new EulerAngle(Math.toRadians(-20), 0, Math.toRadians(-10));
     private static final EulerAngle ARM_SWING = new EulerAngle(Math.toRadians(-95), 0, Math.toRadians(-10));
     private static final EulerAngle LEFT_ARM = new EulerAngle(Math.toRadians(-15), 0, Math.toRadians(10));
@@ -67,29 +72,49 @@ public final class MinionView {
     private final BambooMinions plugin;
     private final Minion minion;
     private final MinionType type;
+    private final Growth growth;
     private final List<int[]> offsets;
-    /** One per field spot (same order as {@link #offsets}); null = the spot can't be farmed right now. */
+    /** One per field spot (same order as {@link #offsets}); null = nothing grows there right now. */
     private final Spot[] spots;
+    /** The crop as it looks grown; for melons and pumpkins the stem before it has a fruit. */
     private BlockData crop;
+    /** Melons and pumpkins: the fruit, and the stem once it is bent towards one. */
+    private BlockData fruit;
+    private Material attachedStem;
     private ArmorStand stand;
     /** Its text: the owner's version for the owner, the one saying whose minion it is for everyone else. */
     private OwnedHologram hologram;
     private BukkitTask armTask;
     private boolean alive;
-    /** Farmland spots that only miss water, at the last look. */
-    private int dry;
+    /** At the last look: spots that only miss water, and spots that only miss room ({@link FieldPlan}). */
+    private int dry, cramped;
 
+    /** A crop, or a stem with (or without) room for its fruit on the spot at fx, fz. */
     private static final class Spot {
         final int index, x, y, z;
-        BlockDisplay display;
-        /** When the crop is fully grown (epoch millis): harvests pick grown crops first. */
+        /** The stem's fruit spot; -1 for a crop, or for a stem with no room for a fruit. */
+        final int fruit, fx, fz;
+        /** It gives harvests: a crop, or a stem with room for its fruit. */
+        final boolean harvests;
+        BlockDisplay display, fruitDisplay;
+        /** When it is grown (epoch millis): harvests pick grown crops first. */
         long grownAt;
 
-        Spot(int index, int x, int y, int z) {
+        Spot(int index, int x, int y, int z, int fruit, int fx, int fz, boolean harvests) {
             this.index = index;
             this.x = x;
             this.y = y;
             this.z = z;
+            this.fruit = fruit;
+            this.fx = fx;
+            this.fz = fz;
+            this.harvests = harvests;
+            this.grownAt = harvests ? 0 : Long.MAX_VALUE;
+        }
+
+        void remove() {
+            if (display != null) display.remove();
+            if (fruitDisplay != null) fruitDisplay.remove();
         }
     }
 
@@ -97,6 +122,7 @@ public final class MinionView {
         this.plugin = plugin;
         this.minion = minion;
         this.type = type;
+        this.growth = type.growth();
         this.offsets = Field.offsets(plugin.settings().radius());
         this.spots = new Spot[offsets.size()];
     }
@@ -108,7 +134,13 @@ public final class MinionView {
         World w = minion.pos().bukkitWorld();
         if (w == null) return;
         alive = true;
-        crop = cropData(type.crop());
+        if (growth == Growth.STEM) {
+            crop = cropData(Growth.stem(type.crop()));
+            fruit = Growth.fruit(type.crop()).createBlockData();
+            attachedStem = Growth.attachedStem(type.crop());
+        } else {
+            crop = cropData(type.crop());
+        }
         spawnStand(w);
         MinionsSettings s = plugin.settings();
         if (s.hologram()) {
@@ -158,7 +190,7 @@ public final class MinionView {
         if (stand != null) stand.remove();
         stand = null;
         for (int i = 0; i < spots.length; i++) {
-            if (spots[i] != null && spots[i].display != null) spots[i].display.remove();
+            if (spots[i] != null) spots[i].remove();
             spots[i] = null;
         }
         if (hologram != null) hologram.delete();
@@ -168,7 +200,11 @@ public final class MinionView {
     /** Whether the entity is this minion's armour stand or one of its crops. */
     boolean owns(Entity e) {
         if (stand != null && stand.getUniqueId().equals(e.getUniqueId())) return true;
-        for (Spot s : spots) if (s != null && s.display != null && s.display.getUniqueId().equals(e.getUniqueId())) return true;
+        for (Spot s : spots) {
+            if (s == null) continue;
+            if (s.display != null && s.display.getUniqueId().equals(e.getUniqueId())) return true;
+            if (s.fruitDisplay != null && s.fruitDisplay.getUniqueId().equals(e.getUniqueId())) return true;
+        }
         return false;
     }
 
@@ -193,9 +229,14 @@ public final class MinionView {
         if (hologram != null) hologram.setLines(mine, others);
     }
 
-    /** Farmland spots that only miss water within 4 blocks. */
+    /** Spots that only miss water, at the last look (farmland without water within 4 blocks, dry sugar cane). */
     public int dry() {
         return dry;
+    }
+
+    /** Spots that only miss room, at the last look (a stem with no free spot beside it, a cactus next to a block). */
+    public int cramped() {
+        return cramped;
     }
 
     // ------------------------------------------------------------------ the field
@@ -210,49 +251,61 @@ public final class MinionView {
         World w = minion.pos().bukkitWorld();
         if (w == null || !alive) return;
         MinionsSettings s = plugin.settings();
-        int span = s.radius() + Field.WATER_REACH;
-        boolean[][] water = s.needsWater() && type.soil().contains(Material.FARMLAND) ? waterAround(w, span) : null;
-        int usable = 0, dryNow = 0, planted = 0, x0 = minion.pos().x(), y = minion.pos().y(), z0 = minion.pos().z();
+        FieldPlan plan = FieldPlan.of(growth, type.soil(), s.needsWater(), s.radius(), ground(w, s));
+        int planted = 0, x0 = minion.pos().x(), y = minion.pos().y(), z0 = minion.pos().z();
         for (int i = 0; i < offsets.size(); i++) {
-            int dx = offsets.get(i)[0], dz = offsets.get(i)[1], x = x0 + dx, z = z0 + dz;
-            boolean ok = false;
-            // Never load a chunk to look at a field: a spot in an unloaded one waits for the next look.
-            if (w.isChunkLoaded(x >> 4, z >> 4) && w.getBlockAt(x, y, z).getType().isAir()) {
-                Material soil = w.getBlockAt(x, y - 1, z).getType();
-                if (type.soil().contains(soil)) {
-                    if (soil == Material.FARMLAND && water != null && !Field.wet(water, span, dx, dz)) dryNow++;
-                    else ok = true;
-                }
-            }
+            int want = plan.at(i), fruitAt = Math.max(FieldPlan.PLANT, want);
             Spot spot = spots[i];
-            if (ok) {
-                usable++;
-                if (spot == null) {
-                    spot = spots[i] = new Spot(i, x, y, z);
-                    if (instant) {
-                        if (s.showCrops()) spot.display = spawnCrop(w, spot, 1f);
-                    } else {
-                        plant(spot, 1 + planted++ * PLANT_GAP);
-                    }
-                }
-            } else if (spot != null) {
-                if (spot.display != null) spot.display.remove();
-                spots[i] = null;
+            if (spot != null && (want == FieldPlan.NOTHING || spot.fruit != fruitAt)) {
+                spot.remove();
+                spots[i] = spot = null;
             }
+            if (want == FieldPlan.NOTHING || spot != null) continue;
+            int x = x0 + offsets.get(i)[0], z = z0 + offsets.get(i)[1];
+            int fx = fruitAt >= 0 ? x0 + offsets.get(fruitAt)[0] : x, fz = fruitAt >= 0 ? z0 + offsets.get(fruitAt)[1] : z;
+            spot = spots[i] = new Spot(i, x, y, z, fruitAt, fx, fz, growth != Growth.STEM || fruitAt >= 0);
+            if (instant) showGrown(w, spot);
+            else plant(spot, 1 + planted++ * PLANT_GAP);
         }
-        dry = dryNow;
-        minion.spots(usable);
+        dry = plan.dry();
+        cramped = plan.cramped();
+        minion.spots(plan.usable());
     }
 
-    /** Which columns around the minion have water at the farmland's height or just above (the vanilla rule). */
-    private boolean[][] waterAround(World w, int span) {
+    /** What is at every spot, for the plan: only what this crop's rules look at. */
+    private FieldPlan.Ground[] ground(World w, MinionsSettings s) {
+        int radius = s.radius(), span = radius + Field.WATER_REACH, near = radius + 1;
+        boolean farmland = s.needsWater() && growth.wantsWetFarmland() && type.soil().contains(Material.FARMLAND);
+        boolean cane = s.needsWater() && growth == Growth.CANE, cactus = growth == Growth.CACTUS;
+        boolean[][] wet = farmland ? water(w, span, true) : null, beside = cane ? water(w, near, false) : null;
+        int x0 = minion.pos().x(), y = minion.pos().y(), z0 = minion.pos().z();
+        FieldPlan.Ground[] out = new FieldPlan.Ground[offsets.size()];
+        for (int i = 0; i < out.length; i++) {
+            int dx = offsets.get(i)[0], dz = offsets.get(i)[1], x = x0 + dx, z = z0 + dz;
+            // Never load a chunk to look at a field: a spot in an unloaded one waits for the next look.
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
+            Block spot = w.getBlockAt(x, y, z);
+            out[i] = new FieldPlan.Ground(spot.getType().isAir(), w.getBlockAt(x, y - 1, z).getType(),
+                    wet != null && Field.wet(wet, span, dx, dz), beside != null && Field.beside(beside, near, dx, dz),
+                    cactus && blockBeside(w, spot));
+        }
+        return out;
+    }
+
+    /**
+     * Which columns around the minion have water at the soil's height. {@code above}: or one higher (what keeps
+     * farmland wet), else frosted ice counts too (what sugar cane takes for water).
+     */
+    private boolean[][] water(World w, int span, boolean above) {
         boolean[][] water = new boolean[2 * span + 1][2 * span + 1];
         int x0 = minion.pos().x(), y = minion.pos().y() - 1, z0 = minion.pos().z();
         for (int dx = -span; dx <= span; dx++) {
             for (int dz = -span; dz <= span; dz++) {
                 int x = x0 + dx, z = z0 + dz;
                 if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
-                water[dx + span][dz + span] = isWater(w.getBlockAt(x, y, z)) || isWater(w.getBlockAt(x, y + 1, z));
+                Block b = w.getBlockAt(x, y, z);
+                water[dx + span][dz + span] = isWater(b)
+                        || (above ? isWater(w.getBlockAt(x, y + 1, z)) : b.getType() == Material.FROSTED_ICE);
             }
         }
         return water;
@@ -262,10 +315,35 @@ public final class MinionView {
         return WATER_PLANTS.contains(b.getType()) || (b.getBlockData() instanceof Waterlogged wl && wl.isWaterlogged());
     }
 
-    /** The minion plants a spot after {@code delay} ticks: it turns to it, and a seedling grows there. */
+    /** A solid block (or lava) right next to the spot: a cactus there would break. */
+    private static boolean blockBeside(World w, Block spot) {
+        for (BlockFace f : SIDES) {
+            int x = spot.getX() + f.getModX(), z = spot.getZ() + f.getModZ();
+            if (!w.isChunkLoaded(x >> 4, z >> 4)) continue;
+            Material m = w.getBlockAt(x, spot.getY(), z).getType();
+            if (m.isSolid() || m == Material.LAVA) return true;
+        }
+        return false;
+    }
+
+    /** The chunk just loaded: the field is shown as it was, grown. */
+    private void showGrown(World w, Spot spot) {
+        if (!plugin.settings().showCrops()) return;
+        spot.display = spawnBlock(w, spot.x, spot.z, spot.fruit >= 0 ? attached(spot) : crop, 1f);
+        if (spot.fruit >= 0) spot.fruitDisplay = spawnBlock(w, spot.fx, spot.fz, fruit, 1f);
+    }
+
+    /**
+     * The minion plants a spot after {@code delay} ticks: it turns to it, and a seedling grows there. A stem then puts
+     * out its fruit: it bends towards the spot beside it, where the fruit grows.
+     */
     private void plant(Spot spot, int delay) {
         MinionsSettings s = plugin.settings();
-        spot.grownAt = System.currentTimeMillis() + (delay + 2L + s.regrowTicks()) * 50L + 500;
+        int regrow = s.regrowTicks();
+        if (spot.harvests) {
+            long ticks = delay + 2L + regrow + (spot.fruit >= 0 ? 2L + regrow : 0);
+            spot.grownAt = System.currentTimeMillis() + ticks * 50L + 500;
+        }
         plugin.tasks().later(() -> {
             World w = minion.pos().bukkitWorld();
             if (!alive || w == null || spots[spot.index] != spot) return;
@@ -276,17 +354,36 @@ public final class MinionView {
             }
             if (s.harvestParticles()) w.spawnParticle(Particle.HAPPY_VILLAGER, middle, 4, 0.25, 0.15, 0.25, 0);
             if (s.harvestVolume() > 0) w.playSound(middle, Sound.ITEM_CROP_PLANT, SoundCategory.BLOCKS, s.harvestVolume(), 1f);
-            if (s.showCrops()) {
-                spot.display = spawnCrop(w, spot, SEEDLING);
-                grow(spot.display, s.regrowTicks());
-            }
+            if (!s.showCrops()) return;
+            spot.display = spawnBlock(w, spot.x, spot.z, crop, SEEDLING);
+            grow(spot.display, regrow);
+            if (spot.fruit >= 0) plugin.tasks().later(() -> putOutFruit(spot), regrow + 2L);
         }, delay);
     }
 
-    private BlockDisplay spawnCrop(World w, Spot spot, float scale) {
-        return w.spawn(new Location(w, spot.x, spot.y, spot.z), BlockDisplay.class, d -> {
+    /** A grown stem bends towards the spot beside it, and its fruit grows there. */
+    private void putOutFruit(Spot spot) {
+        World w = minion.pos().bukkitWorld();
+        if (!alive || w == null || spots[spot.index] != spot) return;
+        if (spot.display != null && spot.display.isValid()) spot.display.setBlock(attached(spot));
+        spot.fruitDisplay = spawnBlock(w, spot.fx, spot.fz, fruit, SEEDLING);
+        grow(spot.fruitDisplay, plugin.settings().regrowTicks());
+    }
+
+    /** The stem bent towards its fruit. */
+    private BlockData attached(Spot spot) {
+        BlockData data = attachedStem.createBlockData();
+        if (data instanceof Directional d) {
+            int dx = spot.fx - spot.x, dz = spot.fz - spot.z;
+            d.setFacing(dx > 0 ? BlockFace.EAST : dx < 0 ? BlockFace.WEST : dz > 0 ? BlockFace.SOUTH : BlockFace.NORTH);
+        }
+        return data;
+    }
+
+    private BlockDisplay spawnBlock(World w, int x, int z, BlockData data, float scale) {
+        return w.spawn(new Location(w, x, minion.pos().y(), z), BlockDisplay.class, d -> {
             d.setPersistent(false);
-            d.setBlock(crop);
+            d.setBlock(data);
             d.setViewRange(plugin.settings().viewRange());
             d.setTransformation(size(scale));
             d.getPersistentDataContainer().set(plugin.minionKey(), PersistentDataType.STRING, minion.id().toString());
@@ -318,7 +415,7 @@ public final class MinionView {
 
     // ------------------------------------------------------------------ a harvest
 
-    /** Shows one harvest on a grown crop of the field. */
+    /** Shows one harvest on a grown crop of the field (for melons and pumpkins: on a fruit). */
     void harvest(RandomGenerator rng) {
         World w = minion.pos().bukkitWorld();
         if (w == null || !isValid()) return;
@@ -327,20 +424,22 @@ public final class MinionView {
         for (Spot s : spots) if (s != null && s.grownAt <= now) grown.add(s);
         if (grown.isEmpty()) return; // everything is still growing (just planted): nothing to show
         Spot spot = grown.get(rng.nextInt(grown.size()));
-        Location middle = new Location(w, spot.x + 0.5, spot.y + 0.4, spot.z + 0.5);
+        boolean onFruit = spot.fruit >= 0;
+        BlockData what = onFruit ? fruit : crop;
+        Location middle = new Location(w, (onFruit ? spot.fx : spot.x) + 0.5, spot.y + 0.4, (onFruit ? spot.fz : spot.z) + 0.5);
 
         face(middle);
         swing();
         MinionsSettings s = plugin.settings();
-        if (s.harvestParticles()) w.spawnParticle(Particle.BLOCK, middle, 14, 0.25, 0.2, 0.25, 0, crop);
+        if (s.harvestParticles()) w.spawnParticle(Particle.BLOCK, middle, 14, 0.25, 0.2, 0.25, 0, what);
         if (s.harvestVolume() > 0) {
-            w.playSound(middle, crop.getSoundGroup().getBreakSound(), SoundCategory.BLOCKS, s.harvestVolume(), 0.9f + rng.nextFloat() * 0.2f);
+            w.playSound(middle, what.getSoundGroup().getBreakSound(), SoundCategory.BLOCKS, s.harvestVolume(), 0.9f + rng.nextFloat() * 0.2f);
         }
-        BlockDisplay d = spot.display;
+        spot.grownAt = now + (2L + s.regrowTicks()) * 50L + 500;
+        BlockDisplay d = onFruit ? spot.fruitDisplay : spot.display;
         if (d != null && d.isValid()) {
             d.setInterpolationDuration(0);
             d.setTransformation(size(SEEDLING));
-            spot.grownAt = now + (2L + s.regrowTicks()) * 50L + 500;
             grow(d, s.regrowTicks());
         }
     }

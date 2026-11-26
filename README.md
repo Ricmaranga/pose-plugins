@@ -1570,7 +1570,20 @@ Data files, written by the plugin within a second of every change (edit them onl
 ### 10.1 How it works for players
 
 1. **Get a minion** from `/minions shop` (or from an admin). It is a head item with your face.
-2. **Build its field first.** The field is the 24 blocks around the minion at its own height. Each spot needs air, with the right soil one block lower: farmland for wheat, carrots, potatoes, beetroots, melons and pumpkins, soul sand for nether wart, sand for cactus, and sand, dirt or grass for sugar cane. The minion never makes the soil. Farmland must also be wet, which means water within 4 blocks, as in vanilla. The classic build is a water block in the middle with a carpet on it and farmland all around the water:
+2. **Build its field first.** The field is the 24 blocks around the minion at its own height. Each spot needs air, with the right soil one block lower. The minion never makes the soil, and crops follow the vanilla rules, so a field that would work in vanilla works for a minion:
+
+   | Crop | Grows on | Also needs |
+   |---|---|---|
+   | Wheat, carrots, potatoes, beetroots | farmland only (never dirt) | water within 4 blocks |
+   | Melons, pumpkins | a stem on farmland; the fruit on a free spot next to it, on farmland, dirt or grass | water within 4 blocks of the stem's farmland |
+   | Sugar cane | sand, red sand, dirt or grass | water right next to that block |
+   | Cactus | sand or red sand, on every other spot | nothing right next to it |
+   | Nether wart | soul sand | |
+   | Sweet berries | grass, dirt, podzol, coarse dirt or farmland | |
+
+   Melons and pumpkins leave room for the fruit: the minion plants rows of stems and leaves the rows between free. On the classic 5×5 field the two rows next to the minion are stems and the outer rows and the minion's own row stay free, so each of its 10 stems has a spot for its melon. If you build your own rows (farmland for the stems, dirt for the fruit) the minion follows them, along either side. Cacti grow like a checkerboard, so no two are side by side.
+
+   The classic build is a water block in the middle with a carpet on it and farmland all around the water:
 
    ```
    crop  crop  MINION  crop  crop     ← the minion stands on the carpet
@@ -1578,8 +1591,8 @@ Data files, written by the plugin within a second of every change (edit them onl
    ```
 
    Place the minion on the carpet: it steps onto it, into the carpet's block. On any other block it stands on top of it. Either way, the crops grow at its height and the soil is the layer below.
-3. **It checks its field and plants it.** It turns to each spot with the right soil and plants a seedling there, one after another, and tells you how many spots it found. Spots you till or make wet later are planted at once. A spot that loses its soil, its water or its air loses its crop.
-4. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is. Everyone can see it, and players who don't own the minion also see whose it is.
+3. **It checks its field and plants it.** It turns to each spot with the right soil and plants a seedling there, one after another, and tells you how many spots it found. A melon or pumpkin stem grows first, then bends towards the spot beside it, where its fruit grows. Spots you till or make wet later are planted at once. A spot that loses its soil, its water or its air loses its crop.
+4. **It harvests**: it turns to a crop (a melon or pumpkin, not its stem) and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is. Everyone can see it, and players who don't own the minion also see whose it is.
 5. **Right-click it** to open its menu:
    - **Storage**: what it holds. Click an item to take a stack, shift-click to take all of it, or use *Collect all*.
    - **Sell all**: sells everything that has a price, and the money goes straight to you.
@@ -1592,11 +1605,11 @@ Data files, written by the plugin within a second of every change (edit them onl
      - *Auto-block*: it packs 9 of an item into its block: wheat into hay bales, melon slices into melons, nether wart into nether wart blocks. 30 wheat then take 6 places in its storage instead of 30, so it fills up much later.
 
      Switching auto-smelt or auto-block on also processes what is already in the storage. They work together: smelted items are packed too if they have a block.
-   - **Field**: how many spots it can farm, what soil it needs, and how many farmland spots miss water.
+   - **Field**: how many spots it can farm (for melons and pumpkins, the stems with room for their fruit), what soil it needs, how many spots miss water or room, and its crop's rules.
    - **Pick up**: gives you the minion back as an item. It keeps its tier, its upgrades, its item filter, its fertilizer time and its harvest count, and its storage goes into your inventory.
 6. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
 
-A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs ("Needs farmland around it", "Its farmland needs water"). Fewer spots don't make it slower: the field is there for the looks and to make players build one.
+A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs ("Needs farmland around it", "Its farmland needs water", "Its sugar cane needs water next to it", "Its cactus has no room to grow"). Fewer spots don't make it slower: the field is there for the looks and to make players build one.
 
 Minions keep farming while their chunk is unloaded. What they farmed is added when the chunk loads again (or when the owner opens `/minions`), up to `away.max-hours` (24) at a time. The storage usually fills up long before that.
 
@@ -1660,7 +1673,7 @@ field:
   show-crops: true              # the growing crops (display entities)
   view-range: 0.6               # how far they are seen (1.0 = about 64 blocks)
   regrow-ticks: 40              # the grow-back animation
-  needs-water: true             # farmland counts only with water within 4 blocks (vanilla rule)
+  needs-water: true             # crops need water as in vanilla: farmland within 4 blocks, sugar cane right next to it
   protect-farmland: true        # farmland in fields never turns into dirt and can't be trampled
   harvest-particles: true
   harvest-volume: 0.35          # the crop's break sound (0 = silent)
@@ -1732,9 +1745,11 @@ tiers:
 
 Prices and costs take every form bbCore knows ([2.5](#25-prices-and-currencies)), e.g. `cost: [{currency: playerpoints, amount: 50}]`. Give every drop a sell price in `config.yml`, or it can't be sold.
 
+`soil` can only narrow what the crop grows on in vanilla (the table in [10.1](#101-how-it-works-for-players)), for example sweet berries only on podzol. Blocks the crop can't grow on are ignored, and the console lists them in one line on startup. This matters for servers that have the `minions.yml` of the first bbMinions build, where wheat, carrots, potatoes and beetroots listed `DIRT` and `GRASS_BLOCK` and had `till: true`: tilling is gone, so those entries are ignored now and can be deleted, along with `till`. Delete the file to get the current one. For a melon or pumpkin minion `soil` is where the stems go, always farmland; their fruit grows on farmland or any dirt. A crop the table doesn't list (bamboo, say) grows on exactly the `soil` you give it.
+
 ### 10.7 gui.yml, messages.yml and data
 
-`gui.yml` has the hologram lines, including `hologram.others` (*Owner: Steve*, added for everyone but the owner; `[]` turns it off), the status texts (working, fertilized, full, no field, dry farmland), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
+`gui.yml` has the hologram lines, including `hologram.others` (*Owner: Steve*, added for everyone but the owner; `[]` turns it off), the status texts (working, fertilized, full, no field, dry farmland, sugar cane without water, no room), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
 
 `messages.yml` (prefix `&8[&aMinions&8] &r`) has what players are told when they place, pick up, collect, sell, upgrade and fertilize, and about auto-sell payouts.
 
@@ -1843,7 +1858,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 11.5 Tests
 
-`mvn test` runs 250 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, the item filter, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 261 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, the item filter, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, where each crop grows (farmland only for wheat, water beside sugar cane, cactus spacing, rows of melon stems with room for the fruit) and the old minions.yml, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 

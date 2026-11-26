@@ -35,6 +35,16 @@ public final class Field {
         return false;
     }
 
+    /**
+     * Whether water is right next to the block at {dx, dz} from the minion (what sugar cane needs next to its soil).
+     *
+     * @param water a column per block around the minion, {@code water[dx + span][dz + span]}; span at least radius + 1
+     */
+    public static boolean beside(boolean[][] water, int span, int dx, int dz) {
+        int x = dx + span, z = dz + span;
+        return water[x - 1][z] || water[x + 1][z] || water[x][z - 1] || water[x][z + 1];
+    }
+
     /** The spots as {dx, dz} from the minion, row by row. */
     public static List<int[]> offsets(int radius) {
         List<int[]> out = new ArrayList<>();

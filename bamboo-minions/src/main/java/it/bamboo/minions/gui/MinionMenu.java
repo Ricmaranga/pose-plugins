@@ -12,6 +12,7 @@ import it.bamboo.minions.MinionsSettings;
 import it.bamboo.minions.Roman;
 import it.bamboo.minions.Words;
 import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.Growth;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Production;
@@ -153,17 +154,7 @@ public final class MinionMenu extends MinionsGui {
         setButton(g.close(MENU, CLOSE).toBuilder().onClick(ev -> close()).build());
         upgradesButton(m, type);
 
-        int radius = s.radius(), size = Field.size(radius), spots = Math.max(0, m.spots()), dry = service.dry(m);
-        ItemTemplate field = g.template(MENU + ".field", ItemTemplate.of(FIELD, Material.FARMLAND,
-                "&2&lField", "&7Spots it can farm: &f{spots}&7/&f{size}", "{dry}",
-                "&7Crops grow on &f{soil} &7that is already", "&7there, with air above, in the {side}×{side}",
-                "&7square around it.", "{water}", "&8Fewer spots don't slow it down."));
-        if (spots == 0) field = field.withMaterial(Material.COARSE_DIRT); // (templates are cached: no state in the default)
-        boolean farmland = type.soil().contains(Material.FARMLAND) && s.needsWater();
-        setButton(field.toBuilder("spots", spots, "size", size, "soil", Words.either(type.soil()), "side", Field.side(radius),
-                "dry", dry > 0 ? Text.apply(g.string(MENU + ".field.dry", "&c{n} of them miss water within 4 blocks"), "n", dry) : "",
-                "water", farmland ? g.string(MENU + ".field.water", "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it.") : "")
-                .build());
+        fieldButton(m, type);
 
         if (m.earnings() > 0 || m.has(Upgrade.AUTO_SELL)) {
             setButton(g.template(MENU + ".earnings", ItemTemplate.of(EARNINGS, Material.EMERALD, "&a&lAuto-sell money",
@@ -185,6 +176,47 @@ public final class MinionMenu extends MinionsGui {
                             if (now2 == null || !service.pickUp(viewer, now2)) new MinionMenu(plugin, viewer, m).open();
                         },
                         () -> new MinionMenu(plugin, viewer, m).open()))).build());
+    }
+
+    /** How many spots it farms, why others don't count, and the rules of its crop (water, room). */
+    private void fieldButton(Minion m, MinionType type) {
+        GuiConfig g = plugin.gui();
+        MinionsSettings s = plugin.settings();
+        MinionService service = plugin.service();
+        Growth growth = type.growth();
+        int spots = Math.max(0, m.spots()), dry = service.dry(m), cramped = service.cramped(m);
+        List<String> problems = new ArrayList<>(), rules = new ArrayList<>();
+        if (dry > 0) {
+            problems.add(Text.apply(growth == Growth.CANE
+                    ? g.string(MENU + ".field.dry-beside", "&c{n} of them miss water right next to them")
+                    : g.string(MENU + ".field.dry", "&c{n} of them miss water within 4 blocks"), "n", dry));
+        }
+        if (cramped > 0) problems.add(Text.apply(g.string(MENU + ".field.no-room", "&c{n} of them have no room to grow"), "n", cramped));
+        if (s.needsWater() && growth.wantsWetFarmland() && type.soil().contains(Material.FARMLAND)) {
+            rules.add(g.string(MENU + ".field.water", "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it."));
+        }
+        if (s.needsWater() && growth == Growth.CANE) {
+            rules.add(g.string(MENU + ".field.water-beside", "&7Sugar cane needs water right next\n&7to the block it grows on."));
+        }
+        if (growth == Growth.STEM) {
+            rules.add(Text.apply(g.string(MENU + ".field.stems", "&7{fruits} grow next to their stems:\n"
+                    + "&7rows of stems, with the rows between\n&7left free for the {fruit-lower}s."),
+                    "fruits", Words.name(Growth.fruit(type.crop())) + "s", "fruit-lower", cropName(Growth.fruit(type.crop()))));
+        }
+        if (growth == Growth.CACTUS) {
+            rules.add(g.string(MENU + ".field.cactus", "&7Cactus grows on every other spot:\n&7nothing may be right next to it."));
+        }
+        ItemTemplate field = g.template(MENU + ".field", ItemTemplate.of(FIELD, Material.FARMLAND,
+                "&2&lField", "&7Spots it can farm: &f{spots}&7/&f{size}", "{dry}",
+                "&7Crops grow on &f{soil} &7that is already", "&7there, with air above, in the {side}×{side}",
+                "&7square around it.", "{water}", "&8Fewer spots don't slow it down."));
+        if (spots == 0) field = field.withMaterial(Material.COARSE_DIRT); // (templates are cached: no state in the default)
+        setButton(field.toBuilder("spots", spots, "size", service.fieldSize(type), "soil", Words.either(type.soil()),
+                "side", Field.side(s.radius()), "dry", String.join("\n", problems), "water", String.join("\n", rules)).build());
+    }
+
+    private static String cropName(Material m) {
+        return Words.name(m).toLowerCase(java.util.Locale.ROOT);
     }
 
     private void upgradeButton(Minion m, MinionType type, Tier tier) {

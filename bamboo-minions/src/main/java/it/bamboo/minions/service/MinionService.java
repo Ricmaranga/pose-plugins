@@ -16,6 +16,8 @@ import it.bamboo.minions.Roman;
 import it.bamboo.minions.Words;
 import it.bamboo.minions.model.Drop;
 import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.FieldPlan;
+import it.bamboo.minions.model.Growth;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Production;
@@ -38,9 +40,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.Set;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
@@ -209,13 +212,33 @@ public final class MinionService {
         MinionType type = plugin.catalog().type(m.type());
         if (type == null) return g.string("status.unknown-type", "&cUnknown type");
         return switch (status(m)) {
-            case NO_FIELD -> dry(m) > 0 ? g.string("status.dry", "&cIts farmland needs water")
-                    : Text.apply(g.string("status.no-field", "&cNeeds {soil} around it"), "soil", Words.either(type.soil()));
+            case NO_FIELD -> noField(m, type, g);
             case FULL -> g.string("status.full", "&cStorage full!");
             case WORKING -> Text.apply(g.string(m.fuelBonusAt(System.currentTimeMillis()) > 0 ? "status.fertilized" : "status.working",
                             m.fuelBonusAt(System.currentTimeMillis()) > 0 ? "&a{stored}&7/{capacity} &d✿" : "&a{stored}&7/{capacity}"),
                     "stored", Numbers.format(m.storage().total()), "capacity", Numbers.format(capacity(m)));
         };
+    }
+
+    /** Why it has nothing to farm: its field misses water, or room, or the soil itself. */
+    private String noField(Minion m, MinionType type, GuiConfig g) {
+        if (dry(m) > 0) {
+            return type.growth() == Growth.CANE
+                    ? Text.apply(g.string("status.dry-beside", "&cIts {crop} needs water next to it"), "crop", cropName(type))
+                    : g.string("status.dry", "&cIts farmland needs water");
+        }
+        if (cramped(m) > 0) return Text.apply(g.string("status.no-room", "&cIts {crop} has no room to grow"), "crop", cropName(type));
+        return Text.apply(g.string("status.no-field", "&cNeeds {soil} around it"), "soil", Words.either(type.soil()));
+    }
+
+    /** "sugar cane", "melon". */
+    public static String cropName(MinionType type) {
+        return Words.name(type.crop()).toLowerCase(Locale.ROOT);
+    }
+
+    /** The most spots its field can give it: every spot, every other one for cactus, the stems for melons. */
+    public int fieldSize(MinionType type) {
+        return FieldPlan.capacity(type.growth(), type.soil(), plugin.settings().radius());
     }
 
     /** Money in the sell currency, e.g. "$1,250.00". */
@@ -304,19 +327,29 @@ public final class MinionService {
         }, 1L);
     }
 
-    /** Farmland spots of a loaded minion that only miss water (0 when it isn't loaded). */
+    /** Spots of a loaded minion that only miss water (0 when it isn't loaded). */
     public int dry(Minion m) {
         MinionView v = views.get(m.id());
         return v == null ? 0 : v.dry();
+    }
+
+    /** Spots of a loaded minion that only miss room to grow (0 when it isn't loaded). */
+    public int cramped(Minion m) {
+        MinionView v = views.get(m.id());
+        return v == null ? 0 : v.cramped();
     }
 
     /** What the minion found around it, told to the player who just placed it. */
     private void reportField(Player p, Minion m, MinionType type) {
         int radius = plugin.settings().radius();
         if (m.spots() > 0) {
-            messages().send(p, "place.field-found", "spots", m.spots(), "size", Field.size(radius));
+            messages().send(p, "place.field-found", "spots", m.spots(), "size", fieldSize(type));
         } else if (dry(m) > 0) {
-            messages().send(p, "place.field-dry", "spots", dry(m));
+            messages().send(p, type.growth() == Growth.CANE ? "place.field-dry-beside" : "place.field-dry",
+                    "spots", dry(m), "crop", cropName(type));
+        } else if (cramped(m) > 0) {
+            messages().send(p, type.growth() == Growth.STEM ? "place.field-no-room-stems" : "place.field-no-room",
+                    "crop", cropName(type));
         } else {
             messages().send(p, "place.field-none", "soil", Words.either(type.soil()), "side", Field.side(radius));
         }

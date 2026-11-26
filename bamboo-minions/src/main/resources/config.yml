@@ -25,7 +25,8 @@ field:
   view-range: 0.6
   # Ticks a harvested crop takes to grow back on screen (just the animation; it doesn't change the yield).
   regrow-ticks: 40
-  # Farmland counts only when it is wet: water within 4 blocks, at its height or one above (the vanilla rule).
+  # Crops need water as in vanilla: farmland counts only when it is wet (water within 4 blocks, at its height or one
+  # above), sugar cane only with water right next to the block it grows on. false: no crop needs water.
   # The easy way: a water block in the middle of the field, with a carpet on it for the minion to stand on.
   needs-water: true
   # Farmland in a minion's field never turns back into dirt and can't be trampled.

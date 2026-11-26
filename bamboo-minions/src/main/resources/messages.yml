@@ -6,6 +6,9 @@ place:
   # Right after, what it found around it:
   field-found: "{prefix}&aIt found &f{spots}&a/{size} spots and is planting them."
   field-dry: "{prefix}&eIts farmland is dry: it needs water within 4 blocks. A water block under its carpet does it."
+  field-dry-beside: "{prefix}&eIts {crop} needs water right next to the block it grows on."
+  field-no-room-stems: "{prefix}&eNo room for its {crop}s: each stem needs a free spot next to it, on farmland, dirt or grass."
+  field-no-room: "{prefix}&eIts {crop} has no room: it can't grow right next to a block."
   field-none: "{prefix}&eNowhere to plant yet: it needs {soil} on the {side}×{side} square around it, with air above."
   limit: "{prefix}&cYou can't place more than {limit} minions."
   too-close: "{prefix}&cToo close to another minion: each one needs a {side}×{side} field of its own."

@@ -23,8 +23,6 @@ import java.util.logging.Logger;
  */
 public final class MinionCatalog {
 
-    private static final Set<Material> DEFAULT_SOIL = Set.of(Material.FARMLAND);
-
     private final Map<String, MinionType> types;
     private final List<Tier> tiers;
 
@@ -35,20 +33,26 @@ public final class MinionCatalog {
 
     public static MinionCatalog read(ConfigurationSection root, Logger log) {
         Map<String, MinionType> types = new LinkedHashMap<>();
+        List<String> wrongSoil = new ArrayList<>();
         ConfigurationSection ts = root.getConfigurationSection("types");
         if (ts != null) {
             for (String key : ts.getKeys(false)) {
                 ConfigurationSection s = ts.getConfigurationSection(key);
                 if (s == null) continue;
-                MinionType t = type(key.toLowerCase(Locale.ROOT), s, log);
+                MinionType t = type(key.toLowerCase(Locale.ROOT), s, log, wrongSoil);
                 if (t != null) types.put(t.id(), t);
             }
         }
         if (types.isEmpty()) log.warning("minions.yml has no valid minion types.");
+        if (!wrongSoil.isEmpty()) {
+            log.warning("minions.yml: soil these crops don't grow on in vanilla is ignored (you can delete it from the file): "
+                    + String.join(", ", wrongSoil) + ".");
+        }
         return new MinionCatalog(types, tiers(root.getConfigurationSection("tiers"), log));
     }
 
-    private static MinionType type(String id, ConfigurationSection s, Logger log) {
+    /** @param wrongSoil gets "wheat (DIRT, GRASS_BLOCK)" for soil the crop can't grow on, which is ignored */
+    private static MinionType type(String id, ConfigurationSection s, Logger log, List<String> wrongSoil) {
         String where = "minions.yml types." + id;
         Material crop = Material.matchMaterial(s.getString("crop", ""));
         if (!Materials.isBlock(crop)) {
@@ -61,7 +65,19 @@ public final class MinionCatalog {
             if (Materials.isBlock(m)) soil.add(m);
             else log.warning(where + ".soil: '" + name + "' is not a block; ignored.");
         }
-        if (soil.isEmpty()) soil.addAll(DEFAULT_SOIL);
+        // Vanilla decides: wheat never grows on dirt, even if the file says so (the first minions.yml did, to till it).
+        Growth growth = Growth.of(crop);
+        Set<Material> allowed = growth.allowedSoil();
+        if (allowed != null) {
+            List<String> wrong = new ArrayList<>();
+            for (Material m : soil) {
+                // Dirt is fine for a melon minion: its melons grow there, next to the stems on the farmland.
+                if (!allowed.contains(m) && !(growth == Growth.STEM && Growth.isFruitSoil(m))) wrong.add(m.name());
+            }
+            if (!wrong.isEmpty()) wrongSoil.add(id + " (" + String.join(", ", wrong) + ")");
+            soil.retainAll(allowed);
+        }
+        if (soil.isEmpty()) soil.addAll(growth.defaultSoil());
 
         List<Drop> drops = new ArrayList<>();
         for (Map<?, ?> d : s.getMapList("drops")) {

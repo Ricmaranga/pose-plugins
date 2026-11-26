@@ -8,6 +8,7 @@ import it.bamboo.minions.BambooMinions;
 import it.bamboo.minions.Roman;
 import it.bamboo.minions.Words;
 import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.Growth;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Tier;
@@ -87,8 +88,7 @@ public final class MinionItems {
         Object[] ph = {"name", type.name(), "tier", Roman.of(tier.level()), "crop", Words.name(type.crop()).toLowerCase(),
                 "side", side, "seconds", Words.seconds(type.seconds(tier)), "storage", String.format("%,d", tier.storage()),
                 "soil", Words.either(type.soil()), "extras", String.join("\n", extras),
-                "tip", type.soil().contains(Material.FARMLAND)
-                        ? g.string("item.tip", "&8Best on a carpet over water: the water keeps the farmland wet.") : ""};
+                "tip", tip(type)};
         List<String> lore = new ArrayList<>();
         for (String line : Text.applyLines(g.lines("item.lore", List.of(
                 "&7Farms {crop} on the {side}×{side} field around it.",
@@ -108,6 +108,14 @@ public final class MinionItems {
                 .lore(lore)
                 .hideExtras();
         return b.meta(meta -> write(meta.getPersistentDataContainer(), info)).build();
+    }
+
+    /** {@code {tip}}: how to keep its field watered, for the crops that need water. */
+    private String tip(MinionType type) {
+        GuiConfig g = plugin.gui();
+        if (type.growth() == Growth.CANE) return g.string("item.tip-cane", "&8Sugar cane needs water right next to it.");
+        return type.growth().wantsWetFarmland() && type.soil().contains(Material.FARMLAND)
+                ? g.string("item.tip", "&8Best on a carpet over water: the water keeps the farmland wet.") : "";
     }
 
     private static ItemStack base(MinionType type, OfflinePlayer skin) {

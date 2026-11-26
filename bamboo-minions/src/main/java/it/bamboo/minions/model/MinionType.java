@@ -4,6 +4,8 @@ import it.bamboo.core.economy.Price;
 import org.bukkit.Color;
 import org.bukkit.Material;
 
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -12,7 +14,8 @@ import java.util.Set;
  * gives and how it looks.
  *
  * @param crop        the block shown growing in its field (crops are shown fully grown)
- * @param soil        blocks under a field spot the minion can farm on (it never makes them: they must be there)
+ * @param soil        blocks under a field spot the minion can farm on (it never makes them: they must be there), in
+ *                    minions.yml's order; only blocks its crop grows on in vanilla ({@link Growth#allowedSoil})
  * @param harvestTime multiplier on the tier's seconds (1.5 = harvests take 50% longer)
  * @param head        {@code owner} (the owner's skin), a head texture (base64) or a material worn as the head
  * @param price       the shop price of a tier 1 minion; null = not sold in the shop
@@ -21,9 +24,14 @@ public record MinionType(String id, String name, Material icon, Material crop, S
                          List<Drop> drops, Color color, String head, Price price) {
 
     public MinionType {
-        soil = Set.copyOf(soil);
+        soil = Collections.unmodifiableSet(new LinkedHashSet<>(soil));
         drops = List.copyOf(drops);
         harvestTime = Double.isFinite(harvestTime) ? Math.max(0.1, harvestTime) : 1;
+    }
+
+    /** How its crop grows (the vanilla rules): where in the field it plants. */
+    public Growth growth() {
+        return Growth.of(crop);
     }
 
     /** Seconds between harvests at this tier. */
