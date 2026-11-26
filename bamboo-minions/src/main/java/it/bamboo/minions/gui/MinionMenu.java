@@ -150,13 +150,17 @@ public final class MinionMenu extends MinionsGui {
         setButton(g.close(MENU, CLOSE).toBuilder().onClick(ev -> close()).build());
         if (s.sellEnabled()) autoSellButton(m);
 
-        int radius = s.radius(), size = Field.size(radius), spots = Math.max(0, m.spots());
+        int radius = s.radius(), size = Field.size(radius), spots = Math.max(0, m.spots()), dry = service.dry(m);
         ItemTemplate field = g.template(MENU + ".field", ItemTemplate.of(FIELD, Material.FARMLAND,
-                "&2&lField", "&7Spots it can farm: &f{spots}&7/&f{size}",
-                "&7It farms on &f{soil}&7, with air above,", "&7in the {side}×{side} square around it.",
-                "&7Fewer spots don't slow it down."));
+                "&2&lField", "&7Spots it can farm: &f{spots}&7/&f{size}", "{dry}",
+                "&7Crops grow on &f{soil} &7that is already", "&7there, with air above, in the {side}×{side}",
+                "&7square around it.", "{water}", "&8Fewer spots don't slow it down."));
         if (spots == 0) field = field.withMaterial(Material.COARSE_DIRT); // (templates are cached: no state in the default)
-        setButton(field.toBuilder("spots", spots, "size", size, "soil", Words.either(type.soil()), "side", Field.side(radius)).build());
+        boolean farmland = type.soil().contains(Material.FARMLAND) && s.needsWater();
+        setButton(field.toBuilder("spots", spots, "size", size, "soil", Words.either(type.soil()), "side", Field.side(radius),
+                "dry", dry > 0 ? Text.apply(g.string(MENU + ".field.dry", "&c{n} of them miss water within 4 blocks"), "n", dry) : "",
+                "water", farmland ? g.string(MENU + ".field.water", "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it.") : "")
+                .build());
 
         if (m.earnings() > 0 || m.autoSell()) {
             setButton(g.template(MENU + ".earnings", ItemTemplate.of(EARNINGS, Material.EMERALD, "&a&lAuto-sell money",

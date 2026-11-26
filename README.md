@@ -1560,23 +1560,31 @@ Data files, written by the plugin within a second of every change (edit them onl
 ### 10.1 How it works for players
 
 1. **Get a minion** from `/minions shop` (or from an admin). It is a head item with your face.
-2. **Place it like a block**, in the middle of a 5×5 square of dirt, grass or farmland (soul sand for nether wart, sand for cactus). Its field is the 24 blocks around it at its own height. Each spot needs the right soil under it and air above it. Crops appear on the usable spots, and the minion turns dirt and grass into farmland as it works.
-3. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is.
-4. **Right-click it** to open its menu:
+2. **Build its field first.** The field is the 24 blocks around the minion at its own height. Each spot needs air, with the right soil one block lower: farmland for wheat, carrots, potatoes, beetroots, melons and pumpkins, soul sand for nether wart, sand for cactus, and sand, dirt or grass for sugar cane. The minion never makes the soil. Farmland must also be wet, which means water within 4 blocks, as in vanilla. The classic build is a water block in the middle with a carpet on it and farmland all around the water:
+
+   ```
+   crop  crop  MINION  crop  crop     ← the minion stands on the carpet
+   farm  farm  water   farm  farm     ← one block lower: the water keeps the whole 5×5 wet
+   ```
+
+   Place the minion on the carpet: it steps onto it, into the carpet's block. On any other block it stands on top of it. Either way, the crops grow at its height and the soil is the layer below.
+3. **It checks its field and plants it.** It turns to each spot with the right soil and plants a seedling there, one after another, and tells you how many spots it found. Spots you till or make wet later are planted at once. A spot that loses its soil, its water or its air loses its crop.
+4. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is.
+5. **Right-click it** to open its menu:
    - **Storage**: what it holds. Click an item to take a stack, shift-click to take all of it, or use *Collect all*.
    - **Sell all**: sells everything that has a price, and the money goes straight to you.
    - **Upgrade**: the next tier, with its speed, storage and cost.
    - **Fertilizer**: bone meal makes it 25% faster for 15 minutes, a bone block for 135 minutes. Click to use one from your inventory, or shift-click to use all of them. You can also right-click the minion while holding the fertilizer (sneak to use all).
    - **Auto-sell**: bought once per minion. After that, the storage sells by itself every time it fills up, at 90% of the price. You are paid every 5 minutes while you're online and when you join, or you can take the money at once in the menu.
-   - **Field**: how many spots it can farm and what soil it needs.
+   - **Field**: how many spots it can farm, what soil it needs, and how many farmland spots miss water.
    - **Pick up**: gives you the minion back as an item. It keeps its tier, auto-sell, fertilizer time and harvest count, and its storage goes into your inventory.
-5. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
+6. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
 
-A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs. Fewer spots don't make it slower: the field is there for the looks and to make players build one.
+A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs ("Needs farmland around it", "Its farmland needs water"). Fewer spots don't make it slower: the field is there for the looks and to make players build one.
 
 Minions keep farming while their chunk is unloaded. What they farmed is added when the chunk loads again (or when the owner opens `/minions`), up to `away.max-hours` (24) at a time. The storage usually fills up long before that.
 
-The crops are display entities, not blocks, so they can't be broken, trampled or washed away, and nothing ever drops from them. The soil under them is real: farmland in a field stays wet and can't be trampled. Nobody else can open, rob or pick up your minion; admins can.
+The crops are display entities, not blocks, so they can't be broken, trampled or washed away, and nothing ever drops from them. The soil under them is real. Farmland in a field never turns back into dirt and can't be trampled. Nothing can be built inside or on top of a minion, and the carpet it stands on can't be broken while it's there. Nobody else can open, rob or pick up your minion; admins can.
 
 ### 10.2 Tiers
 
@@ -1631,7 +1639,8 @@ field:
   show-crops: true              # the growing crops (display entities)
   view-range: 0.6               # how far they are seen (1.0 = about 64 blocks)
   regrow-ticks: 40              # the grow-back animation
-  protect-farmland: true        # farmland in fields stays wet and can't be trampled
+  needs-water: true             # farmland counts only with water within 4 blocks (vanilla rule)
+  protect-farmland: true        # farmland in fields never turns into dirt and can't be trampled
   harvest-particles: true
   harvest-volume: 0.35          # the crop's break sound (0 = silent)
 away:
@@ -1669,8 +1678,7 @@ types:
   wheat:
     name: "&eWheat Minion"
     crop: WHEAT                  # the block growing in its field (shown fully grown)
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: true                   # dirt and grass become farmland as it works
+    soil: [FARMLAND]             # under each spot, already there (the minion never makes it)
     harvest-time: 1.0            # times the tier's seconds
     drops:                       # one harvest
       - item: WHEAT
@@ -1690,7 +1698,7 @@ Prices and costs take every form bbCore knows ([2.5](#25-prices-and-currencies))
 
 ### 10.7 gui.yml, messages.yml and data
 
-`gui.yml` has the hologram lines, the status texts (working, fertilized, full, no field), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
+`gui.yml` has the hologram lines, the status texts (working, fertilized, full, no field, dry farmland), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
 
 `messages.yml` (prefix `&8[&aMinions&8] &r`) has what players are told when they place, pick up, collect, sell, upgrade and fertilize, and about auto-sell payouts.
 

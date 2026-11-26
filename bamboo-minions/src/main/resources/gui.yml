@@ -15,9 +15,10 @@ status:
   fertilized: "&a{stored}&7/{capacity} &d✿"
   full: "&cStorage full!"
   no-field: "&cNeeds {soil} around it"
+  dry: "&cIts farmland needs water"
   unknown-type: "&cUnknown type"
 
-# The item that places a minion. {name} {tier} {crop} {side} {seconds} {storage} {soil} {extras}
+# The item that places a minion. {name} {tier} {crop} {side} {seconds} {storage} {soil} {extras} {tip}
 item:
   name: "{name} &8[&f{tier}&8]"
   lore:
@@ -28,6 +29,9 @@ item:
     - "{extras}"
     - ""
     - "&ePlace it in the middle of {soil}."
+    - "{tip}"
+  # {tip} for minions that farm on farmland.
+  tip: "&8Best on a carpet over water: the water keeps the farmland wet."
   auto-sell: "&a✔ Auto-sell"
   fertilizer: "&a✔ Fertilizer: +{bonus}% for {time}"
   harvests: "&7Harvested &f{n} &7times"
@@ -134,9 +138,16 @@ minion:
     name: "&2&lField"
     lore:
       - "&7Spots it can farm: &f{spots}&7/&f{size}"
-      - "&7It farms on &f{soil}&7, with air above,"
-      - "&7in the {side}×{side} square around it."
-      - "&7Fewer spots don't slow it down."
+      - "{dry}"
+      - "&7Crops grow on &f{soil} &7that is already"
+      - "&7there, with air above, in the {side}×{side}"
+      - "&7square around it."
+      - "{water}"
+      - "&8Fewer spots don't slow it down."
+    # {dry}: farmland spots without water near them (empty when there are none).
+    dry: "&c{n} of them miss water within 4 blocks"
+    # {water}: for minions that farm on farmland (with field.needs-water).
+    water: "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it."
   earnings:
     slot: 42
     material: EMERALD

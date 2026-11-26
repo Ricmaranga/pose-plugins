@@ -71,6 +71,9 @@ class ShippedFilesTest {
             }
             previous = t;
         }
+        for (String id : List.of("wheat", "carrot", "potato", "beetroot", "melon", "pumpkin")) {
+            assertEquals(java.util.Set.of(Material.FARMLAND), catalog.type(id).soil(), id + " farms only on farmland that is there");
+        }
         assertEquals("nether_wart", catalog.type("NETHER_WART").id(), "ids ignore case");
         assertNull(catalog.type("diamond"));
         assertEquals(catalog.tier(10), catalog.tier(99), "a tier that is gone falls back to the highest");
@@ -87,6 +90,7 @@ class ShippedFilesTest {
             for (Drop d : t.drops()) assertTrue(s.price(d.item()) > 0, d.item() + " (" + t.id() + ") can be sold");
         }
         assertEquals(2, s.radius());
+        assertTrue(s.needsWater());
         assertEquals(24 * 3_600_000L, s.maxAwayMs());
         assertEquals(2, s.fertilizers().size());
         assertEquals(Material.BONE_BLOCK, s.fertilizerList().get(0).item(), "strongest first");

@@ -89,6 +89,31 @@ class PartsTest {
     }
 
     @Test
+    void oneWaterBlockUnderTheMinionKeepsTheWholeFieldWet() {
+        int radius = 2, span = radius + Field.WATER_REACH;
+        boolean[][] water = new boolean[2 * span + 1][2 * span + 1];
+        for (int[] o : Field.offsets(radius)) assertFalse(Field.wet(water, span, o[0], o[1]), "no water: dry");
+        water[span][span] = true; // the block under its carpet
+        for (int[] o : Field.offsets(radius)) assertTrue(Field.wet(water, span, o[0], o[1]));
+        // Even a 9x9 field (radius 4) is wet from the middle, like a vanilla farm.
+        int big = 4 + Field.WATER_REACH;
+        boolean[][] middle = new boolean[2 * big + 1][2 * big + 1];
+        middle[big][big] = true;
+        for (int[] o : Field.offsets(4)) assertTrue(Field.wet(middle, big, o[0], o[1]));
+    }
+
+    @Test
+    void farmlandMoreThanFourBlocksFromWaterIsDry() {
+        int span = 2 + Field.WATER_REACH;
+        boolean[][] water = new boolean[2 * span + 1][2 * span + 1];
+        water[span + 6][span] = true; // a stream 6 blocks east of the minion
+        assertTrue(Field.wet(water, span, 2, 0), "4 blocks away");
+        assertTrue(Field.wet(water, span, 2, -2), "4 away, diagonally too");
+        assertFalse(Field.wet(water, span, 1, 0), "5 blocks away");
+        assertFalse(Field.wet(water, span, -2, 2));
+    }
+
+    @Test
     void fieldsMayTouchButNotOverlap() {
         UUID w = UUID.randomUUID();
         BlockPos a = new BlockPos(w, 0, 64, 0);

@@ -11,7 +11,28 @@ import java.util.List;
  */
 public final class Field {
 
+    /** How far water keeps farmland wet, sideways (in vanilla: 4 blocks, at the farmland's height or one above). */
+    public static final int WATER_REACH = 4;
+
     private Field() {
+    }
+
+    /**
+     * Whether the farmland at {dx, dz} from the minion is wet: water within {@link #WATER_REACH} blocks of it.
+     *
+     * @param water a column per block around the minion, {@code water[dx + span][dz + span]}: true = water in it
+     * @param span  how far the grid reaches from the minion (radius + {@link #WATER_REACH} covers every spot)
+     */
+    public static boolean wet(boolean[][] water, int span, int dx, int dz) {
+        for (int x = dx - WATER_REACH; x <= dx + WATER_REACH; x++) {
+            int ix = x + span;
+            if (ix < 0 || ix >= water.length) continue;
+            for (int z = dz - WATER_REACH; z <= dz + WATER_REACH; z++) {
+                int iz = z + span;
+                if (iz >= 0 && iz < water[ix].length && water[ix][iz]) return true;
+            }
+        }
+        return false;
     }
 
     /** The spots as {dx, dz} from the minion, row by row. */

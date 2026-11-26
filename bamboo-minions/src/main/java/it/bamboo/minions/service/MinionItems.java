@@ -64,7 +64,9 @@ public final class MinionItems {
         }
         Object[] ph = {"name", type.name(), "tier", Roman.of(tier.level()), "crop", Words.name(type.crop()).toLowerCase(),
                 "side", side, "seconds", Words.seconds(type.seconds(tier)), "storage", String.format("%,d", tier.storage()),
-                "soil", Words.either(type.soil()), "extras", String.join("\n", extras)};
+                "soil", Words.either(type.soil()), "extras", String.join("\n", extras),
+                "tip", type.soil().contains(Material.FARMLAND)
+                        ? g.string("item.tip", "&8Best on a carpet over water: the water keeps the farmland wet.") : ""};
         List<String> lore = new ArrayList<>();
         for (String line : Text.applyLines(g.lines("item.lore", List.of(
                 "&7Farms {crop} on the {side}×{side} field around it.",
@@ -73,7 +75,8 @@ public final class MinionItems {
                 "&7Storage: &f{storage} &7items",
                 "{extras}",
                 "",
-                "&ePlace it in the middle of {soil}.")), ph)) {
+                "&ePlace it in the middle of {soil}.",
+                "{tip}")), ph)) {
             if (!line.isEmpty() || (!lore.isEmpty() && !lore.get(lore.size() - 1).isEmpty())) lore.add(line); // no double gaps
         }
         while (!lore.isEmpty() && lore.get(lore.size() - 1).isEmpty()) lore.remove(lore.size() - 1);

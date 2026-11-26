@@ -23,7 +23,7 @@ import java.util.logging.Logger;
  */
 public final class MinionCatalog {
 
-    private static final Set<Material> DEFAULT_SOIL = Set.of(Material.FARMLAND, Material.DIRT, Material.GRASS_BLOCK);
+    private static final Set<Material> DEFAULT_SOIL = Set.of(Material.FARMLAND);
 
     private final Map<String, MinionType> types;
     private final List<Tier> tiers;
@@ -82,7 +82,7 @@ public final class MinionCatalog {
         if (!Materials.isItem(icon)) icon = drops.get(0).item();
         Price price = s.contains("price") ? Price.fromConfig(s.get("price")) : null;
         String name = s.getString("name", "&f" + Character.toUpperCase(id.charAt(0)) + id.substring(1).replace('_', ' ') + " Minion");
-        return new MinionType(id, name, icon, crop, soil, s.getBoolean("till", true), s.getDouble("harvest-time", 1),
+        return new MinionType(id, name, icon, crop, soil, s.getDouble("harvest-time", 1),
                 drops, color(s.getString("color", ""), where, log), s.getString("head", "owner").trim(), price);
     }
 

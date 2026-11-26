@@ -25,7 +25,10 @@ field:
   view-range: 0.6
   # Ticks a harvested crop takes to grow back on screen (just the animation; it doesn't change the yield).
   regrow-ticks: 40
-  # Farmland in a minion's field stays wet and can't be trampled.
+  # Farmland counts only when it is wet: water within 4 blocks, at its height or one above (the vanilla rule).
+  # The easy way: a water block in the middle of the field, with a carpet on it for the minion to stand on.
+  needs-water: true
+  # Farmland in a minion's field never turns back into dirt and can't be trampled.
   protect-farmland: true
   # The crop breaking when a minion harvests it: particles, and the crop's own break sound at this volume (0 = silent).
   harvest-particles: true

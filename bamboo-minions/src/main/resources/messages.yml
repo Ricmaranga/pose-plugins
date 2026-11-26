@@ -2,7 +2,11 @@
 prefix: "&8[&aMinions&8] &r"
 
 place:
-  placed: "{prefix}&aYour {name} &ais placed &7({count}/{limit})&a. &7Give it {soil} on the {side}×{side} square around it."
+  placed: "{prefix}&aYour {name} &ais placed &7({count}/{limit})&a."
+  # Right after, what it found around it:
+  field-found: "{prefix}&aIt found &f{spots}&a/{size} spots and is planting them."
+  field-dry: "{prefix}&eIts farmland is dry: it needs water within 4 blocks. A water block under its carpet does it."
+  field-none: "{prefix}&eNowhere to plant yet: it needs {soil} on the {side}×{side} square around it, with air above."
   limit: "{prefix}&cYou can't place more than {limit} minions."
   too-close: "{prefix}&cToo close to another minion: each one needs a {side}×{side} field of its own."
   disabled-world: "{prefix}&cMinions can't be placed in this world."

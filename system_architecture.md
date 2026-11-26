@@ -185,8 +185,15 @@
 - Visuals never affect yield: `MinionView` is a small armour stand (owner's head, dyed leather, the tier's hoe), a
   bbCore hologram and one `BlockDisplay` per usable field spot. All are non-persistent, spawned on chunk load (one tick
   later), removed on unload; stray tagged ones are swept on `EntitiesLoadEvent` unless a live view owns them. A harvest
-  is shown by shrinking one crop and growing it back (display interpolation), particles, the crop's own break sound,
-  and tilling dirt/grass if the type farms on farmland. Displays mean nothing to break or dupe: only the soil is real.
+  is shown by shrinking one crop and growing it back (display interpolation), particles and the crop's own break
+  sound. Displays mean nothing to break or dupe: only the soil is real.
+- The soil must already be there (the minion never makes farmland). A spot is usable when its block is air, the
+  block under it is in the type's `soil`, and, for farmland with `field.needs-water`, water is within 4 blocks at
+  the farmland's height or one above (`Field.wet`, the vanilla rule; water, bubble columns, water plants,
+  waterlogged blocks). Placed on top of a carpet, the minion goes into the carpet's block (the classic field: a
+  carpet on a water block, farmland around, one lower) and stands on it (`getBoundingBox` height < 0.5). On first
+  activation after placing, the found spots are planted one by one (3 ticks apart); on chunk load they appear grown.
+  Hoe use and buckets near a field rescan it at once; otherwise every 15 s.
 - Placement goes through `BlockPlaceEvent` (the item is a head) at HIGHEST/ignoreCancelled, so claim plugins decide
   first; the head is always cancelled and the item taken by hand (not in creative). Fields can't overlap at the same
   height (`Field.overlaps`); nothing can be placed in a minion's own block; farmland in fields doesn't fade, dry or get

@@ -113,6 +113,30 @@ public final class MinionRegistry {
         return null;
     }
 
+    /**
+     * Minions whose field this block can change: within {@code reach} blocks sideways, at the height of their crops or
+     * their soil (e.g. water poured near a field, which keeps its farmland wet).
+     */
+    public List<Minion> around(Block block, int reach) {
+        List<Minion> out = new ArrayList<>();
+        int cx = block.getX() >> 4, cz = block.getZ() >> 4, chunks = (reach >> 4) + 1;
+        UUID world = block.getWorld().getUID();
+        for (int x = cx - chunks; x <= cx + chunks; x++) {
+            for (int z = cz - chunks; z <= cz + chunks; z++) {
+                Set<Minion> set = byChunk.get(new ChunkPos(world, x, z));
+                if (set == null) continue;
+                for (Minion m : set) {
+                    BlockPos p = m.pos();
+                    if (Math.abs(block.getX() - p.x()) <= reach && Math.abs(block.getZ() - p.z()) <= reach
+                            && block.getY() >= p.y() - 1 && block.getY() <= p.y()) {
+                        out.add(m);
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     /** Whether a minion at {@code pos} would share field blocks with another one. */
     public boolean overlapsAny(BlockPos pos, int radius) {
         int cx = pos.x() >> 4, cz = pos.z() >> 4, reach = ((2 * radius) >> 4) + 1;

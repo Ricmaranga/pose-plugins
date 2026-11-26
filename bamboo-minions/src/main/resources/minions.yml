@@ -5,11 +5,18 @@
 #  not shown) until you add it back.
 # ===========================================================
 #
+# The field: the minion stands in the middle of a square (5x5 by default) and its crops grow around it, at its own
+# height, on the soil one block lower. The classic build: a water block in the middle with a carpet on it, the
+# minion on the carpet, and farmland all around the water. The one water block keeps the whole field wet.
+#
+#     crop crop  minion  crop crop      <- the minion's height (it stands on the carpet)
+#     farm farm  water   farm farm      <- one block lower
+#
 # A type:
 #   name:          shown on its item, hologram and menus
 #   crop:          the block growing in its field (crops are shown fully grown)
-#   soil:          blocks a field spot needs under it (the spot itself must be air)
-#   till:          dirt and grass in the field become farmland when the minion works them
+#   soil:          blocks a field spot needs under it, already there (the minion never makes them); the spot
+#                  itself must be air. Farmland must also be wet: water within 4 blocks (see config.yml field)
 #   harvest-time:  multiplier on the tier's seconds (1.3 = harvests take 30% longer)
 #   drops:         what one harvest gives: item, amount (2 or 1-3), chance (optional: 0.05 or 5%)
 #   color:         its leather clothes
@@ -22,8 +29,7 @@ types:
   wheat:
     name: "&eWheat Minion"
     crop: WHEAT
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: true
+    soil: [FARMLAND]
     harvest-time: 1.0
     drops:
       - item: WHEAT
@@ -36,8 +42,7 @@ types:
   carrot:
     name: "&6Carrot Minion"
     crop: CARROTS
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: true
+    soil: [FARMLAND]
     harvest-time: 1.0
     drops:
       - item: CARROT
@@ -48,8 +53,7 @@ types:
   potato:
     name: "&ePotato Minion"
     crop: POTATOES
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: true
+    soil: [FARMLAND]
     harvest-time: 1.0
     drops:
       - item: POTATO
@@ -63,8 +67,7 @@ types:
   beetroot:
     name: "&cBeetroot Minion"
     crop: BEETROOTS
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: true
+    soil: [FARMLAND]
     harvest-time: 1.0
     drops:
       - item: BEETROOT
@@ -77,8 +80,7 @@ types:
   melon:
     name: "&aMelon Minion"
     crop: MELON
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: false
+    soil: [FARMLAND]
     harvest-time: 1.3
     drops:
       - item: MELON_SLICE
@@ -89,8 +91,7 @@ types:
   pumpkin:
     name: "&6Pumpkin Minion"
     crop: PUMPKIN
-    soil: [FARMLAND, DIRT, GRASS_BLOCK]
-    till: false
+    soil: [FARMLAND]
     harvest-time: 1.3
     drops:
       - item: PUMPKIN
@@ -102,7 +103,6 @@ types:
     name: "&aSugar Cane Minion"
     crop: SUGAR_CANE
     soil: [SAND, RED_SAND, DIRT, GRASS_BLOCK]
-    till: false
     harvest-time: 1.1
     drops:
       - item: SUGAR_CANE
@@ -114,7 +114,6 @@ types:
     name: "&2Cactus Minion"
     crop: CACTUS
     soil: [SAND, RED_SAND]
-    till: false
     harvest-time: 1.1
     drops:
       - item: CACTUS
@@ -126,7 +125,6 @@ types:
     name: "&4Nether Wart Minion"
     crop: NETHER_WART
     soil: [SOUL_SAND]
-    till: false
     harvest-time: 1.2
     drops:
       - item: NETHER_WART
@@ -138,7 +136,6 @@ types:
     name: "&cSweet Berry Minion"
     crop: SWEET_BERRY_BUSH
     soil: [GRASS_BLOCK, DIRT, PODZOL, COARSE_DIRT, FARMLAND]
-    till: false
     harvest-time: 1.0
     drops:
       - item: SWEET_BERRIES

@@ -24,6 +24,7 @@ import it.bamboo.minions.storage.MinionRepository;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -120,15 +121,20 @@ public final class MinionService {
         return false;
     }
 
-    /** The minion's chunk loaded: show it, then add what it farmed while away. */
+    /** The minion's chunk loaded: show it with its grown field, then add what it farmed while away. */
     public void activate(Minion m) {
+        activate(m, false);
+    }
+
+    /** @param planting just placed: it looks at its field and plants it spot by spot */
+    public void activate(Minion m, boolean planting) {
         if (registry().isActive(m) || registry().get(m.id()) != m || !m.pos().isLoaded()) return;
         MinionType type = plugin.catalog().type(m.type());
         if (type == null) return; // its type was removed from minions.yml: it waits, saved, until it is back
         registry().setActive(m, true);
         MinionView v = new MinionView(plugin, m, type);
         views.put(m.id(), v);
-        v.spawn();
+        v.spawn(planting);
         advance(m, true);
         v.hologram(hologramLines(m));
     }
@@ -191,7 +197,8 @@ public final class MinionService {
         MinionType type = plugin.catalog().type(m.type());
         if (type == null) return g.string("status.unknown-type", "&cUnknown type");
         return switch (status(m)) {
-            case NO_FIELD -> Text.apply(g.string("status.no-field", "&cNeeds {soil} around it"), "soil", Words.either(type.soil()));
+            case NO_FIELD -> dry(m) > 0 ? g.string("status.dry", "&cIts farmland needs water")
+                    : Text.apply(g.string("status.no-field", "&cNeeds {soil} around it"), "soil", Words.either(type.soil()));
             case FULL -> g.string("status.full", "&cStorage full!");
             case WORKING -> Text.apply(g.string(m.fuelBonusAt(System.currentTimeMillis()) > 0 ? "status.fertilized" : "status.working",
                             m.fuelBonusAt(System.currentTimeMillis()) > 0 ? "&a{stored}&7/{capacity} &d✿" : "&a{stored}&7/{capacity}"),
@@ -225,8 +232,14 @@ public final class MinionService {
 
     // ------------------------------------------------------------------ placing and picking up
 
-    /** A minion item was placed on {@code at} (the head itself is never placed). */
-    public void place(Player p, MinionItems.Info info, Block at, EquipmentSlot hand) {
+    /**
+     * A minion item was placed where the head would go (the head itself is never placed). On top of a carpet the
+     * minion stands on the carpet, in its block: the classic field is a carpet on a water block, with the farmland
+     * around the water, a block lower than the minion.
+     */
+    public void place(Player p, MinionItems.Info info, Block head, EquipmentSlot hand) {
+        Block below = head.getRelative(BlockFace.DOWN);
+        Block at = below.getType().name().endsWith("_CARPET") ? below : head;
         MinionsSettings s = plugin.settings();
         MinionType type = plugin.catalog().type(info.type());
         if (!p.hasPermission(BambooMinions.USE)) {
@@ -269,11 +282,31 @@ public final class MinionService {
         plugin.repository().save(List.of(MinionRepository.Snapshot.of(m)), false);
         m.clean();
         // Next tick: the server has put back what was there before the (cancelled) head.
-        plugin.tasks().later(() -> activate(m), 1L);
         s.sounds().place().play(p);
-        messages().send(p, "place.placed", "name", type.name(), "side", Field.side(s.radius()),
-                "soil", Words.either(type.soil()), "count", registry().count(p.getUniqueId()),
+        messages().send(p, "place.placed", "name", type.name(), "count", registry().count(p.getUniqueId()),
                 "limit", limit == Integer.MAX_VALUE ? "∞" : limit);
+        plugin.tasks().later(() -> {
+            activate(m, true);
+            if (p.isOnline() && registry().isActive(m)) reportField(p, m, type);
+        }, 1L);
+    }
+
+    /** Farmland spots of a loaded minion that only miss water (0 when it isn't loaded). */
+    public int dry(Minion m) {
+        MinionView v = views.get(m.id());
+        return v == null ? 0 : v.dry();
+    }
+
+    /** What the minion found around it, told to the player who just placed it. */
+    private void reportField(Player p, Minion m, MinionType type) {
+        int radius = plugin.settings().radius();
+        if (m.spots() > 0) {
+            messages().send(p, "place.field-found", "spots", m.spots(), "size", Field.size(radius));
+        } else if (dry(m) > 0) {
+            messages().send(p, "place.field-dry", "spots", dry(m));
+        } else {
+            messages().send(p, "place.field-none", "soil", Words.either(type.soil()), "side", Field.side(radius));
+        }
     }
 
     /** Gives the minion back as an item, with its storage, tier and upgrades. */
