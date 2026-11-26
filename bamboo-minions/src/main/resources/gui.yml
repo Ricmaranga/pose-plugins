@@ -8,6 +8,9 @@ hologram:
   lines:
     - "{name} &8[&f{tier}&8]"
     - "{status}"
+  # Added below for everyone but the owner. [] for none.
+  others:
+    - "&7Owner: &f{owner}"
 
 # {status} in the hologram, the menus and /minions.
 status:

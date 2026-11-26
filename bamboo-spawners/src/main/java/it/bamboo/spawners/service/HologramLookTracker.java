@@ -1,6 +1,6 @@
 package it.bamboo.spawners.service;
 
-import it.bamboo.core.hologram.Hologram;
+import it.bamboo.core.hologram.OwnedHologram;
 import it.bamboo.spawners.BambooSpawners;
 import it.bamboo.spawners.config.SpawnersSettings;
 import it.bamboo.spawners.model.SpawnerData;
@@ -59,7 +59,7 @@ public final class HologramLookTracker implements Listener {
         if (task != null) task.cancel();
         task = null;
         for (SpawnerData d : shown) {
-            Hologram h = d.hologram();
+            OwnedHologram h = d.hologram();
             if (h != null && !h.isVisibleByDefault()) plugin.views().hide(d); // only the per-player ones it created
         }
         shown.clear();
@@ -79,11 +79,11 @@ public final class HologramLookTracker implements Listener {
                 SpawnerData d = e.getKey();
                 if (!plugin.registry().isLive(d) || tick - e.getValue() > linger) {
                     it.remove();
-                    Hologram h = d.hologram();
+                    OwnedHologram h = d.hologram();
                     if (h != null && !h.isDeleted()) h.hide(p);
                     continue;
                 }
-                Hologram h = plugin.views().ensure(d);
+                OwnedHologram h = plugin.views().ensure(d);
                 if (h == null) continue;
                 h.show(p);
                 wanted.add(d);
@@ -117,7 +117,7 @@ public final class HologramLookTracker implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         seen.remove(event.getPlayer().getUniqueId());
         for (SpawnerData d : shown) {
-            Hologram h = d.hologram();
+            OwnedHologram h = d.hologram();
             if (h != null && !h.isDeleted()) h.hide(event.getPlayer());
         }
     }

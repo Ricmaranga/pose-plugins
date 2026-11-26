@@ -113,7 +113,7 @@ holograms:
   look-linger-seconds: 2
   # Height above the spawner block.
   height: 1.6
-  # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}
+  # Placeholders: {type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value} {owner}
   # {value} = sell value of the stored items at the sell prices (prices.yml), without permission multipliers
   # (everyone sees the same hologram).
   lines:
@@ -126,6 +126,9 @@ holograms:
   # and its currency is available. Set to [] to hide it.
   value-lines:
     - "&6Value &f{value}"
+  # Added at the end for everyone but the owner ({owner}: their name). Spawners nobody owns don't show it. [] = none.
+  others-lines:
+    - "&7Owner: &f{owner}"
 
 virtual-storage:
   # How often (ticks) the loot timer runs. 20 = once per second.

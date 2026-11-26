@@ -74,6 +74,8 @@ public final class SpawnersSettings {
     public final List<String> hologramLines;
     public final List<String> hologramVirtualLines;
     public final List<String> hologramValueLines;
+    /** Added for everyone but the owner: whose spawner it is. */
+    public final List<String> hologramOthersLines;
     /** ALWAYS = every loaded spawner has a hologram everyone sees; LOOK = only while a player looks at it. */
     public enum HologramMode {ALWAYS, LOOK}
     public final HologramMode hologramMode;
@@ -151,6 +153,7 @@ public final class SpawnersSettings {
         hologramLines = c.getStringList("holograms.lines");
         hologramVirtualLines = c.getStringList("holograms.virtual-lines");
         hologramValueLines = c.getStringList("holograms.value-lines");
+        hologramOthersLines = c.getStringList("holograms.others-lines");
         HologramMode mode;
         try {
             mode = HologramMode.valueOf(c.getString("holograms.mode", "LOOK").trim().toUpperCase(java.util.Locale.ROOT));

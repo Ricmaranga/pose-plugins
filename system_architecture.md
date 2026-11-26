@@ -17,6 +17,12 @@
   text is the plugin's `startupSummary()` (an exception shows nothing), a failure is `BambooPlugin#startFailure`, set in
   `onEnable`. Sent through the console sender, so colours become ANSI. When `stdout.encoding` can't encode ✔ ✖ ·, ASCII
   is used instead. `render()` is pure and unit-tested. `startup-message: false` brings back bbCore's one-line enable log.
+- Holograms whose text depends on who reads it (API 8): one TextDisplay shows one text to all its viewers, so
+  `OwnedHologram` is two `Hologram`s in one place: the owner's (not visible by default, `show(owner)`) and the
+  others' (visible by default with the owner `exclude`d; or, not visible by default, shown per player). Hidden/shown
+  state is per player session in Bukkit, so `HologramService` re-applies viewers and exclusions on join, and
+  `spawnEntity` hides a new display from excluded players before it enters the world. Spawners (`others-lines`) and
+  minions (`hologram.others`) use it for the "Owner: Steve" line; a spawner whose owner changes gets a new one.
 - Manual reloads go through `BambooPlugin#reloadChecked()` (API 7): `FileWatcher.yamlErrors(dataFolder)` first, and
   `reloadAll()` only if no root .yml file is broken (Bukkit would load a broken config.yml as empty = all defaults).
   `ReloadCommand` (every `/<plugin> reload`) and `/bbcore reload all` (bbCore, then `modules().all()`, each in its

@@ -84,7 +84,7 @@ public final class BambooSpawners extends BambooPlugin {
 
     @Override
     protected int requiredCoreApi() {
-        return 5; // 3: per-player hologram visibility, 4: shared gui.yml, reload and GUI helpers, 5: PluginFolders
+        return 8; // 3: per-player hologram visibility, 4: shared gui.yml, reload and GUI helpers, 5: PluginFolders, 8: OwnedHologram
     }
 
     @Override

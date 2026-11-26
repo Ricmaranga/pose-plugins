@@ -2,18 +2,23 @@ package it.bamboo.spawners.service;
 
 import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.Currency;
-import it.bamboo.core.hologram.Hologram;
+import it.bamboo.core.hologram.OwnedHologram;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import it.bamboo.spawners.BambooSpawners;
 import it.bamboo.spawners.config.SpawnersSettings;
 import it.bamboo.spawners.gui.SpawnerView;
 import it.bamboo.spawners.model.SpawnerData;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
+import java.util.UUID;
+import java.util.Objects;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,6 +30,8 @@ import java.util.Set;
  * cost packets and interrupt players clicking in the storage GUI.
  */
 public final class ViewUpdater {
+
+    private final Map<UUID, String> ownerNames = new HashMap<>();
 
     private final BambooSpawners plugin;
     private final Set<SpawnerData> pending = new LinkedHashSet<>();
@@ -82,33 +89,35 @@ public final class ViewUpdater {
     /** Shows the hologram (chunk load, placement). In LOOK mode the look tracker creates holograms instead. */
     public void show(SpawnerData d) {
         if (lookMode()) {
-            if (d.hologram() != null && !d.hologram().isDeleted()) d.hologram().setLines(lines(d));
+            if (d.hologram() != null && !d.hologram().isDeleted()) d.hologram().setLines(lines(d, false), lines(d, true));
             return;
         }
         ensure(d);
     }
 
     /**
-     * The spawner's hologram, created if needed (hidden from everyone in LOOK mode until shown to a player).
+     * The spawner's hologram, created if needed (hidden from everyone in LOOK mode until shown to a player). Its owner
+     * reads {@code holograms.lines}; everyone else also {@code others-lines} (whose spawner it is).
      *
      * @return null if holograms are off or the chunk isn't loaded
      */
-    public Hologram ensure(SpawnerData d) {
+    public OwnedHologram ensure(SpawnerData d) {
         if (!plugin.settings().hologramsEnabled || !d.pos().isLoaded()) return null;
-        Hologram h = d.hologram();
-        if (h != null && !h.isDeleted()) {
-            h.setLines(lines(d));
+        OwnedHologram h = d.hologram();
+        if (h != null && !h.isDeleted() && Objects.equals(h.owner(), d.owner())) {
+            h.setLines(lines(d, false), lines(d, true));
             return h;
         }
+        if (h != null) h.delete(); // made for another owner
         Location loc = hologramLocation(d);
         if (loc == null) return null;
-        h = BambooCore.get().holograms().create(plugin, loc, lines(d), !lookMode());
+        h = BambooCore.get().holograms().createOwned(plugin, loc, d.owner(), lines(d, false), lines(d, true), !lookMode());
         d.setHologram(h);
         return h;
     }
 
     public void hide(SpawnerData d) {
-        Hologram h = d.hologram();
+        OwnedHologram h = d.hologram();
         if (h != null) h.delete();
         d.setHologram(null);
     }
@@ -118,8 +127,11 @@ public final class ViewUpdater {
             hide(d);
             return;
         }
-        if (d.hologram() != null && !d.hologram().isDeleted()) d.hologram().setLines(lines(d));
-        else if (!lookMode()) show(d);
+        if (d.hologram() != null && !d.hologram().isDeleted() && Objects.equals(d.hologram().owner(), d.owner())) {
+            d.hologram().setLines(lines(d, false), lines(d, true));
+        } else if (!lookMode() || d.hologram() != null) {
+            ensure(d); // new, or its owner changed
+        }
     }
 
     /** Re-creates every loaded hologram (after a settings change). */
@@ -136,7 +148,8 @@ public final class ViewUpdater {
         return new Location(w, d.pos().x() + 0.5, d.pos().y() + plugin.settings().hologramHeight, d.pos().z() + 0.5);
     }
 
-    private List<String> lines(SpawnerData d) {
+    /** {@code forOthers}: the version everyone but the owner reads, with {@code others-lines} (unowned spawners: none). */
+    private List<String> lines(SpawnerData d, boolean forOthers) {
         int max = plugin.upgrades().track(d.type()).maxLevel();
         Currency currency = d.hasVirtualStorage() ? sellCurrency() : null;
         Object[] ph = {
@@ -147,14 +160,26 @@ public final class ViewUpdater {
                 "storage_used", d.storage().usedSlots(),
                 "storage_max", d.storage().capacity(),
                 "xp", Numbers.compact(d.storage().xp()),
-                "value", currency == null ? "-" : formatValue(currency, plugin.sellService().storedValue(d))
+                "value", currency == null ? "-" : formatValue(currency, plugin.sellService().storedValue(d)),
+                "owner", d.owner() == null ? "-" : ownerName(d.owner())
         };
         List<String> out = new ArrayList<>(Text.applyLines(plugin.settings().hologramLines, ph));
         if (d.hasVirtualStorage()) {
             out.addAll(Text.applyLines(plugin.settings().hologramVirtualLines, ph));
             if (currency != null) out.addAll(Text.applyLines(plugin.settings().hologramValueLines, ph));
         }
+        if (forOthers && d.owner() != null) out.addAll(Text.applyLines(plugin.settings().hologramOthersLines, ph));
         return out;
+    }
+
+    /** The owner's name (remembered once known; names hardly ever change). */
+    private String ownerName(UUID owner) {
+        String name = ownerNames.get(owner);
+        if (name != null) return name;
+        name = Bukkit.getOfflinePlayer(owner).getName();
+        if (name == null) return "?";
+        ownerNames.put(owner, name);
+        return name;
     }
 
     /** The currency stored loot sells for, or null while selling is off or that currency can't be used. */

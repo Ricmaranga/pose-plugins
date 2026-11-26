@@ -46,7 +46,7 @@ public final class BambooMinions extends BambooPlugin {
 
     @Override
     protected int requiredCoreApi() {
-        return 4; // gui(), reloadAll/setAutoReload, SoundEffect, holograms with lines (3)
+        return 8; // 4: gui(), reloadAll/setAutoReload, SoundEffect; 8: OwnedHologram (the owner's line)
     }
 
     @Override

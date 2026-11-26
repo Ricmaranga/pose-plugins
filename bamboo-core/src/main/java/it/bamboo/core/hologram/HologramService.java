@@ -11,10 +11,12 @@ import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
@@ -23,6 +25,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -107,6 +110,17 @@ public final class HologramService implements Listener {
         return h;
     }
 
+    /**
+     * A hologram that reads differently for its owner: the owner sees {@code ownerLines}, everyone else
+     * {@code othersLines}, e.g. the same plus "Owner: Steve" (API 8). {@code owner} null: one text for everyone.
+     *
+     * @param visibleByDefault false = nobody sees it until {@link OwnedHologram#show(Player)}
+     */
+    public OwnedHologram createOwned(Plugin plugin, Location location, UUID owner, List<String> ownerLines,
+                                     List<String> othersLines, boolean visibleByDefault) {
+        return new OwnedHologram(this, plugin, location, owner, ownerLines, othersLines, visibleByDefault);
+    }
+
     /** Deletes every hologram owned by a plugin (done automatically when it disables). */
     public void removeAll(Plugin owner) {
         for (Hologram h : new ArrayList<>(byId.values())) {
@@ -142,13 +156,20 @@ public final class HologramService implements Listener {
         if (!h.isSpawned()) h.spawn();
     }
 
-    /** Configured before the entity enters the world, so no player ever receives it half set up (or when hidden). */
-    TextDisplay spawnEntity(Location location, String text, boolean visibleByDefault) {
+    /**
+     * Configured before the entity enters the world, so no player ever receives it half set up, or at all when it is
+     * hidden from them ({@code hiddenFrom}: players it must not be shown to while visible by default).
+     */
+    TextDisplay spawnEntity(Location location, String text, boolean visibleByDefault, Collection<UUID> hiddenFrom) {
         World w = location.getWorld();
         if (w == null) return null;
         return w.spawn(location, TextDisplay.class, td -> {
             td.setPersistent(false);
             td.setVisibleByDefault(visibleByDefault);
+            for (UUID id : hiddenFrom) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null) p.hideEntity(core, td);
+            }
             td.getPersistentDataContainer().set(tagKey, PersistentDataType.BYTE, (byte) 1);
             td.setText(text);
             applyStyle(td);
@@ -206,6 +227,12 @@ public final class HologramService implements Listener {
                 e.remove();
             }
         }
+    }
+
+    /** Who sees which hologram is forgotten when a player logs out: set it again for them. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onJoin(PlayerJoinEvent event) {
+        for (Hologram h : byId.values()) h.rejoined(event.getPlayer());
     }
 
     @EventHandler

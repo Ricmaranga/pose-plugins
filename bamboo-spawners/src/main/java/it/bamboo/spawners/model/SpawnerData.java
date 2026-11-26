@@ -1,6 +1,6 @@
 package it.bamboo.spawners.model;
 
-import it.bamboo.core.hologram.Hologram;
+import it.bamboo.core.hologram.OwnedHologram;
 import it.bamboo.core.util.BlockPos;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
@@ -36,7 +36,7 @@ public final class SpawnerData {
     private transient boolean dirty;
     private transient int appliedRevision = -1;
     private transient long nextGeneration = -1;
-    private transient Hologram hologram;
+    private transient OwnedHologram hologram;
 
     public SpawnerData(BlockPos pos, EntityType type, int level, int stack, UUID owner, boolean natural) {
         this.pos = pos;
@@ -204,11 +204,11 @@ public final class SpawnerData {
         this.nextGeneration = tick;
     }
 
-    public Hologram hologram() {
+    public OwnedHologram hologram() {
         return hologram;
     }
 
-    public void setHologram(Hologram hologram) {
+    public void setHologram(OwnedHologram hologram) {
         this.hologram = hologram;
     }
 }

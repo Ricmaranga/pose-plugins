@@ -402,7 +402,7 @@ A second feature (requires virtual storage). Click **Chest link**, then open a c
 - **Limits:** each player may own 50 spawners by default (a stack of 5 counts as 5). `bbspawners.limit.<n>` raises it, `bbspawners.limit.unlimited` removes it. Check with `/spawners limit`.
 - **Explosions:** spawners survive explosions by default (`PROTECT`); can also drop or be destroyed.
 - **Spawn eggs:** changing a spawner's mob with an egg is off by default (it would turn a cheap spawner into an expensive one).
-- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage, XP and what the stored items would sell for. With `holograms.mode: LOOK` (the default) a hologram appears only while you look at the spawner from up to 8 blocks away, only you see it, and it disappears 2 seconds after you look away.
+- **Holograms** above each spawner show its mob, level, stack and, in virtual mode, storage, XP and what the stored items would sell for. With `holograms.mode: LOOK` (the default) a hologram appears only while you look at the spawner from up to 8 blocks away, only you see it, and it disappears 2 seconds after you look away. Anyone can read any spawner's hologram. Players who don't own the spawner see one more line, *Owner: Steve*.
 - **Mobs without AI:** optional (`spawned-mobs.no-ai`) for mobs from normal bbSpawners spawners.
 
 ### 4.2 Commands
@@ -543,6 +543,7 @@ Purchases run in a safe order: check access → use credits → take payment →
 | `look-linger-seconds` | `2` | `LOOK`: how long it stays after the player looks away (0–60) |
 | `lines` | 2 lines | Placeholders `{type} {level} {max_level} {stack} {storage_used} {storage_max} {xp} {value}` |
 | `virtual-lines` | 1 line | Added for spawners with virtual storage |
+| `others-lines` | `&7Owner: &f{owner}` | Added at the end for everyone but the owner. Spawners nobody owns don't show it; `[]` turns it off |
 | `value-lines` | `&6Value &f{value}` | Added after `virtual-lines` for spawners with virtual storage, only while selling is enabled in `prices.yml` and its currency is available; `[]` hides it. `{value}` is the sell value of everything stored at the sell prices (`prices.yml` / `worth.yml`), **without** `bbspawners.sell.multiplier.*` (every player sees the same hologram), rounded down for whole-number currencies; `-` while selling is off |
 | **`virtual-storage`** | | |
 | `tick-interval` | `20` | How often (ticks) the loot timer runs |
@@ -1575,7 +1576,7 @@ Data files, written by the plugin within a second of every change (edit them onl
 
    Place the minion on the carpet: it steps onto it, into the carpet's block. On any other block it stands on top of it. Either way, the crops grow at its height and the soil is the layer below.
 3. **It checks its field and plants it.** It turns to each spot with the right soil and plants a seedling there, one after another, and tells you how many spots it found. Spots you till or make wet later are planted at once. A spot that loses its soil, its water or its air loses its crop.
-4. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is.
+4. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is. Everyone can see it, and players who don't own the minion also see whose it is.
 5. **Right-click it** to open its menu:
    - **Storage**: what it holds. Click an item to take a stack, shift-click to take all of it, or use *Collect all*.
    - **Sell all**: sells everything that has a price, and the money goes straight to you.
@@ -1727,7 +1728,7 @@ Prices and costs take every form bbCore knows ([2.5](#25-prices-and-currencies))
 
 ### 10.7 gui.yml, messages.yml and data
 
-`gui.yml` has the hologram lines, the status texts (working, fertilized, full, no field, dry farmland), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
+`gui.yml` has the hologram lines, including `hologram.others` (*Owner: Steve*, added for everyone but the owner; `[]` turns it off), the status texts (working, fertilized, full, no field, dry farmland), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
 
 `messages.yml` (prefix `&8[&aMinions&8] &r`) has what players are told when they place, pick up, collect, sell, upgrade and fertilize, and about auto-sell payouts.
 
@@ -1818,14 +1819,14 @@ public final class MyPlugin extends BambooPlugin {
 | `economy` | `Currency`, `CurrencyRegistry`, `Price`, `Cost`, `Transactions`, `gui.PriceEditorGui` | Register currencies (`currencies().register(plugin, currency)`, removed automatically when your plugin disables); parse prices; `Transactions.purchase(player, price, registry, action)` = check, charge, run, refund on failure; edit any price in game |
 | `config` | `YamlFile`, `ConfigUpdater`, `FileWatcher` | Extra YAML files with async save; add new default keys; auto-reload with own-write detection |
 | `storage` | `AsyncWriter` (`BambooCore.get().writer()`), `SqlDatabase`, `PlayerFiles<T>` | Ordered background file writes (atomic: temp file + move); SQLite helper; one cached `<uuid>.yml` per player, saved on every change, safe for offline edits |
-| `hologram` | `HologramService`, `Hologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays. `create(..., false)` + `show(player)` / `hide(player)` = seen only by chosen players (API 3) |
+| `hologram` | `HologramService`, `Hologram`, `OwnedHologram` | `holograms().create(plugin, location, lines)`: chunk-aware text displays. `create(..., false)` + `show(player)` / `hide(player)` = seen only by chosen players (API 3); `exclude(uuid)` hides one from a player while everyone else sees it (API 8). `createOwned(plugin, location, owner, ownerLines, othersLines, visibleByDefault)`: the owner reads one text and everyone else another, e.g. with "Owner: Steve" (API 8). Who sees what is kept across chunk reloads and players logging out and back in |
 | `item` | `ItemBuilder`, `Skulls` | Item creation (names, lore, glint, flags, PDC, heads from Base64 or, since API 3, a texture URL) |
 | `compat` | `ServerVersion`, `ClientVersion` | Server version; client protocol through ViaVersion |
 | `scheduler` | `Tasks` | `sync/later/timer/async` that become no-ops once the plugin is disabled |
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message, 7 = `reloadChecked()` and `FileWatcher.yamlErrors(folder)`: reloads that skip broken files). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message, 7 = `reloadChecked()` and `FileWatcher.yamlErrors(folder)`: reloads that skip broken files, 8 = `OwnedHologram`, `Hologram#exclude` and `show(UUID)`). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 

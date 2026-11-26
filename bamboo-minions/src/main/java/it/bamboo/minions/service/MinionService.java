@@ -138,7 +138,7 @@ public final class MinionService {
         views.put(m.id(), v);
         v.spawn(planting);
         advance(m, true);
-        v.hologram(hologramLines(m));
+        v.hologram(hologramLines(m, false), hologramLines(m, true));
     }
 
     /** The minion's chunk unloads: bring it up to now (the time after counts as away) and remove it from the world. */
@@ -179,18 +179,24 @@ public final class MinionService {
     /** The hologram and open menus show the minion's new state. */
     public void changed(Minion m) {
         MinionView v = views.get(m.id());
-        if (v != null) v.hologram(hologramLines(m));
+        if (v != null) v.hologram(hologramLines(m, false), hologramLines(m, true));
         plugin.refreshMenus(m);
     }
 
     // ------------------------------------------------------------------ text shown in several places
 
-    public List<String> hologramLines(Minion m) {
+    /**
+     * The hologram's lines ({@code hologram.lines}). {@code forOthers}: the version everyone but the owner sees, with
+     * {@code hologram.others} added (whose minion it is).
+     */
+    public List<String> hologramLines(Minion m, boolean forOthers) {
         GuiConfig g = plugin.gui();
         MinionType type = plugin.catalog().type(m.type());
-        return Text.applyLines(g.lines("hologram.lines", List.of("{name} &8[&f{tier}&8]", "{status}")),
-                "name", type == null ? m.type() : type.name(), "tier", Roman.of(m.tier()), "status", statusText(m),
-                "owner", m.ownerName());
+        Object[] ph = {"name", type == null ? m.type() : type.name(), "tier", Roman.of(m.tier()), "status", statusText(m),
+                "owner", m.ownerName()};
+        List<String> lines = new ArrayList<>(Text.applyLines(g.lines("hologram.lines", List.of("{name} &8[&f{tier}&8]", "{status}")), ph));
+        if (forOthers) lines.addAll(Text.applyLines(g.lines("hologram.others", List.of("&7Owner: &f{owner}")), ph));
+        return lines;
     }
 
     /** "&a312&7/640", "&cStorage full!", "&cNeeds farmland around it". */

@@ -1,7 +1,7 @@
 package it.bamboo.minions.service;
 
 import it.bamboo.core.BambooCore;
-import it.bamboo.core.hologram.Hologram;
+import it.bamboo.core.hologram.OwnedHologram;
 import it.bamboo.core.item.ItemBuilder;
 import it.bamboo.core.item.Skulls;
 import it.bamboo.minions.BambooMinions;
@@ -72,7 +72,8 @@ public final class MinionView {
     private final Spot[] spots;
     private BlockData crop;
     private ArmorStand stand;
-    private Hologram hologram;
+    /** Its text: the owner's version for the owner, the one saying whose minion it is for everyone else. */
+    private OwnedHologram hologram;
     private BukkitTask armTask;
     private boolean alive;
     /** Farmland spots that only miss water, at the last look. */
@@ -111,8 +112,8 @@ public final class MinionView {
         spawnStand(w);
         MinionsSettings s = plugin.settings();
         if (s.hologram()) {
-            hologram = BambooCore.get().holograms().create(plugin,
-                    minion.pos().center().add(0, s.hologramHeight(), 0), List.of(" "));
+            hologram = BambooCore.get().holograms().createOwned(plugin, minion.pos().center().add(0, s.hologramHeight(), 0),
+                    minion.owner(), List.of(" "), List.of(" "), true);
         }
         rescan(!planting);
     }
@@ -187,8 +188,9 @@ public final class MinionView {
         if (isValid()) equip(stand);
     }
 
-    void hologram(List<String> lines) {
-        if (hologram != null) hologram.setLines(lines);
+    /** @param mine what the owner reads; {@code others} what everyone else reads */
+    void hologram(List<String> mine, List<String> others) {
+        if (hologram != null) hologram.setLines(mine, others);
     }
 
     /** Farmland spots that only miss water within 4 blocks. */

@@ -23,7 +23,8 @@ import java.util.UUID;
  * load/unload. Because the entity is never saved to disk, a crash cannot leave orphan holograms behind.
  * <p>
  * Visible to everyone by default. With {@link #setVisibleByDefault(boolean) setVisibleByDefault(false)} only the
- * players added with {@link #show(Player)} see it (since API 3); the list survives the entity being respawned.
+ * players added with {@link #show(Player)} see it (since API 3); {@link #exclude(UUID)} hides it from one player while
+ * everyone else sees it (API 8). Both lists survive the entity being respawned and the players logging out and in.
  */
 public final class Hologram {
 
@@ -36,6 +37,7 @@ public final class Hologram {
     private boolean deleted;
     private boolean visibleByDefault = true;
     private final Set<UUID> viewers = new HashSet<>();
+    private final Set<UUID> excluded = new HashSet<>();
 
     Hologram(HologramService service, Plugin owner, Location location, List<String> lines) {
         this.service = service;
@@ -105,6 +107,29 @@ public final class Hologram {
         showTo(player);
     }
 
+    /** {@link #show(Player)} by id: also for a player who is offline now, who sees it once they join (API 8). */
+    public void show(UUID player) {
+        if (deleted || player == null || !viewers.add(player)) return;
+        showTo(Bukkit.getPlayer(player));
+    }
+
+    /**
+     * Hides it from this player while it is visible to everyone else, e.g. the owner of something who sees their own
+     * version of the text (API 8). Lasts until {@link #include(UUID)}, also for a player who is offline now.
+     */
+    public void exclude(UUID player) {
+        if (deleted || player == null || !excluded.add(player)) return;
+        Player p = Bukkit.getPlayer(player);
+        if (p != null && isSpawned()) p.hideEntity(service.core(), entity);
+    }
+
+    /** Undoes {@link #exclude(UUID)}. */
+    public void include(UUID player) {
+        if (player == null || !excluded.remove(player)) return;
+        Player p = Bukkit.getPlayer(player);
+        if (p != null && isSpawned() && visibleByDefault) p.showEntity(service.core(), entity);
+    }
+
     public void hide(Player player) {
         if (player == null || !viewers.remove(player.getUniqueId())) return;
         if (entity != null && entity.isValid()) player.hideEntity(service.core(), entity);
@@ -120,6 +145,17 @@ public final class Hologram {
 
     private void showTo(Player player) {
         if (player != null && entity != null && entity.isValid()) player.showEntity(service.core(), entity);
+    }
+
+    /**
+     * A player joined: whether a player sees an entity is forgotten when they log out, so it is set again here for
+     * the players this hologram was shown to or hidden from.
+     */
+    void rejoined(Player player) {
+        if (!isSpawned()) return;
+        UUID id = player.getUniqueId();
+        if (!visibleByDefault && viewers.contains(id)) player.showEntity(service.core(), entity);
+        if (visibleByDefault && excluded.contains(id)) player.hideEntity(service.core(), entity);
     }
 
     public void delete() {
@@ -151,7 +187,7 @@ public final class Hologram {
         if (deleted || isSpawned()) return;
         World w = location.getWorld();
         if (w == null || !w.isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4)) return;
-        entity = service.spawnEntity(location, render(), visibleByDefault);
+        entity = service.spawnEntity(location, render(), visibleByDefault, visibleByDefault ? excluded : Set.of());
         if (entity != null && !visibleByDefault) {
             for (UUID id : viewers) showTo(Bukkit.getPlayer(id));
         }
