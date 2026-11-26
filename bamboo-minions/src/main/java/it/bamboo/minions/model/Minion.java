@@ -2,6 +2,8 @@ package it.bamboo.minions.model;
 
 import it.bamboo.core.util.BlockPos;
 
+import java.util.EnumSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,8 +27,9 @@ public final class Minion {
     private int spots = -1;
     private int fuelBonus;
     private long fuelUntil;
-    private boolean autoSell;
-    private boolean autoSellOn;
+    /** Upgrades bought for it, and those of them that are on. */
+    private final Set<Upgrade> upgrades = EnumSet.noneOf(Upgrade.class);
+    private final Set<Upgrade> upgradesOn = EnumSet.noneOf(Upgrade.class);
     /** Auto-sell money not paid to the owner yet. */
     private double earnings;
     private long harvests;
@@ -135,18 +138,37 @@ public final class Minion {
         return fuelBonus > 0 && fuelUntil > now ? fuelBonus : 0;
     }
 
-    public boolean autoSell() {
-        return autoSell;
+    /** Whether the upgrade was bought for it. */
+    public boolean has(Upgrade u) {
+        return upgrades.contains(u);
     }
 
-    public boolean autoSellOn() {
-        return autoSell && autoSellOn;
+    /** Bought and switched on. */
+    public boolean isOn(Upgrade u) {
+        return upgrades.contains(u) && upgradesOn.contains(u);
     }
 
-    public void autoSell(boolean unlocked, boolean on) {
-        autoSell = unlocked;
-        autoSellOn = on;
+    /** Bought: it starts switched on. */
+    public void unlock(Upgrade u) {
+        upgrades.add(u);
+        upgradesOn.add(u);
         dirty = true;
+    }
+
+    public void setOn(Upgrade u, boolean on) {
+        if (!upgrades.contains(u)) return;
+        if (on) upgradesOn.add(u);
+        else upgradesOn.remove(u);
+        dirty = true;
+    }
+
+    public Set<Upgrade> upgrades() {
+        return upgrades.isEmpty() ? EnumSet.noneOf(Upgrade.class) : EnumSet.copyOf(upgrades);
+    }
+
+    /** {@code "auto-sell:on,auto-block:off"}, for the database. */
+    public String encodeUpgrades() {
+        return Upgrade.encode(upgrades, upgradesOn);
     }
 
     public double earnings() {
@@ -192,15 +214,16 @@ public final class Minion {
     }
 
     /** Restores the fields saved in the database (loading only). */
-    public void load(long lastWorked, double progress, int spots, int fuelBonus, long fuelUntil, boolean autoSell,
-                     boolean autoSellOn, double earnings, long harvests) {
+    public void load(long lastWorked, double progress, int spots, int fuelBonus, long fuelUntil, String upgradesText,
+                     double earnings, long harvests) {
         this.lastWorked = lastWorked;
         progress(progress);
         this.spots = spots;
         this.fuelBonus = Math.max(0, fuelBonus);
         this.fuelUntil = fuelUntil;
-        this.autoSell = autoSell;
-        this.autoSellOn = autoSellOn;
+        this.upgrades.clear();
+        this.upgradesOn.clear();
+        Upgrade.decode(upgradesText, this.upgrades, this.upgradesOn);
         this.earnings = Double.isFinite(earnings) ? Math.max(0, earnings) : 0;
         this.harvests = Math.max(0, harvests);
         this.dirty = false;

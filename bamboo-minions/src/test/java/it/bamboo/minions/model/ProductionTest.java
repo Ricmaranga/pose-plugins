@@ -5,6 +5,7 @@ import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.SplittableRandom;
 import java.util.UUID;
 
@@ -23,7 +24,18 @@ class ProductionTest {
     }
 
     private static Production.Rules rules(int capacity, boolean autoSell, double price, long maxAwayMs) {
-        return new Production.Rules(30, capacity, ONE_WHEAT, autoSell, 0.5, item -> price, maxAwayMs);
+        return new Production.Rules(30, capacity, ONE_WHEAT, autoSell, 0.5, item -> price, maxAwayMs, Recipes.NONE);
+    }
+
+    /** The shipped recipes: potatoes and cactus smelt, wheat, melon slices and nether wart pack into blocks. */
+    private static final Recipes VANILLA = new Recipes(
+            Map.of(Material.POTATO, Material.BAKED_POTATO, Material.CACTUS, Material.GREEN_DYE),
+            Map.of(Material.WHEAT, new Recipes.Compact(Material.HAY_BLOCK, 9),
+                    Material.MELON_SLICE, new Recipes.Compact(Material.MELON, 9),
+                    Material.NETHER_WART, new Recipes.Compact(Material.NETHER_WART_BLOCK, 9)));
+
+    private static Production.Rules crafting(List<Drop> drops, int capacity, Recipes recipes) {
+        return new Production.Rules(30, capacity, drops, false, 1, item -> 0, 0, recipes);
     }
 
     private static Production.Result advance(Minion m, long now, Production.Rules rules) {
@@ -144,5 +156,65 @@ class ProductionTest {
         assertEquals(15, money, 1e-9);
         assertEquals(3, s.total());
         assertEquals(3, s.get(Material.DIRT));
+    }
+
+    @Test
+    void autoBlockPacksNineIntoABlock() {
+        Minion m = minion();
+        advance(m, 900_000, crafting(ONE_WHEAT, 100, VANILLA)); // 30 harvests of 1 wheat
+        assertEquals(3, m.storage().get(Material.HAY_BLOCK));
+        assertEquals(3, m.storage().get(Material.WHEAT));
+        assertEquals(6, m.storage().total(), "30 wheat take 6 places instead of 30");
+    }
+
+    @Test
+    void autoSmeltCooksWhatHasAFurnaceRecipe() {
+        Minion m = minion();
+        List<Drop> potato = List.of(new Drop(Material.POTATO, 2, 2, 1), new Drop(Material.POISONOUS_POTATO, 1, 1, 1));
+        advance(m, 300_000, crafting(potato, 1000, VANILLA.only(true, false)));
+        assertEquals(20, m.storage().get(Material.BAKED_POTATO));
+        assertEquals(0, m.storage().get(Material.POTATO));
+        assertEquals(10, m.storage().get(Material.POISONOUS_POTATO), "no recipe: stays as it is");
+    }
+
+    @Test
+    void smeltedItemsArePackedToo() {
+        Recipes kelp = new Recipes(Map.of(Material.KELP, Material.DRIED_KELP),
+                Map.of(Material.DRIED_KELP, new Recipes.Compact(Material.DRIED_KELP_BLOCK, 9)));
+        Minion m = minion();
+        advance(m, 270_000, crafting(List.of(new Drop(Material.KELP, 1, 1, 1)), 100, kelp)); // 9 harvests
+        assertEquals(1, m.storage().get(Material.DRIED_KELP_BLOCK));
+        assertEquals(1, m.storage().total());
+    }
+
+    @Test
+    void packingWorksInAFullStorageAndNeverLosesWhatIsStored() {
+        Storage s = new Storage();
+        s.add(Material.WHEAT, 8, 10);
+        s.add(Material.WHEAT_SEEDS, 2, 10);
+        assertEquals(0, Production.store(s, Material.WHEAT, 1, 10, VANILLA), "the 9th wheat fits: the 8 become a block with it");
+        assertEquals(1, s.get(Material.HAY_BLOCK));
+        assertEquals(0, s.get(Material.WHEAT));
+        assertEquals(3, s.total());
+        Storage full = new Storage();
+        full.add(Material.WHEAT, 3, 5);
+        full.add(Material.WHEAT_SEEDS, 2, 5);
+        assertEquals(2, Production.store(full, Material.WHEAT, 2, 5, VANILLA), "no room: the 2 new ones are lost...");
+        assertEquals(3, full.get(Material.WHEAT), "...never the 3 already there");
+        assertEquals(1, Production.store(full, Material.CARROT, 1, 5, VANILLA), "no recipe, no room");
+    }
+
+    @Test
+    void switchingAnUpgradeOnProcessesWhatIsAlreadyStored() {
+        Storage s = new Storage();
+        s.add(Material.WHEAT, 20, 1000);
+        s.add(Material.POTATO, 5, 1000);
+        s.add(Material.CARROT, 4, 1000);
+        Production.process(s, VANILLA);
+        assertEquals(2, s.get(Material.HAY_BLOCK));
+        assertEquals(2, s.get(Material.WHEAT));
+        assertEquals(5, s.get(Material.BAKED_POTATO));
+        assertEquals(4, s.get(Material.CARROT));
+        assertEquals(13, s.total());
     }
 }

@@ -3,6 +3,8 @@ package it.bamboo.minions;
 import it.bamboo.core.economy.Price;
 import it.bamboo.core.util.SoundEffect;
 import it.bamboo.minions.model.Materials;
+import it.bamboo.minions.model.Recipes;
+import it.bamboo.minions.model.Upgrade;
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -10,6 +12,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,6 +40,9 @@ public record MinionsSettings(
         Price autoSellPrice,
         double autoSellRate,
         int payoutMinutes,
+        Price autoSmeltPrice,
+        Price autoBlockPrice,
+        Recipes recipes,
         Map<Material, Fertilizer> fertilizers,
         int maxFertilizerMinutes,
         int autosaveSeconds,
@@ -56,6 +62,7 @@ public record MinionsSettings(
         Set<String> worlds = new HashSet<>();
         for (String w : c.getStringList("disabled-worlds")) worlds.add(w.toLowerCase(Locale.ROOT));
 
+        Recipes recipes = recipes(c, log);
         Map<Material, Double> prices = new EnumMap<>(Material.class);
         ConfigurationSection ps = c.getConfigurationSection("sell.prices");
         if (ps != null) {
@@ -69,6 +76,8 @@ public record MinionsSettings(
                 if (p > 0 && Double.isFinite(p)) prices.put(m, p);
             }
         }
+
+        derivePrices(prices, recipes);
 
         Map<Material, Fertilizer> fertilizers = new EnumMap<>(Material.class);
         ConfigurationSection fs = c.getConfigurationSection("fertilizer.items");
@@ -110,12 +119,74 @@ public record MinionsSettings(
                 Price.fromConfig(c.get("auto-sell.price")),
                 Math.max(0, Math.min(1, c.getDouble("auto-sell.rate", 0.9))),
                 Math.max(1, c.getInt("auto-sell.payout-minutes", 5)),
+                Price.fromConfig(c.get("auto-smelt.price")),
+                Price.fromConfig(c.get("auto-block.price")),
+                recipes,
                 Collections.unmodifiableMap(fertilizers),
                 Math.max(1, c.getInt("fertilizer.max-minutes", 1440)),
                 Math.max(10, c.getInt("storage.autosave-seconds", 60)),
                 c.getBoolean("hologram.enabled", true),
                 c.getDouble("hologram.height", 1.25),
                 sounds);
+    }
+
+    /** {@code auto-smelt.items} (item: what it smelts into) and {@code auto-block.items} (item: "BLOCK" or "BLOCK 4"). */
+    private static Recipes recipes(FileConfiguration c, Logger log) {
+        Map<Material, Material> smelt = new LinkedHashMap<>();
+        ConfigurationSection ss = c.getConfigurationSection("auto-smelt.items");
+        if (ss != null) {
+            for (String key : ss.getKeys(false)) {
+                String value = ss.getString(key, "").trim();
+                if (value.equalsIgnoreCase("none")) continue;
+                Material from = Material.matchMaterial(key), to = Material.matchMaterial(value);
+                if (!Materials.isItem(from) || !Materials.isItem(to) || from == to) {
+                    log.warning("config.yml auto-smelt.items." + key + ": '" + value + "' isn't item: item; skipped.");
+                    continue;
+                }
+                smelt.put(from, to);
+            }
+        }
+        Map<Material, Recipes.Compact> blocks = new LinkedHashMap<>();
+        ConfigurationSection bs = c.getConfigurationSection("auto-block.items");
+        if (bs != null) {
+            for (String key : bs.getKeys(false)) {
+                String value = bs.getString(key, "").trim();
+                if (value.equalsIgnoreCase("none")) continue;
+                Material item = Material.matchMaterial(key);
+                Recipes.Compact compact = Recipes.parseCompact(value);
+                if (!Materials.isItem(item) || compact == null || compact.block() == item) {
+                    log.warning("config.yml auto-block.items." + key + ": '" + value + "' isn't a block like HAY_BLOCK "
+                            + "(or HAY_BLOCK 4 for another amount); skipped.");
+                    continue;
+                }
+                blocks.put(item, compact);
+            }
+        }
+        return new Recipes(smelt, blocks);
+    }
+
+    /**
+     * Prices for what the upgrades make, where {@code sell.prices} doesn't list them: a smelted item sells like the
+     * raw one, a block like the items it is made of. (Servers that had config.yml before these upgrades get them too.)
+     */
+    static void derivePrices(Map<Material, Double> prices, Recipes recipes) {
+        for (var e : recipes.smelt().entrySet()) {
+            Double raw = prices.get(e.getKey());
+            if (raw != null && !prices.containsKey(e.getValue())) prices.put(e.getValue(), raw);
+        }
+        for (var e : recipes.blocks().entrySet()) {
+            Double item = prices.get(e.getKey());
+            if (item != null && !prices.containsKey(e.getValue().block())) prices.put(e.getValue().block(), item * e.getValue().amount());
+        }
+    }
+
+    /** What buying an upgrade costs. */
+    public Price upgradePrice(Upgrade u) {
+        return switch (u) {
+            case AUTO_SELL -> autoSellPrice;
+            case AUTO_SMELT -> autoSmeltPrice;
+            case AUTO_BLOCK -> autoBlockPrice;
+        };
     }
 
     private static SoundEffect sound(ConfigurationSection s, String key) {

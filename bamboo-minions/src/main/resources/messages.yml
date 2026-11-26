@@ -48,6 +48,19 @@ auto-sell:
   "on": "{prefix}&aAuto-sell is on."
   "off": "{prefix}&7Auto-sell is off: the storage waits for you."
 
+auto-smelt:
+  unlocked: "{prefix}&aAuto-smelt bought: what it harvests now comes out of a furnace."
+  "on": "{prefix}&aAuto-smelt is on."
+  "off": "{prefix}&7Auto-smelt is off."
+
+auto-block:
+  unlocked: "{prefix}&aAuto-block bought: it now packs its harvest into blocks."
+  "on": "{prefix}&aAuto-block is on."
+  "off": "{prefix}&7Auto-block is off."
+
+upgrades:
+  useless: "{prefix}&7This minion has nothing to use that upgrade on."
+
 earnings:
   claimed: "{prefix}&aYou took &f{money} &aof auto-sell money."
   paid: "{prefix}&aYour minions sold crops for &f{money}&a."

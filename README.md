@@ -11,7 +11,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbCasino** | `bbCasino-1.0.0.jar` | 1.0.0 | Casino games in animated menus: blackjack, roulette, slot machines (with progressive jackpots), baccarat, crash, wheel of fortune, plinko and player-vs-player coinflip. Crash-safe bets, stats and leaderboards. | — |
 | **bbStocks** | `bbStocks-1.0.0.jar` | 1.0.0 | A stock market: players buy and sell shares of made-up companies whose prices move at random, with news, fees and live charts drawn in the menus. | — |
 | **bbPolls** | `bbPolls-1.0.0.jar` | 1.0.0 | Server polls: admins make them in game, everyone votes in a menu with live result bars, click-to-vote announcements, reminders and optional vote rewards. | — |
-| **bbMinions** | `bbMinions-1.0.0.jar` | 1.0.0 | Minions that farm crops on the field around them, also while nobody is near: storage to collect or sell, ten tiers, fertilizer and auto-sell. | — |
+| **bbMinions** | `bbMinions-1.0.0.jar` | 1.0.0 | Minions that farm crops on the field around them, also while nobody is near: storage to collect or sell, ten tiers, fertilizer, and auto-sell, auto-smelt and auto-block upgrades. | — |
 
 ---
 
@@ -1581,9 +1581,14 @@ Data files, written by the plugin within a second of every change (edit them onl
    - **Sell all**: sells everything that has a price, and the money goes straight to you.
    - **Upgrade**: the next tier, with its speed, storage and cost.
    - **Fertilizer**: bone meal makes it 25% faster for 15 minutes, a bone block for 135 minutes. Click to use one from your inventory, or shift-click to use all of them. You can also right-click the minion while holding the fertilizer (sneak to use all).
-   - **Auto-sell**: bought once per minion. After that, the storage sells by itself every time it fills up, at 90% of the price. You are paid every 5 minutes while you're online and when you join, or you can take the money at once in the menu.
+   - **Upgrades**: a page with three upgrades. Each is bought once per minion and can then be switched on and off for free. The menu says when an upgrade does nothing for that minion's crop, and doesn't sell it.
+     - *Auto-sell*: the storage sells by itself every time it fills up, at 90% of the price. You are paid every 5 minutes while you're online and when you join, or you can take the money at once in the menu.
+     - *Auto-smelt*: what it harvests comes out of a furnace, so potatoes become baked potatoes and cactus becomes green dye. These are the only crops with a vanilla furnace recipe.
+     - *Auto-block*: it packs 9 of an item into its block: wheat into hay bales, melon slices into melons, nether wart into nether wart blocks. 30 wheat then take 6 places in its storage instead of 30, so it fills up much later.
+
+     Switching auto-smelt or auto-block on also processes what is already in the storage. They work together: smelted items are packed too if they have a block.
    - **Field**: how many spots it can farm, what soil it needs, and how many farmland spots miss water.
-   - **Pick up**: gives you the minion back as an item. It keeps its tier, auto-sell, fertilizer time and harvest count, and its storage goes into your inventory.
+   - **Pick up**: gives you the minion back as an item. It keeps its tier, its upgrades, its fertilizer time and its harvest count, and its storage goes into your inventory.
 6. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
 
 A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs ("Needs farmland around it", "Its farmland needs water"). Fewer spots don't make it slower: the field is there for the looks and to make players build one.
@@ -1665,6 +1670,17 @@ auto-sell:
   price: [{currency: vault, amount: 15000}]
   rate: 0.9                     # share of the price it pays
   payout-minutes: 5
+auto-smelt:
+  price: [{currency: vault, amount: 10000}]
+  items:                        # what becomes what (the vanilla furnace recipes); none turns one off
+    POTATO: BAKED_POTATO
+    CACTUS: GREEN_DYE
+auto-block:
+  price: [{currency: vault, amount: 10000}]
+  items:                        # item: the block 9 of them make ("HAY_BLOCK 4" for another amount); none = off
+    WHEAT: HAY_BLOCK
+    MELON_SLICE: MELON
+    NETHER_WART: NETHER_WART_BLOCK
 fertilizer:
   items:
     BONE_MEAL:  {speed: 25, minutes: 15}
@@ -1679,6 +1695,8 @@ sounds: {place: ..., pickup: ..., upgrade: ..., sell: ..., fertilize: ..., click
 ```
 
 Feeding the same fertilizer adds time. A stronger one replaces a weaker one, and a weaker one is refused while a stronger one is working.
+
+Everything the upgrades make can be sold. Without its own line in `sell.prices`, a smelted item sells like the raw one and a block like the 9 items it is made of. The recipe lists get new entries with updates; to turn one off, set it to `none` rather than deleting it.
 
 ### 10.6 minions.yml
 
@@ -1818,7 +1836,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 11.5 Tests
 
-`mvn test` runs 240 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, storage and drop parsing, field shapes and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 248 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, auto-smelt and auto-block (also in a full storage), storage and drop parsing, field shapes, upgrades and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 

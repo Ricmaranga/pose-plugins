@@ -4,6 +4,7 @@ import it.bamboo.core.storage.SqlDatabase;
 import it.bamboo.core.util.BlockPos;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.Storage;
+import it.bamboo.minions.model.Upgrade;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -24,20 +25,20 @@ import java.util.logging.Logger;
 public final class MinionRepository {
 
     private static final String COLUMNS = "id, owner, owner_name, type, tier, world, x, y, z, placed, last_worked, "
-            + "progress, spots, fuel_bonus, fuel_until, auto_sell, auto_sell_on, earnings, harvests, storage";
+            + "progress, spots, fuel_bonus, fuel_until, auto_sell, auto_sell_on, earnings, harvests, storage, upgrades";
 
     /** A minion's row, copied on the main thread so the database thread never reads live objects. */
     public record Snapshot(String id, String owner, String ownerName, String type, int tier, String world, int x, int y,
                            int z, long placed, long lastWorked, double progress, int spots, int fuelBonus,
                            long fuelUntil, boolean autoSell, boolean autoSellOn, double earnings, long harvests,
-                           String storage) {
+                           String storage, String upgrades) {
 
         public static Snapshot of(Minion m) {
             BlockPos p = m.pos();
             return new Snapshot(m.id().toString(), m.owner().toString(), m.ownerName(), m.type(), m.tier(),
                     p.world().toString(), p.x(), p.y(), p.z(), m.placed(), m.lastWorked(), m.progress(), m.spots(),
-                    m.fuelBonus(), m.fuelUntil(), m.autoSell(), m.autoSellOn(), m.earnings(), m.harvests(),
-                    m.storage().encode());
+                    m.fuelBonus(), m.fuelUntil(), m.has(Upgrade.AUTO_SELL), m.isOn(Upgrade.AUTO_SELL), m.earnings(),
+                    m.harvests(), m.storage().encode(), m.encodeUpgrades());
         }
     }
 
@@ -55,9 +56,12 @@ public final class MinionRepository {
                         + "progress REAL NOT NULL DEFAULT 0, spots INTEGER NOT NULL DEFAULT -1, "
                         + "fuel_bonus INTEGER NOT NULL DEFAULT 0, fuel_until INTEGER NOT NULL DEFAULT 0, "
                         + "auto_sell INTEGER NOT NULL DEFAULT 0, auto_sell_on INTEGER NOT NULL DEFAULT 0, "
-                        + "earnings REAL NOT NULL DEFAULT 0, harvests INTEGER NOT NULL DEFAULT 0, storage TEXT NOT NULL DEFAULT '')");
+                        + "earnings REAL NOT NULL DEFAULT 0, harvests INTEGER NOT NULL DEFAULT 0, storage TEXT NOT NULL DEFAULT '', "
+                        + "upgrades TEXT NOT NULL DEFAULT '')");
                 s.execute("CREATE INDEX IF NOT EXISTS minions_owner ON minions(owner)");
             }
+            // Databases made before the column existed (auto-sell only, in its own columns).
+            addColumnIfMissing(c, "upgrades", "TEXT NOT NULL DEFAULT ''");
             return null;
         });
     }
@@ -73,9 +77,12 @@ public final class MinionRepository {
                         Minion m = new Minion(UUID.fromString(r.getString("id")), UUID.fromString(r.getString("owner")),
                                 r.getString("owner_name"), r.getString("type"), r.getInt("tier"), pos, r.getLong("placed"),
                                 Storage.decode(r.getString("storage")));
+                        String upgrades = r.getString("upgrades");
+                        if ((upgrades == null || upgrades.isBlank()) && r.getInt("auto_sell") != 0) {
+                            upgrades = Upgrade.AUTO_SELL.id() + (r.getInt("auto_sell_on") != 0 ? ":on" : ":off");
+                        }
                         m.load(r.getLong("last_worked"), r.getDouble("progress"), r.getInt("spots"), r.getInt("fuel_bonus"),
-                                r.getLong("fuel_until"), r.getInt("auto_sell") != 0, r.getInt("auto_sell_on") != 0,
-                                r.getDouble("earnings"), r.getLong("harvests"));
+                                r.getLong("fuel_until"), upgrades, r.getDouble("earnings"), r.getLong("harvests"));
                         out.add(m);
                     } catch (IllegalArgumentException e) {
                         log.warning("Skipped a damaged minion row (" + r.getString("id") + "): " + e.getMessage());
@@ -106,7 +113,7 @@ public final class MinionRepository {
 
     private static void upsert(java.sql.Connection c, List<Snapshot> rows) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement("INSERT OR REPLACE INTO minions (" + COLUMNS + ") "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (Snapshot s : rows) {
                 int i = 1;
                 ps.setString(i++, s.id());
@@ -128,10 +135,20 @@ public final class MinionRepository {
                 ps.setInt(i++, s.autoSellOn() ? 1 : 0);
                 ps.setDouble(i++, s.earnings());
                 ps.setLong(i++, s.harvests());
-                ps.setString(i, s.storage());
+                ps.setString(i++, s.storage());
+                ps.setString(i, s.upgrades());
                 ps.addBatch();
             }
             ps.executeBatch();
+        }
+    }
+
+    private static void addColumnIfMissing(java.sql.Connection c, String column, String definition) throws SQLException {
+        try (Statement s = c.createStatement(); ResultSet r = s.executeQuery("PRAGMA table_info(minions)")) {
+            while (r.next()) if (column.equalsIgnoreCase(r.getString("name"))) return;
+        }
+        try (Statement s = c.createStatement()) {
+            s.execute("ALTER TABLE minions ADD COLUMN " + column + " " + definition);
         }
     }
 

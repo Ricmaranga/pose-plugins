@@ -16,6 +16,7 @@ import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Production;
 import it.bamboo.minions.model.Tier;
+import it.bamboo.minions.model.Upgrade;
 import it.bamboo.minions.service.MinionService;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -33,14 +34,14 @@ import java.util.UUID;
  *  ·  s  s  s  s  s  s  s  ·        what it holds: click takes a stack, shift-click all of it
  *  ·  ■  ■  ■  ■  ■  ■  ■  ·        how full it is
  *  · collect · sell · upgrade · fertilizer ·
- *  close · auto-sell · field · earnings · pick up
+ *  close · upgrades · field · earnings · pick up
  * </pre>
  */
 public final class MinionMenu extends MinionsGui {
 
     public static final String MENU = "minion";
     private static final int INFO = 4, COLLECT = 28, SELL = 30, UPGRADE = 32, FERTILIZE = 34,
-            CLOSE = 36, AUTO_SELL = 38, FIELD = 40, EARNINGS = 42, PICKUP = 44;
+            CLOSE = 36, UPGRADES = 38, FIELD = 40, EARNINGS = 42, PICKUP = 44;
     private static final int[] STORAGE = {10, 11, 12, 13, 14, 15, 16};
     private static final int[] BAR = {19, 20, 21, 22, 23, 24, 25};
 
@@ -148,7 +149,7 @@ public final class MinionMenu extends MinionsGui {
         fertilizerButton(m, now);
 
         setButton(g.close(MENU, CLOSE).toBuilder().onClick(ev -> close()).build());
-        if (s.sellEnabled()) autoSellButton(m);
+        upgradesButton(m, type);
 
         int radius = s.radius(), size = Field.size(radius), spots = Math.max(0, m.spots()), dry = service.dry(m);
         ItemTemplate field = g.template(MENU + ".field", ItemTemplate.of(FIELD, Material.FARMLAND,
@@ -162,7 +163,7 @@ public final class MinionMenu extends MinionsGui {
                 "water", farmland ? g.string(MENU + ".field.water", "&7Farmland needs water within 4 blocks:\n&7a water block under its carpet does it.") : "")
                 .build());
 
-        if (m.earnings() > 0 || m.autoSell()) {
+        if (m.earnings() > 0 || m.has(Upgrade.AUTO_SELL)) {
             setButton(g.template(MENU + ".earnings", ItemTemplate.of(EARNINGS, Material.EMERALD, "&a&lAuto-sell money",
                             "&7Not paid yet: &f{money}", "", "&eClick to take it"))
                     .toBuilder("money", service.money(m.earnings()))
@@ -230,30 +231,24 @@ public final class MinionMenu extends MinionsGui {
                 }).build());
     }
 
-    private void autoSellButton(Minion m) {
+    /** The upgrades page: each upgrade bought and on, bought and off, or still to buy. */
+    private void upgradesButton(Minion m, MinionType type) {
         GuiConfig g = plugin.gui();
-        MinionsSettings s = plugin.settings();
-        long rate = Math.round(s.autoSellRate() * 100);
-        ItemTemplate t;
-        Object[] ph;
-        if (!m.autoSell()) {
-            t = g.template(MENU + ".auto-sell.locked", ItemTemplate.of(AUTO_SELL, Material.CHEST_MINECART, "&e&lAuto-sell &7(locked)",
-                    "&7Sells the storage by itself every", "&7time it fills up, at &f{rate}% &7of the price.",
-                    "&7The money is paid to you.", "", "&7Costs:", "{costs}", "", "&eClick to buy"));
-            ph = new Object[]{"rate", rate, "costs", g.costLines(s.autoSellPrice())};
-        } else if (m.autoSellOn()) {
-            t = g.template(MENU + ".auto-sell.on", ItemTemplate.of(AUTO_SELL, Material.HOPPER_MINECART, "&a&lAuto-sell: on",
-                    "&7Sells the storage when it's full,", "&7at &f{rate}% &7of the price.", "", "&eClick to turn it off"));
-            ph = new Object[]{"rate", rate};
-        } else {
-            t = g.template(MENU + ".auto-sell.off", ItemTemplate.of(AUTO_SELL, Material.MINECART, "&7&lAuto-sell: off",
-                    "&7The storage fills up and the minion", "&7waits for you.", "", "&eClick to turn it on"));
-            ph = new Object[]{"rate", rate};
+        List<String> states = new ArrayList<>();
+        for (Upgrade u : Upgrade.values()) {
+            if (u == Upgrade.AUTO_SELL && !plugin.settings().sellEnabled()) continue;
+            String key = !plugin.service().useful(type, u) ? "useless" : m.isOn(u) ? "on" : m.has(u) ? "off" : "locked";
+            states.add(Text.apply(g.string(MENU + ".upgrades.state-" + key, switch (key) {
+                case "on" -> "&a✔ {upgrade}";
+                case "off" -> "&7✔ {upgrade} &8(off)";
+                case "locked" -> "&e✖ {upgrade} &8(not bought)";
+                default -> "&8- {upgrade} (nothing to do here)";
+            }), "upgrade", UpgradesMenu.name(plugin, u)));
         }
-        setButton(t.toBuilder(ph).glow(m.autoSellOn()).onClick(ev -> {
-            plugin.service().autoSell(viewer, m);
-            refresh();
-        }).build());
+        setButton(g.template(MENU + ".upgrades", ItemTemplate.of(UPGRADES, Material.ANVIL, "&e&lUpgrades",
+                        "{states}", "", "&eClick to see them"))
+                .toBuilder("states", String.join("\n", states))
+                .onClick(ev -> navigate(() -> new UpgradesMenu(plugin, viewer, m))).build());
     }
 
     /** Redraws every open menu of this minion (after a harvest, a sale, an upgrade...). */

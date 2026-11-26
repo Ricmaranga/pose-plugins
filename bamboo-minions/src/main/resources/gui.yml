@@ -33,6 +33,8 @@ item:
   # {tip} for minions that farm on farmland.
   tip: "&8Best on a carpet over water: the water keeps the farmland wet."
   auto-sell: "&a✔ Auto-sell"
+  auto-smelt: "&a✔ Auto-smelt"
+  auto-block: "&a✔ Auto-block"
   fertilizer: "&a✔ Fertilizer: +{bonus}% for {time}"
   harvests: "&7Harvested &f{n} &7times"
 
@@ -101,38 +103,19 @@ minion:
     kind: "&8 • &f{item}&7: +{speed}% for {time}"
     active: "&a+{bonus}% speed, {time} left"
     inactive: "&7None"
-  auto-sell:
-    locked:
-      slot: 38
-      material: CHEST_MINECART
-      name: "&e&lAuto-sell &7(locked)"
-      lore:
-        - "&7Sells the storage by itself every"
-        - "&7time it fills up, at &f{rate}% &7of the price."
-        - "&7The money is paid to you."
-        - ""
-        - "&7Costs:"
-        - "{costs}"
-        - ""
-        - "&eClick to buy"
-    "on":
-      slot: 38
-      material: HOPPER_MINECART
-      name: "&a&lAuto-sell: on"
-      lore:
-        - "&7Sells the storage when it's full,"
-        - "&7at &f{rate}% &7of the price."
-        - ""
-        - "&eClick to turn it off"
-    "off":
-      slot: 38
-      material: MINECART
-      name: "&7&lAuto-sell: off"
-      lore:
-        - "&7The storage fills up and the minion"
-        - "&7waits for you."
-        - ""
-        - "&eClick to turn it on"
+  # Opens the upgrades page. {states}: one line per upgrade.
+  upgrades:
+    slot: 38
+    material: ANVIL
+    name: "&e&lUpgrades"
+    lore:
+      - "{states}"
+      - ""
+      - "&eClick to see them"
+    state-on: "&a✔ {upgrade}"
+    state-off: "&7✔ {upgrade} &8(off)"
+    state-locked: "&e✖ {upgrade} &8(not bought)"
+    state-useless: "&8- {upgrade} (nothing to do here)"
   field:
     slot: 40
     name: "&2&lField"
@@ -167,6 +150,85 @@ minion:
     title: "&8Pick up this minion?"
     lore:
       - "&7Its storage goes into your inventory."
+
+# ---------------------------------------------------------------- a minion's upgrades
+
+upgrades:
+  title: "{name} &8» Upgrades"
+  filler: GRAY_STAINED_GLASS_PANE
+  names:
+    auto-sell: "Auto-sell"
+    auto-smelt: "Auto-smelt"
+    auto-block: "Auto-block"
+  # One that does nothing for this crop (auto-smelt on wheat):
+  useless-name: "&8&l{name}"
+  # Each upgrade has three looks: locked (not bought), on, off. {name} {what} {costs} {rate}
+  auto-sell:
+    what:
+      - "&7Sells the storage by itself every"
+      - "&7time it fills up, at &f{rate}% &7of the price."
+      - "&7The money is paid to you."
+    locked:
+      slot: 11
+      material: HOPPER
+      name: "&e&l{name} &7(not bought)"
+      lore: ["{what}", "", "&7Costs:", "{costs}", "", "&eClick to buy"]
+    "on":
+      slot: 11
+      material: HOPPER
+      name: "&a&l{name}: on"
+      lore: ["{what}", "", "&eClick to turn it off"]
+    "off":
+      slot: 11
+      material: HOPPER
+      name: "&7&l{name}: off"
+      lore: ["{what}", "", "&eClick to turn it on"]
+  auto-smelt:
+    what:
+      - "&7What it harvests comes out"
+      - "&7of a furnace:"
+    line: "&8 • &f{from} &7→ &f{to}"
+    useless:
+      - "&7Nothing this minion harvests"
+      - "&7can be smelted."
+    locked:
+      slot: 13
+      material: FURNACE
+      name: "&e&l{name} &7(not bought)"
+      lore: ["{what}", "", "&7Costs:", "{costs}", "", "&eClick to buy"]
+    "on":
+      slot: 13
+      material: FURNACE
+      name: "&a&l{name}: on"
+      lore: ["{what}", "", "&eClick to turn it off"]
+    "off":
+      slot: 13
+      material: FURNACE
+      name: "&7&l{name}: off"
+      lore: ["{what}", "", "&eClick to turn it on"]
+  auto-block:
+    what:
+      - "&7Packs its harvest into blocks:"
+      - "&7its storage lasts much longer."
+    line: "&8 • &f{amount} {item} &7→ &f{block}"
+    useless:
+      - "&7Nothing this minion harvests"
+      - "&7can be packed into blocks."
+    locked:
+      slot: 15
+      material: CRAFTING_TABLE
+      name: "&e&l{name} &7(not bought)"
+      lore: ["{what}", "", "&7Costs:", "{costs}", "", "&eClick to buy"]
+    "on":
+      slot: 15
+      material: CRAFTING_TABLE
+      name: "&a&l{name}: on"
+      lore: ["{what}", "", "&eClick to turn it off"]
+    "off":
+      slot: 15
+      material: CRAFTING_TABLE
+      name: "&7&l{name}: off"
+      lore: ["{what}", "", "&eClick to turn it on"]
 
 # ---------------------------------------------------------------- /minions
 

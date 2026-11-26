@@ -12,7 +12,9 @@ import java.util.random.RandomGenerator;
  * in one go for the hours it was away, so being watched never changes the yield.
  * <p>
  * A harvest takes {@link Rules#seconds()} ({@code n}% less work while fertilized: {@code n}% more harvests per
- * second). When the storage is full the minion stops, unless auto-sell sells it first; time spent full is lost.
+ * second). What it harvests goes through the furnace and is packed into blocks if those upgrades are on
+ * ({@link Rules#recipes()}). When the storage is full the minion stops, unless auto-sell sells it first; time spent
+ * full is lost.
  */
 public final class Production {
 
@@ -24,9 +26,14 @@ public final class Production {
      * @param sellRate  share of the price auto-sell pays (0.9 = 90%)
      * @param price     unit price of an item (0 = can't be sold)
      * @param maxAwayMs most time farmed in one go when away; 0 = no limit
+     * @param recipes   what auto-smelt and auto-block make of a harvest (only those that are on)
      */
     public record Rules(double seconds, int capacity, List<Drop> drops, boolean autoSell, double sellRate,
-                        ToDoubleFunction<Material> price, long maxAwayMs) {
+                        ToDoubleFunction<Material> price, long maxAwayMs, Recipes recipes) {
+
+        public Rules {
+            recipes = recipes == null ? Recipes.NONE : recipes;
+        }
     }
 
     /** @param lost items that didn't fit in the storage; {@code sold} = money auto-sell added to the earnings */
@@ -73,7 +80,7 @@ public final class Production {
             }
             for (Drop d : rules.drops()) {
                 int k = d.roll(rng);
-                if (k > 0) lost += k - storage.add(d.item(), k, rules.capacity());
+                if (k > 0) lost += store(storage, d.item(), k, rules.capacity(), rules.recipes());
             }
             done++;
         }
@@ -85,6 +92,37 @@ public final class Production {
         m.addEarnings(sold);
         if (done > 0) m.markDirty();
         return new Result(done, lost, sold, status);
+    }
+
+    /**
+     * Puts {@code amount} of a harvested item in the storage: smelted, then packed into blocks, as the recipes say.
+     * Packing takes the loose items already there too, so 8 stored wheat and 1 more become a hay bale even in a full
+     * storage. Items already stored are never lost.
+     *
+     * @return how many of the new items didn't fit
+     */
+    public static int store(Storage s, Material item, int amount, int capacity, Recipes recipes) {
+        Material m = recipes.smelt().getOrDefault(item, item);
+        Recipes.Compact c = recipes.blocks().get(m);
+        if (c == null) return amount - s.add(m, amount, capacity);
+        int loose = s.take(m, s.get(m)) + amount, made = loose / c.amount(), left = loose % c.amount();
+        int madeIn = s.add(c.block(), made, capacity), leftIn = s.add(m, left, capacity);
+        return (made - madeIn) * c.amount() + (left - leftIn);
+    }
+
+    /** Applies the recipes to everything already stored (an upgrade was just switched on). It never needs more room. */
+    public static void process(Storage s, Recipes recipes) {
+        for (var e : recipes.smelt().entrySet()) {
+            int n = s.take(e.getKey(), s.get(e.getKey()));
+            if (n > 0) s.add(e.getValue(), n, Integer.MAX_VALUE);
+        }
+        for (var e : recipes.blocks().entrySet()) {
+            Recipes.Compact c = e.getValue();
+            int made = s.get(e.getKey()) / c.amount();
+            if (made <= 0) continue;
+            s.take(e.getKey(), made * c.amount());
+            s.add(c.block(), made, Integer.MAX_VALUE);
+        }
     }
 
     public static Status status(Minion m, int capacity) {

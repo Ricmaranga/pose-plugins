@@ -18,8 +18,10 @@ import it.bamboo.minions.model.Field;
 import it.bamboo.minions.model.Minion;
 import it.bamboo.minions.model.MinionType;
 import it.bamboo.minions.model.Production;
+import it.bamboo.minions.model.Recipes;
 import it.bamboo.minions.model.Storage;
 import it.bamboo.minions.model.Tier;
+import it.bamboo.minions.model.Upgrade;
 import it.bamboo.minions.storage.MinionRepository;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -105,7 +107,7 @@ public final class MinionService {
         MinionsSettings s = plugin.settings();
         Tier tier = tier(m);
         Production.Rules rules = new Production.Rules(type.seconds(tier), tier.storage(), type.drops(),
-                m.autoSellOn() && s.sellEnabled(), s.autoSellRate(), s::price, s.maxAwayMs());
+                m.isOn(Upgrade.AUTO_SELL) && s.sellEnabled(), s.autoSellRate(), s::price, s.maxAwayMs(), recipes(m));
         return Production.advance(m, now, away, rules, rng);
     }
 
@@ -276,7 +278,7 @@ public final class MinionService {
         Minion m = new Minion(UUID.randomUUID(), p.getUniqueId(), p.getName(), type.id(),
                 Math.min(info.tier(), plugin.catalog().maxTier()), pos, now, new Storage());
         if (info.fuelMs() > 0 && info.fuelBonus() > 0) m.fuel(info.fuelBonus(), now + info.fuelMs());
-        if (info.autoSell()) m.autoSell(true, true);
+        for (Upgrade u : info.upgrades()) m.unlock(u);
         m.addHarvests(info.harvests());
         registry().add(m);
         plugin.repository().save(List.of(MinionRepository.Snapshot.of(m)), false);
@@ -329,7 +331,7 @@ public final class MinionService {
         m.storage().clear();
         long now = System.currentTimeMillis();
         int bonus = m.fuelBonusAt(now);
-        MinionItems.Info info = new MinionItems.Info(m.type(), m.tier(), m.autoSell(), bonus,
+        MinionItems.Info info = new MinionItems.Info(m.type(), m.tier(), m.upgrades(), bonus,
                 bonus > 0 ? m.fuelUntil() - now : 0, m.harvests());
         Players.giveOrDrop(p, plugin.items().create(type, info, p), 1);
         remove(m);
@@ -438,31 +440,60 @@ public final class MinionService {
         changed(m);
     }
 
-    /** Auto-sell: buys it the first time, then switches it on and off. */
-    public void autoSell(Player p, Minion m) {
+    /**
+     * An upgrade's button: buys it the first time (it is then on), afterwards switches it on and off. Switching
+     * auto-smelt or auto-block on processes what is already stored; auto-sell sells a full storage at once.
+     */
+    public void upgrade(Player p, Minion m, Upgrade u) {
         MinionsSettings s = plugin.settings();
-        if (!s.sellEnabled()) return;
-        if (m.autoSell()) {
-            m.autoSell(true, !m.autoSellOn());
-            messages().send(p, m.autoSellOn() ? "auto-sell.on" : "auto-sell.off");
-            plugin.settings().sounds().click().play(p);
-            if (m.autoSellOn() && registry().isActive(m)) advance(m, false); // a full storage sells at once
-            changed(m);
+        MinionType type = plugin.catalog().type(m.type());
+        if (type == null || (u == Upgrade.AUTO_SELL && !s.sellEnabled())) return;
+        if (!useful(type, u)) {
+            fail(p, "upgrades.useless");
             return;
         }
-        Transactions.Result r = Transactions.purchase(p, s.autoSellPrice(), currencies(), () -> {
-            m.autoSell(true, true);
-            return true;
-        });
-        if (!r.ok()) {
-            Transactions.notify(p, r, currencies());
-            s.sounds().error().play(p);
-            return;
+        if (registry().isActive(m)) advance(m, false); // what it farmed until now, with its old upgrades
+        if (m.has(u)) {
+            m.setOn(u, !m.isOn(u));
+            messages().send(p, u.id() + (m.isOn(u) ? ".on" : ".off"));
+            s.sounds().click().play(p);
+        } else {
+            Transactions.Result r = Transactions.purchase(p, s.upgradePrice(u), currencies(), () -> {
+                m.unlock(u);
+                return true;
+            });
+            if (!r.ok()) {
+                Transactions.notify(p, r, currencies());
+                s.sounds().error().play(p);
+                return;
+            }
+            s.sounds().upgrade().play(p);
+            messages().send(p, u.id() + ".unlocked", "rate", Math.round(s.autoSellRate() * 100));
         }
-        if (registry().isActive(m)) advance(m, false);
-        s.sounds().upgrade().play(p);
-        messages().send(p, "auto-sell.unlocked", "rate", Math.round(s.autoSellRate() * 100));
+        if (m.isOn(u)) {
+            if (u == Upgrade.AUTO_SELL) {
+                if (registry().isActive(m)) advance(m, false);
+            } else {
+                Production.process(m.storage(), recipes(m));
+                m.markDirty();
+            }
+        }
         changed(m);
+    }
+
+    /** Whether the upgrade does anything for this type (only a crop with a furnace recipe can use auto-smelt). */
+    public boolean useful(MinionType type, Upgrade u) {
+        Recipes r = plugin.settings().recipes();
+        return switch (u) {
+            case AUTO_SELL -> true;
+            case AUTO_SMELT -> !r.smeltsFor(type.drops()).isEmpty();
+            case AUTO_BLOCK -> !r.blocksFor(type.drops(), false).isEmpty() || !r.blocksFor(type.drops(), true).isEmpty();
+        };
+    }
+
+    /** The recipes of this minion's upgrades that are on. */
+    public Recipes recipes(Minion m) {
+        return plugin.settings().recipes().only(m.isOn(Upgrade.AUTO_SMELT), m.isOn(Upgrade.AUTO_BLOCK));
     }
 
     /**

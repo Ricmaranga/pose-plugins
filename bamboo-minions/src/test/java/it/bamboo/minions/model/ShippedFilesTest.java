@@ -96,6 +96,21 @@ class ShippedFilesTest {
         assertEquals(Material.BONE_BLOCK, s.fertilizerList().get(0).item(), "strongest first");
         assertFalse(s.autoSellPrice().isFree());
         assertEquals(0.9, s.autoSellRate(), 1e-9);
+        assertFalse(s.autoSmeltPrice().isFree());
+        assertFalse(s.autoBlockPrice().isFree());
+        assertEquals(Material.BAKED_POTATO, s.recipes().smelt().get(Material.POTATO));
+        assertEquals(Material.GREEN_DYE, s.recipes().smelt().get(Material.CACTUS));
+        assertEquals(new Recipes.Compact(Material.HAY_BLOCK, 9), s.recipes().blocks().get(Material.WHEAT));
+        assertEquals(3, s.recipes().blocks().size());
+        // Everything the upgrades make can be sold.
+        for (Material made : List.of(Material.BAKED_POTATO, Material.GREEN_DYE, Material.HAY_BLOCK, Material.MELON, Material.NETHER_WART_BLOCK)) {
+            assertTrue(s.price(made) > 0, made + " has a price");
+        }
+        // Which crops each upgrade helps (the menu doesn't sell one that does nothing).
+        assertEquals(1, s.recipes().smeltsFor(catalog.type("potato").drops()).size());
+        assertTrue(s.recipes().smeltsFor(catalog.type("wheat").drops()).isEmpty());
+        assertEquals(1, s.recipes().blocksFor(catalog.type("melon").drops(), false).size());
+        assertTrue(s.recipes().blocksFor(catalog.type("carrot").drops(), true).isEmpty());
     }
 
     @Test
@@ -128,5 +143,32 @@ class ShippedFilesTest {
         assertEquals(40, c.tier(1).seconds(), 1e-9);
         assertEquals(20, c.tier(2).seconds(), 1e-9);
         assertTrue(warnings.size() >= 4, warnings.toString());
+    }
+
+    @Test
+    void upgradeProductsGetAPriceWhenTheListHasNone() throws Exception {
+        YamlConfiguration y = new YamlConfiguration();
+        y.loadFromString("""
+                sell:
+                  prices:
+                    WHEAT: 1.5
+                    POTATO: 1.2
+                auto-smelt:
+                  items:
+                    POTATO: BAKED_POTATO
+                    CACTUS: none
+                auto-block:
+                  items:
+                    WHEAT: HAY_BLOCK
+                    NETHER_WART: none
+                    MELON_SLICE: NOT_A_BLOCK
+                """);
+        List<String> warnings = new ArrayList<>();
+        MinionsSettings s = MinionsSettings.load(y, recording(warnings));
+        assertEquals(1.2, s.price(Material.BAKED_POTATO), 1e-9, "like the raw potato");
+        assertEquals(13.5, s.price(Material.HAY_BLOCK), 1e-9, "9 wheat");
+        assertEquals(1, s.recipes().smelt().size(), "none turns one off");
+        assertEquals(1, s.recipes().blocks().size());
+        assertEquals(1, warnings.size(), warnings.toString());
     }
 }

@@ -206,6 +206,14 @@
   dirty ones every `autosave-seconds`, all on shutdown. Pick up refuses when the storage plus the minion don't fit in
   the inventory or unpaid auto-sell money can't be paid. A type removed from minions.yml leaves its minions saved
   and dormant.
+- Upgrades (`model/Upgrade`): bought once per minion, then on/off; stored as `auto-sell:on,auto-block:off` (column
+  `upgrades`, added to old databases; the old `auto_sell` columns are still written and read as a fallback) and on
+  the item as a list (`minion-upgrades`; old items' `minion-auto-sell` still counts). Auto-smelt and auto-block are
+  `Recipes` applied in `Production.store`: smelt 1 for 1, then pack the loose items already stored plus the new ones
+  into blocks (so a full storage still packs, and stored items are never lost). Switching one on runs
+  `Production.process` over the storage. `MinionService.useful` hides upgrades a crop can't use. Prices of what they
+  make are derived when `sell.prices` lacks them (that list is ignored by the config updater, the recipes aren't:
+  entries are turned off with `none`).
 - Admin deletion: `/minions remove` (looked at: entity ray trace; `near`, `player`; bulk needs `confirm`) and the
   list's shift-right-click call `MinionService.remove` (no item, storage and earnings lost). Minions have nothing
   saved in the world, so unloaded ones are deleted at once. `/spawners remove` uses `SpawnerRemover`: block and data

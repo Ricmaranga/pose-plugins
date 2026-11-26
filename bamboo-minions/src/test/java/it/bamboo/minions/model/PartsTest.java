@@ -139,4 +139,32 @@ class PartsTest {
         assertEquals("1m 30s", Words.seconds(90));
         assertEquals("15m", Words.duration(15 * 60_000L));
     }
+
+    @Test
+    void upgradesSurviveTheDatabaseAndTheItem() {
+        java.util.Set<Upgrade> bought = java.util.EnumSet.noneOf(Upgrade.class), on = java.util.EnumSet.noneOf(Upgrade.class);
+        Upgrade.decode("auto-sell:on,auto-block:off,teleport:on", bought, on);
+        assertEquals(java.util.EnumSet.of(Upgrade.AUTO_SELL, Upgrade.AUTO_BLOCK), bought, "an unknown one is skipped");
+        assertEquals(java.util.EnumSet.of(Upgrade.AUTO_SELL), on);
+        assertEquals("auto-sell:on,auto-block:off", Upgrade.encode(bought, on));
+        assertEquals(java.util.EnumSet.of(Upgrade.AUTO_SMELT, Upgrade.AUTO_SELL), Upgrade.parseList("auto-smelt, auto-sell,nope"));
+
+        Minion m = new Minion(UUID.randomUUID(), UUID.randomUUID(), "Alex", "wheat", 1, new BlockPos(UUID.randomUUID(), 0, 64, 0), 0, null);
+        m.unlock(Upgrade.AUTO_BLOCK);
+        assertTrue(m.isOn(Upgrade.AUTO_BLOCK), "bought means on");
+        m.setOn(Upgrade.AUTO_BLOCK, false);
+        m.setOn(Upgrade.AUTO_SMELT, true);
+        assertFalse(m.has(Upgrade.AUTO_SMELT), "switching on what wasn't bought does nothing");
+        assertEquals("auto-block:off", m.encodeUpgrades());
+    }
+
+    @Test
+    void blockRecipesAcceptWhatAdminsWrite() {
+        assertEquals(new Recipes.Compact(Material.HAY_BLOCK, 9), Recipes.parseCompact("HAY_BLOCK"));
+        assertEquals(new Recipes.Compact(Material.SNOW_BLOCK, 4), Recipes.parseCompact("snow_block 4"));
+        assertNull(Recipes.parseCompact("none"));
+        assertNull(Recipes.parseCompact("HAY_BLOCK lots"));
+        assertNull(Recipes.parseCompact("HAY_BLOCK 1"));
+        assertNull(Recipes.parseCompact("NOT_A_BLOCK"));
+    }
 }

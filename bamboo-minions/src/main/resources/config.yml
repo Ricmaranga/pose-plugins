@@ -61,6 +61,13 @@ sell:
     CACTUS: 1.5
     NETHER_WART: 1.4
     SWEET_BERRIES: 0.9
+    # What auto-smelt and auto-block make (without a price here: a smelted item sells like the raw one,
+    # a block like the items it is made of).
+    BAKED_POTATO: 1.5
+    GREEN_DYE: 1.9
+    HAY_BLOCK: 13.5
+    MELON: 5.4
+    NETHER_WART_BLOCK: 12.6
 
 auto-sell:
   # The upgrade a player buys once per minion: its storage sells by itself every time it fills up.
@@ -72,6 +79,29 @@ auto-sell:
   # How often (minutes) online owners are paid what their minions sold. Owners are also paid when they join,
   # and can take it at once in the minion's menu or in /minions.
   payout-minutes: 5
+
+auto-smelt:
+  # The upgrade a player buys once per minion: what it harvests comes out of a furnace.
+  price:
+    - currency: vault
+      amount: 10000
+  # What becomes what: the vanilla furnace recipes of the crops. Add your own, or set one to none to turn it off
+  # (a deleted one comes back with the next update). Minions with nothing on this list can't buy auto-smelt.
+  items:
+    POTATO: BAKED_POTATO
+    CACTUS: GREEN_DYE
+
+auto-block:
+  # The upgrade that packs what a minion harvests into blocks (9 wheat: a hay bale), so its storage lasts much longer.
+  price:
+    - currency: vault
+      amount: 10000
+  # Item: the block 9 of them make (the vanilla crafting recipes). "HAY_BLOCK 4" for another amount; none = off.
+  # It also packs what auto-smelt made. Minions with nothing on this list can't buy auto-block.
+  items:
+    WHEAT: HAY_BLOCK
+    MELON_SLICE: MELON
+    NETHER_WART: NETHER_WART_BLOCK
 
 fertilizer:
   # Items that make a minion faster for a while: right-click it holding one (sneak to use them all) or use its menu.
