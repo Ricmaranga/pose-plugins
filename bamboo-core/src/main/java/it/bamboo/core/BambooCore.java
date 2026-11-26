@@ -34,7 +34,7 @@ public final class BambooCore extends JavaPlugin {
      * Bumped whenever a public API is added. Dependents compare against {@link #apiVersion()} (a method, not this
      * constant, because constants are copied into the dependent's bytecode at compile time).
      */
-    public static final int API_VERSION = 6; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders, 6: startup message (BambooPlugin#startupSummary)
+    public static final int API_VERSION = 7; // 2: FileWatcher, 3: per-player hologram visibility, 4: shared GUI/reload/player-file helpers, 5: PluginFolders, 6: startup message (BambooPlugin#startupSummary), 7: checked reloads (BambooPlugin#reloadChecked, FileWatcher.yamlErrors)
 
     /** bbCore's plugin id on bstats.org (each Bamboo plugin has its own, see BambooPlugin#bStatsId). */
     private static final int BSTATS_ID = 35284;

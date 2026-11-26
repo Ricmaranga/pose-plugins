@@ -10,7 +10,7 @@ softdepend: [ Vault, VaultUnlocked, PlaceholderAPI, ViaVersion, PlayerPoints ]
 commands:
   bbcore:
     description: bbCore information and reload
-    usage: /bbcore <version|modules|currencies|reload>
+    usage: /bbcore <version|modules|currencies|reload [all]>
     aliases: [ pcore ]
 
 permissions:

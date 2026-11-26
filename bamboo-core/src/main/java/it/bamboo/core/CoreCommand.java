@@ -3,16 +3,20 @@ package it.bamboo.core;
 import it.bamboo.core.command.CommandContext;
 import it.bamboo.core.command.BambooCommand;
 import it.bamboo.core.command.SubCommand;
+import it.bamboo.core.config.FileWatcher;
 import it.bamboo.core.compat.ServerVersion;
 import it.bamboo.core.economy.Currency;
 import it.bamboo.core.economy.builtin.PlaceholderCurrency;
 import it.bamboo.core.plugin.BambooPlugin;
+import it.bamboo.core.plugin.StartupMessage;
 import it.bamboo.core.text.Text;
 import it.bamboo.core.util.Numbers;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
 
 /** {@code /bbcore version | modules | currencies | testcurrency | reload}. */
 final class CoreCommand {
@@ -63,14 +67,90 @@ final class CoreCommand {
                 return ctx.size() == 1 ? new ArrayList<>(core.currencies().ids()) : List.of();
             }
         });
-        cmd.add(new SubCommand("reload", List.of("rl"), "bbcore.admin", "", "Reload bbCore config", false, 0) {
+        cmd.add(new SubCommand("reload", List.of("rl"), "bbcore.admin", "[all]",
+                "Reload bbCore's config; all: every Bamboo plugin too", false, 0) {
             @Override
             public void execute(CommandContext ctx) {
-                core.reloadCore();
-                ctx.reply("core.reloaded");
+                String what = ctx.arg(0);
+                if (what == null) {
+                    if (reloadCore(ctx)) ctx.reply("core.reloaded");
+                } else if (what.equalsIgnoreCase("all")) {
+                    reloadEverything(ctx);
+                } else {
+                    ctx.reply("command.usage", "usage", "/" + ctx.label() + " reload [all]");
+                }
+            }
+
+            @Override
+            public List<String> tabComplete(CommandContext ctx) {
+                return ctx.size() == 1 ? BambooCommand.filter(List.of("all"), ctx.arg(0)) : List.of();
             }
         });
         cmd.register();
+    }
+
+    /**
+     * Reloads bbCore's own files, unless one has a YAML error (then nothing is reloaded).
+     *
+     * @return whether it reloaded
+     */
+    private boolean reloadCore(CommandContext ctx) {
+        Map<String, String> broken = FileWatcher.yamlErrors(core.getDataFolder().toPath());
+        if (!broken.isEmpty()) {
+            broken.forEach((file, error) -> ctx.reply("admin.reload-error", "file", file, "error", error));
+            return false;
+        }
+        core.reloadCore();
+        return true;
+    }
+
+    /**
+     * {@code /bbcore reload all}: bbCore first (the others use its currencies and settings), then every enabled
+     * Bamboo plugin as its own {@code /<plugin> reload} would. A plugin with a broken file, or whose reload throws, is
+     * reported and the others still reload.
+     */
+    private void reloadEverything(CommandContext ctx) {
+        long start = System.nanoTime();
+        int done = 0, failed = 0;
+        ctx.reply("core.reload-all-start");
+        Map<String, String> coreBroken = FileWatcher.yamlErrors(core.getDataFolder().toPath());
+        if (coreBroken.isEmpty()) {
+            try {
+                core.reloadCore();
+                ctx.reply("core.reload-all-ok", "plugin", core.getName(), "ms", millis(start));
+                done++;
+            } catch (RuntimeException | LinkageError e) {
+                core.getLogger().log(Level.SEVERE, "Reload failed (/bbcore reload all)", e);
+                ctx.reply("core.reload-all-failed", "plugin", core.getName(), "error", StartupMessage.describe(e));
+                failed++;
+            }
+        } else {
+            coreBroken.forEach((file, error) -> ctx.reply("core.reload-all-broken", "plugin", core.getName(), "file", file, "error", error));
+            failed++;
+        }
+        for (BambooPlugin p : core.modules().all()) {
+            long t = System.nanoTime();
+            try {
+                Map<String, String> broken = p.reloadChecked();
+                if (broken.isEmpty()) {
+                    ctx.reply("core.reload-all-ok", "plugin", p.getName(), "ms", millis(t));
+                    done++;
+                } else {
+                    broken.forEach((file, error) -> ctx.reply("core.reload-all-broken", "plugin", p.getName(), "file", file, "error", error));
+                    failed++;
+                }
+            } catch (RuntimeException | LinkageError e) {
+                p.getLogger().log(Level.SEVERE, "Reload failed (/bbcore reload all)", e);
+                ctx.reply("core.reload-all-failed", "plugin", p.getName(), "error", StartupMessage.describe(e));
+                failed++;
+            }
+        }
+        ctx.reply(failed == 0 ? "core.reload-all-done" : "core.reload-all-done-errors",
+                "count", done, "failed", failed, "ms", millis(start));
+    }
+
+    private static long millis(long sinceNanos) {
+        return Math.max(0, Math.round((System.nanoTime() - sinceNanos) / 1_000_000.0));
     }
 
     /**

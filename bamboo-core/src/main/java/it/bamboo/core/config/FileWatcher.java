@@ -158,6 +158,24 @@ public final class FileWatcher {
         rebaseline(); // the reload may have added new default options to the files
     }
 
+    /**
+     * The {@code .yml} files directly in {@code folder} (the ones a plugin reloads; subfolders hold data) that have a
+     * YAML error, by name, with a one-line description such as {@code "line 5: mapping values are not allowed here"}.
+     */
+    public static Map<String, String> yamlErrors(Path folder) {
+        Map<String, String> out = new java.util.TreeMap<>();
+        if (!Files.isDirectory(folder)) return out;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(folder, "*.yml")) {
+            for (Path f : files) {
+                String error = yamlError(f);
+                if (error != null) out.put(f.getFileName().toString(), error);
+            }
+        } catch (IOException | DirectoryIteratorException ignored) {
+            // An unreadable folder: nothing to report here, the reload itself will say what fails.
+        }
+        return out;
+    }
+
     /** Null when the file is fine or no longer exists, otherwise a one-line description of the error. */
     private static String yamlError(Path file) {
         if (!Files.isRegularFile(file)) return null;

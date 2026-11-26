@@ -10,6 +10,8 @@ player-unknown: "{prefix}&cNo player named '&f{input}&c' has played here."
 admin:
   auto-reloaded: "{prefix}&aReloaded after you edited &f{files}&a."
   auto-reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Still using the previous version: fix it and save again."
+  # /<plugin> reload and /bbcore reload with a broken file: nothing is reloaded.
+  reload-error: "{prefix}&c{file} has a YAML error &7({error})&c. Nothing was reloaded: fix it and reload again."
 
 command:
   no-permission: "{prefix}&cYou don't have permission to do that."
@@ -44,6 +46,13 @@ core:
   currencies-header: "{prefix}&7Currencies: &f{count}"
   currencies-line: "&8 - &f{id} &7({name}) {status}"
   reloaded: "{prefix}&abbCore reloaded."
+  # /bbcore reload all: one line per plugin, then the total.
+  reload-all-start: "{prefix}&7Reloading the Bamboo plugins..."
+  reload-all-ok: "&8 • &a✔ &f{plugin} &8({ms} ms)"
+  reload-all-broken: "&8 • &c✖ &f{plugin}&c: {file} has a YAML error &7({error})&c. Still using the previous version."
+  reload-all-failed: "&8 • &c✖ &f{plugin}&c: {error} &7(the console has the details)"
+  reload-all-done: "{prefix}&aReloaded &f{count} &aplugins in &f{ms} ms&a."
+  reload-all-done-errors: "{prefix}&eReloaded &f{count} &eplugins in &f{ms} ms&e; &c{failed} &ewere not (see above)."
   currency-unknown: "{prefix}&cUnknown currency '&f{id}&c'. See &f/bbcore currencies&c."
   currency-unavailable: "{prefix}&cThe currency '&f{id}&c' is unavailable right now (plugin or PlaceholderAPI missing?)."
   currency-test-start: "{prefix}&7Testing &f{id}&7 on you: give &f{amount}&7, then take it back."

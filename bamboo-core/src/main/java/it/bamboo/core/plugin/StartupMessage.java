@@ -210,8 +210,8 @@ public final class StartupMessage implements Listener {
         }
     }
 
-    /** "NullPointerException: Cannot invoke ...", on one short line. */
-    static String describe(Throwable t) {
+    /** "NullPointerException: Cannot invoke ...", on one short line (also for {@code /bbcore reload all}). */
+    public static String describe(Throwable t) {
         String text = t.getClass().getSimpleName();
         if (text.isEmpty()) text = t.getClass().getName();
         String message = t.getMessage();

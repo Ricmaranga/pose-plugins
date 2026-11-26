@@ -13,6 +13,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 
 /**
@@ -186,6 +187,24 @@ public abstract class BambooPlugin extends JavaPlugin {
         if (gui != null) gui.reload();
         onReload();
         if (fileWatcher != null) fileWatcher.rebaseline(); // this reload already loaded any pending edit
+    }
+
+    /**
+     * {@link #reloadAll()}, unless one of the plugin's .yml files has a YAML error: then nothing is reloaded and the
+     * previous version stays in use, as with the automatic reload. (Bukkit loads a broken config.yml as an empty one,
+     * which would put every option back to its default.) Used by {@code /<plugin> reload} and {@code /bbcore reload all}.
+     *
+     * @return the broken files, name → one-line error; empty when it reloaded
+     */
+    public Map<String, String> reloadChecked() {
+        Map<String, String> broken = FileWatcher.yamlErrors(getDataFolder().toPath());
+        if (broken.isEmpty()) {
+            reloadAll();
+        } else {
+            broken.forEach((file, error) -> getLogger().warning(file + " has a YAML error (" + error
+                    + "). Nothing was reloaded; the previous version stays in use until the file is fixed."));
+        }
+        return broken;
     }
 
     /**

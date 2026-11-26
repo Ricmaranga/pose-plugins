@@ -17,6 +17,10 @@
   text is the plugin's `startupSummary()` (an exception shows nothing), a failure is `BambooPlugin#startFailure`, set in
   `onEnable`. Sent through the console sender, so colours become ANSI. When `stdout.encoding` can't encode ✔ ✖ ·, ASCII
   is used instead. `render()` is pure and unit-tested. `startup-message: false` brings back bbCore's one-line enable log.
+- Manual reloads go through `BambooPlugin#reloadChecked()` (API 7): `FileWatcher.yamlErrors(dataFolder)` first, and
+  `reloadAll()` only if no root .yml file is broken (Bukkit would load a broken config.yml as empty = all defaults).
+  `ReloadCommand` (every `/<plugin> reload`) and `/bbcore reload all` (bbCore, then `modules().all()`, each in its
+  own try/catch, one chat line each) use it.
 - Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
 - Anything two plugins need lives in bbCore (API 4): `BambooPlugin` owns `gui()` (gui.yml as a core `GuiConfig`),
   `reloadAll()` (config, messages, gui.yml, then the plugin's `onReload()`), the auto-reload `FileWatcher`

@@ -121,7 +121,9 @@ With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin re
 - Deleting a file makes the plugin recreate it from the defaults.
 - A change is only loaded once the file has stopped changing for one check, so an upload or an editor saving in steps is never read half-written.
 
-bbCore itself does not auto-reload; use `/bbcore reload`.
+bbCore itself does not auto-reload; use `/bbcore reload`. **`/bbcore reload all`** reloads bbCore and then every Bamboo plugin, with one line each in chat.
+
+Reloading by hand works the same way, whether with `/<plugin> reload` or `/bbcore reload all`: the plugin's `.yml` files are checked first. If one has a YAML error, that plugin isn't reloaded and keeps its previous version, and you're told the file and the line. Without this check, Bukkit would load a broken `config.yml` as an empty file, putting every option back to its default.
 
 ### 2.5 Prices and currencies
 
@@ -207,6 +209,7 @@ When the server has started, bbCore prints a summary in the console: its version
 | `/bbcore currencies` | `eco` | `bbcore.admin` | Every currency id, its name and whether it is usable right now |
 | `/bbcore testcurrency <currency>` | `ctest` | `bbcore.admin` | In game: gives you 1 of the currency, takes it back, and shows your balance after each step (for custom currencies also what the placeholder prints). Use it after setting up a currency |
 | `/bbcore reload` | `rl` | `bbcore.admin` | Reloads bbCore's config and messages: currencies, holograms, chat prompts, click cooldown, PlaceholderAPI hook |
+| `/bbcore reload all` | `rl all` | `bbcore.admin` | Reloads bbCore, then every Bamboo plugin, as each one's own `/<plugin> reload` would. One line per plugin: reloaded (with how long it took), or not reloaded because a file has a YAML error, which also says the file and line. |
 
 `bbcore.admin` defaults to op.
 
@@ -1796,7 +1799,7 @@ public final class MyPlugin extends BambooPlugin {
 | `util` | `Players`, `Numbers`, `Durations`, `Cooldowns`, `BlockPos`, `ChunkPos`, `SoundEffect` | Give-or-drop, inventory space, async name→player lookups, online names, number formatting, cooldowns, positions, `"key volume pitch"` sounds from config |
 | `update` | `UpdateChecker`, `Versions` | SpigotMC version check |
 
-**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
+**API versions:** `BambooCore.API_VERSION` goes up when a public API is added (2 = `FileWatcher`, 3 = per-player hologram visibility and `Skulls.fromTextureUrl`, 4 = `gui()`/`GuiConfig`, `reloadAll`/`setAutoReload`, menu and command helpers, `PlayerFiles`, `SoundEffect`, 5 = `PluginFolders`: every plugin's folder inside `plugins/bbPlugins/`, 6 = `startupSummary()` and the startup message, 7 = `reloadChecked()` and `FileWatcher.yamlErrors(folder)`: reloads that skip broken files). Compare with `BambooCore.apiVersion()` (a method, because constants are inlined into dependents at compile time) — `BambooPlugin` does it for you via `requiredCoreApi()`.
 
 **Rules worth knowing** (details in `system_architecture.md`):
 
@@ -1807,7 +1810,7 @@ public final class MyPlugin extends BambooPlugin {
 
 ### 11.5 Tests
 
-`mvn test` runs 237 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, storage and drop parsing, field shapes and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 240 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages and finding broken files before a reload, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, storage and drop parsing, field shapes and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
