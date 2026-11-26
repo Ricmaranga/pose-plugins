@@ -1765,16 +1765,15 @@ Prices and costs take every form bbCore knows ([2.5](#25-prices-and-currencies))
 mvn clean package      # from the repository root: builds every module and runs the unit tests
 ```
 
-| Module | Output |
-|---|---|
-| `bamboo-core` | `bamboo-core/target/bbCore-1.0.0.jar` |
-| `bamboo-spawners` | `bamboo-spawners/target/bbSpawners-1.0.0.jar` |
-| `bamboo-trophies` | `bamboo-trophies/target/bbTrophies-3.0.0.jar` |
-| `bamboo-battlepass` | `bamboo-battlepass/target/bbBattlepass-1.0.0.jar` |
-| `bamboo-casino` | `bamboo-casino/target/bbCasino-1.0.0.jar` |
-| `bamboo-stocks` | `bamboo-stocks/target/bbStocks-1.0.0.jar` |
-| `bamboo-polls` | `bamboo-polls/target/bbPolls-1.0.0.jar` |
-| `bamboo-minions` | `bamboo-minions/target/bbMinions-1.0.0.jar` |
+Every jar ends up in one folder, `jars/` at the root of the repository, ready to copy into the server's `plugins/`:
+
+```
+jars/
+├── bbBattlepass-1.0.0.jar   bbCasino-1.0.0.jar   bbCore-1.0.0.jar      bbMinions-1.0.0.jar
+└── bbPolls-1.0.0.jar        bbSpawners-1.0.0.jar bbStocks-1.0.0.jar    bbTrophies-3.0.0.jar
+```
+
+`mvn clean` from the root empties `jars/` first, so it only ever holds the jars of the last build. Building one module (`mvn package -pl bamboo-minions`) replaces just its jar. bbCore's jar there is the shaded one (bStats inside); `bamboo-core/target/original-bbCore-1.0.0.jar` is the unshaded leftover. The folder is set in the root `pom.xml` (`maven-jar-plugin` `outputDirectory`).
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 

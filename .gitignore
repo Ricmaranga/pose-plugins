@@ -1,5 +1,7 @@
 # Maven build output (rebuilt by every build)
 target/
+# Every plugin's jar (mvn package puts them all here)
+/jars/
 
 # Personal Claude Code settings
 .claude/settings.local.json
