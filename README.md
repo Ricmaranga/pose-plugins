@@ -11,6 +11,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 | **bbCasino** | `bbCasino-1.0.0.jar` | 1.0.0 | Casino games in animated menus: blackjack, roulette, slot machines (with progressive jackpots), baccarat, crash, wheel of fortune, plinko and player-vs-player coinflip. Crash-safe bets, stats and leaderboards. | — |
 | **bbStocks** | `bbStocks-1.0.0.jar` | 1.0.0 | A stock market: players buy and sell shares of made-up companies whose prices move at random, with news, fees and live charts drawn in the menus. | — |
 | **bbPolls** | `bbPolls-1.0.0.jar` | 1.0.0 | Server polls: admins make them in game, everyone votes in a menu with live result bars, click-to-vote announcements, reminders and optional vote rewards. | — |
+| **bbMinions** | `bbMinions-1.0.0.jar` | 1.0.0 | Minions that farm crops on the field around them, also while nobody is near: storage to collect or sell, ten tiers, fertilizer and auto-sell. | — |
 
 ---
 
@@ -25,8 +26,9 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 7. [bbCasino](#7-bbcasino)
 8. [bbStocks](#8-bbstocks)
 9. [bbPolls](#9-bbpolls)
-10. [For developers](#10-for-developers)
-11. [Troubleshooting and FAQ](#11-troubleshooting-and-faq)
+10. [bbMinions](#10-bbminions)
+11. [For developers](#11-for-developers)
+12. [Troubleshooting and FAQ](#12-troubleshooting-and-faq)
 
 ---
 
@@ -53,7 +55,7 @@ A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), b
 ### Install
 
 1. Stop the server.
-2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`, `bbPolls-1.0.0.jar`).
+2. Put `bbCore-1.0.0.jar` in `plugins/`, plus the plugins you want (`bbSpawners-1.0.0.jar`, `bbTrophies-3.0.0.jar`, `bbBattlepass-1.0.0.jar`, `bbCasino-1.0.0.jar`, `bbStocks-1.0.0.jar`, `bbPolls-1.0.0.jar`, `bbMinions-1.0.0.jar`).
 3. Start the server. The jars stay in `plugins/`, and every Bamboo plugin keeps its files in its own folder inside **`plugins/bbPlugins/`**:
 
 ```
@@ -66,7 +68,8 @@ plugins/
     ├── bbBattlepass/  config.yml, gui.yml, messages.yml, passes.yml, playerdata/<uuid>.yml
     ├── bbCasino/      config.yml, slots.yml, gui.yml, messages.yml, links.yml, ledger.yml, jackpots.yml, stats.db
     ├── bbStocks/      config.yml, stocks.yml, gui.yml, messages.yml, data/market.yml, data/history/, players/<uuid>.yml
-    └── bbPolls/       config.yml, gui.yml, messages.yml, data/polls/<number>.yml, data/state.yml
+    ├── bbPolls/       config.yml, gui.yml, messages.yml, data/polls/<number>.yml, data/state.yml
+    └── bbMinions/     config.yml, minions.yml, gui.yml, messages.yml, data/minions.db
 ```
 
    **Coming from a version with `plugins/bbCore/`, `plugins/bbCasino/` and so on:** there is nothing to do. On the first start each plugin moves its old folder into `plugins/bbPlugins/`, with everything in it, and says so in the console. If both folders exist, the one in `bbPlugins` is used and the old one is left as it is (delete it once you've checked it). To go back to an older version, stop the server and move the folders back out of `bbPlugins` first.
@@ -108,7 +111,7 @@ When a plugin update adds an option, it is added to your existing file **with it
 
 Files where you add or delete entries on purpose are **not** auto-updated, so deleted entries don't come back: bbSpawners' `upgrades.yml`, `shop.yml`, `loot.yml`, bbTrophies' `trophies.yml`, bbBattlepass' `passes.yml`, bbCasino's `slots.yml` and bbStocks' `stocks.yml`. Map-like sections inside auto-updated files are protected the same way (bbCore's `currencies.items`, bbSpawners' `prices.yml` `prices` and `multipliers`, bbTrophies' `showcase.empty-slot.slots`, bbCasino's `games.wheel.segments` and `games.plinko.boards`).
 
-### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino, bbStocks, bbPolls)
+### 2.4 Automatic reload (bbSpawners, bbTrophies, bbBattlepass, bbCasino, bbStocks, bbPolls, bbMinions)
 
 With `auto-reload: true` (the default) in a plugin's `config.yml`, the plugin reloads by itself **2–4 seconds after you save any of its `.yml` files**. No reload command needed.
 
@@ -1550,9 +1553,154 @@ Data files, written by the plugin within a second of every change (edit them onl
 
 ---
 
-## 10. For developers
+## 10. bbMinions
 
-### 10.1 Building
+**Minions that farm for you.** A minion is a small helper that stands in the middle of a 5×5 field and farms one crop on it: wheat, carrots, potatoes, beetroots, melons, pumpkins, sugar cane, cactus, nether wart or sweet berries. It harvests by itself every few seconds and keeps the harvest in its storage. It goes on farming while nobody is near it and while the server is off. Players collect or sell the storage in its menu, and upgrade it to make it faster and hold more.
+
+### 10.1 How it works for players
+
+1. **Get a minion** from `/minions shop` (or from an admin). It is a head item with your face.
+2. **Place it like a block**, in the middle of a 5×5 square of dirt, grass or farmland (soul sand for nether wart, sand for cactus). Its field is the 24 blocks around it at its own height. Each spot needs the right soil under it and air above it. Crops appear on the usable spots, and the minion turns dirt and grass into farmland as it works.
+3. **It harvests**: it turns to a crop and swings its hoe. The crop breaks and grows back, and the harvest goes into its storage. The hologram above it shows how full it is.
+4. **Right-click it** to open its menu:
+   - **Storage**: what it holds. Click an item to take a stack, shift-click to take all of it, or use *Collect all*.
+   - **Sell all**: sells everything that has a price, and the money goes straight to you.
+   - **Upgrade**: the next tier, with its speed, storage and cost.
+   - **Fertilizer**: bone meal makes it 25% faster for 15 minutes, a bone block for 135 minutes. Click to use one from your inventory, or shift-click to use all of them. You can also right-click the minion while holding the fertilizer (sneak to use all).
+   - **Auto-sell**: bought once per minion. After that, the storage sells by itself every time it fills up, at 90% of the price. You are paid every 5 minutes while you're online and when you join, or you can take the money at once in the menu.
+   - **Field**: how many spots it can farm and what soil it needs.
+   - **Pick up**: gives you the minion back as an item. It keeps its tier, auto-sell, fertilizer time and harvest count, and its storage goes into your inventory.
+5. **`/minions`** lists all your minions with where they are and how full they are, and pays out their auto-sell money.
+
+A full minion stops until you empty it, and the time it spends full is lost, unless auto-sell is on. A minion with no usable spot doesn't farm; its hologram says what it needs. Fewer spots don't make it slower: the field is there for the looks and to make players build one.
+
+Minions keep farming while their chunk is unloaded. What they farmed is added when the chunk loads again (or when the owner opens `/minions`), up to `away.max-hours` (24) at a time. The storage usually fills up long before that.
+
+The crops are display entities, not blocks, so they can't be broken, trampled or washed away, and nothing ever drops from them. The soil under them is real: farmland in a field stays wet and can't be trampled. Nobody else can open, rob or pick up your minion; admins can.
+
+### 10.2 Tiers
+
+| Tier | A harvest every | Storage (items) | Upgrade cost |
+|---|---|---|---|
+| I | 30 s | 128 | (the shop price) |
+| II | 27 s | 192 | 2,500 |
+| III | 24 s | 256 | 5,000 |
+| IV | 21.5 s | 384 | 10,000 |
+| V | 19 s | 512 | 20,000 |
+| VI | 17 s | 640 | 35,000 |
+| VII | 15 s | 768 | 60,000 |
+| VIII | 13 s | 1,024 | 100,000 |
+| IX | 11.5 s | 1,280 | 160,000 |
+| X | 10 s | 1,600 | 250,000 |
+
+Each type multiplies the seconds by its `harvest-time`: 1.3 for melon and pumpkin, 1.2 for nether wart, 1.1 for sugar cane and cactus, 1.0 for the rest. The hoe a minion holds changes with its tier, from wood to netherite. With the default prices a tier I minion makes about 200–290 money an hour; tier X makes three times that.
+
+### 10.3 Commands
+
+Main command `/minions`, alias `/minion`.
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/minions` | `bbminions.use` | Your minions: where they are, how full, their auto-sell money |
+| `/minions shop` | `bbminions.shop` | Buy minions (tier I) |
+| `/minions give <player> <type> [tier] [amount]` | `bbminions.admin` | Give minion items, e.g. `/minions give Steve wheat 3` |
+| `/minions list <player>` | `bbminions.admin` | A player's minions; click one to teleport to it |
+| `/minions reload` | `bbminions.admin` | Reload config.yml, minions.yml, gui.yml and messages.yml |
+
+### 10.4 Permissions
+
+| Permission | Default | Allows |
+|---|---|---|
+| `bbminions.use` | everyone | Placing, using and picking up your own minions; `/minions` |
+| `bbminions.shop` | everyone | Buying in `/minions shop` |
+| `bbminions.limit.<n>` | — | Placing up to n minions (the highest wins; without one: `limits.default`, 5) |
+| `bbminions.limit.unlimited` | nobody | Placing any number of minions |
+| `bbminions.admin` | op | `give`, `list`, `reload`; opening and picking up anyone's minion; no limit |
+
+Minions are placed like blocks, so land-claim and region plugins decide where they can go, as for any block.
+
+### 10.5 config.yml
+
+```yaml
+auto-reload: true
+limits:
+  default: 5                    # raised with bbminions.limit.<n>
+disabled-worlds: []
+field:
+  radius: 2                     # 2 = a 5x5 square (1 to 4)
+  show-crops: true              # the growing crops (display entities)
+  view-range: 0.6               # how far they are seen (1.0 = about 64 blocks)
+  regrow-ticks: 40              # the grow-back animation
+  protect-farmland: true        # farmland in fields stays wet and can't be trampled
+  harvest-particles: true
+  harvest-volume: 0.35          # the crop's break sound (0 = silent)
+away:
+  enabled: true                 # farm while unloaded and while the server is off
+  max-hours: 24                 # longest stretch added in one go (0 = no limit)
+sell:
+  enabled: true                 # Sell all and auto-sell
+  currency: vault               # any bbCore currency
+  prices: {WHEAT: 1.5, WHEAT_SEEDS: 0.2, CARROT: 1.2, ...}   # items without a price can't be sold
+auto-sell:
+  price: [{currency: vault, amount: 15000}]
+  rate: 0.9                     # share of the price it pays
+  payout-minutes: 5
+fertilizer:
+  items:
+    BONE_MEAL:  {speed: 25, minutes: 15}
+    BONE_BLOCK: {speed: 25, minutes: 135}
+  max-minutes: 1440             # most fertilizer time a minion holds
+storage:
+  autosave-seconds: 60
+hologram:
+  enabled: true
+  height: 1.25
+sounds: {place: ..., pickup: ..., upgrade: ..., sell: ..., fertilize: ..., click: ..., error: ...}
+```
+
+Feeding the same fertilizer adds time. A stronger one replaces a weaker one, and a weaker one is refused while a stronger one is working.
+
+### 10.6 minions.yml
+
+The types and the tiers they share. Edits apply to placed minions too. If you delete a type, its placed minions wait, saved but not shown, until you add it back; the console lists them on startup.
+
+```yaml
+types:
+  wheat:
+    name: "&eWheat Minion"
+    crop: WHEAT                  # the block growing in its field (shown fully grown)
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: true                   # dirt and grass become farmland as it works
+    harvest-time: 1.0            # times the tier's seconds
+    drops:                       # one harvest
+      - item: WHEAT
+        amount: 1
+      - item: WHEAT_SEEDS
+        amount: 0-2              # a range; add chance: 5% for a rare drop
+    color: "#E8C547"             # its leather clothes
+    head: owner                  # the owner's skin, a head texture (base64) or an item like CARVED_PUMPKIN
+    price: 2500                  # tier I in /minions shop; no price = not in the shop
+tiers:
+  1: {seconds: 30, storage: 128, tool: WOODEN_HOE}
+  2: {seconds: 27, storage: 192, cost: 2500, tool: WOODEN_HOE}
+  # ...
+```
+
+Prices and costs take every form bbCore knows ([2.5](#25-prices-and-currencies)), e.g. `cost: [{currency: playerpoints, amount: 50}]`. Give every drop a sell price in `config.yml`, or it can't be sold.
+
+### 10.7 gui.yml, messages.yml and data
+
+`gui.yml` has the hologram lines, the status texts (working, fertilized, full, no field), the minion item's name and lore, and every button of the minion menu, `/minions` and the shop. Every key has a built-in default.
+
+`messages.yml` (prefix `&8[&aMinions&8] &r`) has what players are told when they place, pick up, collect, sell, upgrade and fertilize, and about auto-sell payouts.
+
+`data/minions.db` (SQLite) holds every placed minion: owner, type, tier, place, storage, fertilizer, auto-sell, unpaid money and harvest count. Changes are written every `storage.autosave-seconds` and on shutdown. Don't edit it while the server runs.
+
+---
+
+## 11. For developers
+
+### 11.1 Building
 
 ```bash
 mvn clean package      # from the repository root: builds every module and runs the unit tests
@@ -1567,10 +1715,11 @@ mvn clean package      # from the repository root: builds every module and runs 
 | `bamboo-casino` | `bamboo-casino/target/bbCasino-1.0.0.jar` |
 | `bamboo-stocks` | `bamboo-stocks/target/bbStocks-1.0.0.jar` |
 | `bamboo-polls` | `bamboo-polls/target/bbPolls-1.0.0.jar` |
+| `bamboo-minions` | `bamboo-minions/target/bbMinions-1.0.0.jar` |
 
 Java 21, Spigot API 1.20.6. `mvn install` once to use `it.bamboo:bamboo-core:1.0.0` from another project (scope `provided`: bbCore is a plugin at runtime, never shade it).
 
-### 10.2 Repository layout
+### 11.2 Repository layout
 
 ```
 pom.xml                    parent: Java 21, dependency versions, modules
@@ -1581,6 +1730,7 @@ bamboo-battlepass/         it.bamboo.battlepass bbBattlepass
 bamboo-casino/             it.bamboo.casino     bbCasino
 bamboo-stocks/             it.bamboo.stocks     bbStocks
 bamboo-polls/              it.bamboo.polls      bbPolls
+bamboo-minions/            it.bamboo.minions    bbMinions
 system_architecture.md     design rules: read before changing the plugins
 implementation_plan.md     original design and exploit checklist
 docs/                      diagrams
@@ -1588,7 +1738,7 @@ docs/                      diagrams
 
 Each module: `src/main/java`, `src/main/resources` (plugin.yml with `${project.version}`, default configs), `src/test/java` (JUnit 5, runs without a server).
 
-### 10.3 Writing a new Bamboo plugin
+### 11.3 Writing a new Bamboo plugin
 
 ```java
 public final class MyPlugin extends BambooPlugin {
@@ -1619,7 +1769,7 @@ public final class MyPlugin extends BambooPlugin {
 
 `plugin.yml` needs `depend: [bbCore]`. The plugin's files are in `plugins/bbPlugins/<name>/`: `getDataFolder()`, `getConfig()` and `saveResource()` already point there. To find another plugin's folder (e.g. Essentials), use `PluginFolders.serverPluginsFolder(plugin)`, never `getDataFolder().getParentFile()`. `BambooPlugin` handles the bbCore version check, `config.yml` creation and auto-update, `messages.yml` (falls back to bbCore's), `gui.yml`, bStats, the update check, safe enabling (an exception disables the plugin cleanly), reloading (`reloadAll()`, and automatically on file edits with `setAutoReload`) and closing the plugin's menus on disable. Inside: `messages()`, `gui()`, `tasks()`, `core()`, `reloadAll()`, `notifyAdmins(key, ...)`, `saveConfigAsync()`. `startupSummary()` is the few words next to the plugin's name in bbCore's startup message. Numbers in it are highlighted, and it is called once, after every plugin is enabled. Overriding it doesn't need `requiredCoreApi()` 6: an older bbCore just never calls it. For the command, `new ReloadCommand(this, permission, description)` is the standard `/myplugin reload`.
 
-### 10.4 bbCore API tour
+### 11.4 bbCore API tour
 
 | Package | Main classes | Use |
 |---|---|---|
@@ -1647,13 +1797,13 @@ public final class MyPlugin extends BambooPlugin {
 - Never open or close menus directly from a click handler; `open()`/`close()` defer themselves, and `navigate()` is the clean way.
 - Everything except file I/O runs on the main thread.
 
-### 10.5 Tests
+### 11.5 Tests
 
-`mvn test` runs 218 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls). Server-side behaviour (menus, events, placement, items) needs testing in game.
+`mvn test` runs 237 unit tests without a server: text and colours, version comparison, price parsing, XP math, YAML error messages, moving plugin folders into `bbPlugins`, the startup message's layout (bbCore); level tracks, virtual storage math, loot rolling (bbSpawners); trophy file round trips, the Trophies 2.x import and RGB parsing (bbTrophies); XP curves, reward states, passes.yml and player file round trips, dates (bbBattlepass); blackjack, baccarat and roulette rules, slot line evaluation with wilds and scatters, exact RTP checked against simulation, crash and plinko odds, the crash growth curve, the blackjack shoe's reshuffle rules, the wheel's spin path, the RTP of every shipped default, animation timelines and their holds for the player's clicks, the shipped gui.yml (bbCasino); the price model (unpredictable, as volatile as configured, drift and news), price history at every resolution and chart columns, the block and text chart layouts, trade rounding, portfolio profits and the shipped files (bbStocks); voting rules (one or several choices, final votes, ties), when results show, poll files read back, lengths, question wrapping and that every message exists (bbPolls); harvests over time, fertilizer, full storage, auto-sell, the away limit, storage and drop parsing, field shapes and the shipped files (bbMinions). Server-side behaviour (menus, events, placement, items) needs testing in game.
 
 ---
 
-## 11. Troubleshooting and FAQ
+## 12. Troubleshooting and FAQ
 
 **Where are the config files?** In `plugins/bbPlugins/<plugin>/`, e.g. `plugins/bbPlugins/bbCasino/config.yml`. A folder still in `plugins/` directly means the plugin couldn't move it: the console says why at start-up (usually a file kept open by another program); stop the server and move it into `plugins/bbPlugins/` by hand.
 

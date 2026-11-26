@@ -1,0 +1,28 @@
+name: bbMinions
+version: '${project.version}'
+main: it.bamboo.minions.BambooMinions
+api-version: '1.20'
+description: Minions that farm crops around them, with storage, tiers, fertilizer and auto-sell
+authors: [ Ricmaranga ]
+depend: [ bbCore ]
+softdepend: [ Vault, PlayerPoints, PlaceholderAPI ]
+
+commands:
+  minions:
+    description: Your minions, the minion shop and admin tools
+    usage: /minions help
+    aliases: [ minion ]
+
+permissions:
+  bbminions.use:
+    description: Place, use and pick up your own minions; /minions
+    default: true
+  bbminions.shop:
+    description: Buy minions in /minions shop
+    default: true
+  bbminions.limit.unlimited:
+    description: Place any number of minions (bbminions.limit.<n> raises the limit to n)
+    default: false
+  bbminions.admin:
+    description: Give minions, open and pick up anyone's minion, see anyone's list, reload; no limit
+    default: op

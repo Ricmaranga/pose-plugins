@@ -1,0 +1,62 @@
+# bbMinions messages. {prefix} is replaced by the prefix below; "" turns a message off.
+prefix: "&8[&aMinions&8] &r"
+
+place:
+  placed: "{prefix}&aYour {name} &ais placed &7({count}/{limit})&a. &7Give it {soil} on the {side}×{side} square around it."
+  limit: "{prefix}&cYou can't place more than {limit} minions."
+  too-close: "{prefix}&cToo close to another minion: each one needs a {side}×{side} field of its own."
+  disabled-world: "{prefix}&cMinions can't be placed in this world."
+  unknown-type: "{prefix}&cThis minion type ({type}) doesn't exist any more."
+  no-permission: "{prefix}&cYou can't place minions."
+
+minion:
+  not-yours: "{prefix}&cThis minion belongs to &f{owner}&c."
+  gone: "{prefix}&cThat minion isn't there any more."
+
+pickup:
+  done: "{prefix}&aYou picked up your {name}&a."
+  inventory-full: "{prefix}&cMake room first: its storage and the minion need {slots} free slots."
+
+collect:
+  done: "{prefix}&aCollected &f{amount} &aitems."
+  partial: "{prefix}&eCollected &f{amount} &eitems: your inventory is full."
+  nothing: "{prefix}&7There's nothing to collect."
+  inventory-full: "{prefix}&cYour inventory is full."
+
+sell:
+  sold: "{prefix}&aSold &f{amount} &aitems for &f{money}&a."
+  nothing: "{prefix}&7Nothing in this minion can be sold."
+  unavailable: "{prefix}&cSelling isn't available right now."
+  failed: "{prefix}&cThe payment failed, so nothing was sold."
+
+upgrade:
+  done: "{prefix}&aTier &f{tier}&a: a harvest every &f{seconds}&a, room for &f{storage} &aitems."
+  max: "{prefix}&7This minion is already at the highest tier."
+
+fertilizer:
+  used: "{prefix}&aFertilized: &f+{bonus}% &aspeed, &f{time} &aleft."
+  none: "{prefix}&cYou have no fertilizer. Use {items}."
+  weaker: "{prefix}&cA stronger fertilizer is working for {time} more."
+  full: "{prefix}&cIt can't hold more fertilizer (at most {max})."
+
+auto-sell:
+  unlocked: "{prefix}&aAuto-sell bought: its storage now sells by itself when full, at {rate}% of the price."
+  "on": "{prefix}&aAuto-sell is on."
+  "off": "{prefix}&7Auto-sell is off: the storage waits for you."
+
+earnings:
+  claimed: "{prefix}&aYou took &f{money} &aof auto-sell money."
+  paid: "{prefix}&aYour minions sold crops for &f{money}&a."
+  paid-away: "{prefix}&aWhile you were away, your minions sold crops for &f{money}&a."
+  nothing: "{prefix}&7There's no money to take."
+
+shop:
+  bought: "{prefix}&aYou bought a {name}&a! Place it in the middle of {soil} ({side}×{side})."
+  dropped: "{prefix}&eYour inventory was full: the minion is on the ground at your feet."
+  empty: "{prefix}&cThe minion shop has nothing for sale."
+
+give:
+  done: "{prefix}&aGave &f{amount}× {name} &ato &f{player}&a."
+  received: "{prefix}&aYou received &f{amount}× {name}&a."
+  unknown-type: "{prefix}&cNo minion type &f{type}&c. Types: &f{types}"
+  offline: "{prefix}&c{player} isn't online."

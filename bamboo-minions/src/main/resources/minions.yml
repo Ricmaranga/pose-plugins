@@ -1,0 +1,200 @@
+# ===========================================================
+#                  bbMinions: types and tiers
+#  Edited types and tiers apply to placed minions too.
+#  A type you delete makes its placed minions wait (saved,
+#  not shown) until you add it back.
+# ===========================================================
+#
+# A type:
+#   name:          shown on its item, hologram and menus
+#   crop:          the block growing in its field (crops are shown fully grown)
+#   soil:          blocks a field spot needs under it (the spot itself must be air)
+#   till:          dirt and grass in the field become farmland when the minion works them
+#   harvest-time:  multiplier on the tier's seconds (1.3 = harvests take 30% longer)
+#   drops:         what one harvest gives: item, amount (2 or 1-3), chance (optional: 0.05 or 5%)
+#   color:         its leather clothes
+#   head:          owner (the owner's own skin), a head texture value (base64) or an item such as CARVED_PUMPKIN
+#   icon:          item shown in menus (default: its first drop)
+#   price:         tier I price in /minions shop (no price = not in the shop). 2500 means 2500 money (Vault);
+#                  any bbCore currency works:  price: [{currency: playerpoints, amount: 50}]
+
+types:
+  wheat:
+    name: "&eWheat Minion"
+    crop: WHEAT
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: true
+    harvest-time: 1.0
+    drops:
+      - item: WHEAT
+        amount: 1
+      - item: WHEAT_SEEDS
+        amount: 0-2
+    color: "#E8C547"
+    price: 2500
+
+  carrot:
+    name: "&6Carrot Minion"
+    crop: CARROTS
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: true
+    harvest-time: 1.0
+    drops:
+      - item: CARROT
+        amount: 1-3
+    color: "#F08A24"
+    price: 2500
+
+  potato:
+    name: "&ePotato Minion"
+    crop: POTATOES
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: true
+    harvest-time: 1.0
+    drops:
+      - item: POTATO
+        amount: 1-3
+      - item: POISONOUS_POTATO
+        amount: 1
+        chance: 2%
+    color: "#C9A25E"
+    price: 2500
+
+  beetroot:
+    name: "&cBeetroot Minion"
+    crop: BEETROOTS
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: true
+    harvest-time: 1.0
+    drops:
+      - item: BEETROOT
+        amount: 1
+      - item: BEETROOT_SEEDS
+        amount: 0-2
+    color: "#A12C3A"
+    price: 3000
+
+  melon:
+    name: "&aMelon Minion"
+    crop: MELON
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: false
+    harvest-time: 1.3
+    drops:
+      - item: MELON_SLICE
+        amount: 3-7
+    color: "#4C9A2A"
+    price: 4000
+
+  pumpkin:
+    name: "&6Pumpkin Minion"
+    crop: PUMPKIN
+    soil: [FARMLAND, DIRT, GRASS_BLOCK]
+    till: false
+    harvest-time: 1.3
+    drops:
+      - item: PUMPKIN
+        amount: 1
+    color: "#E07B1A"
+    price: 4000
+
+  sugar_cane:
+    name: "&aSugar Cane Minion"
+    crop: SUGAR_CANE
+    soil: [SAND, RED_SAND, DIRT, GRASS_BLOCK]
+    till: false
+    harvest-time: 1.1
+    drops:
+      - item: SUGAR_CANE
+        amount: 1-2
+    color: "#8DC26F"
+    price: 3500
+
+  cactus:
+    name: "&2Cactus Minion"
+    crop: CACTUS
+    soil: [SAND, RED_SAND]
+    till: false
+    harvest-time: 1.1
+    drops:
+      - item: CACTUS
+        amount: 1-2
+    color: "#3F7D3A"
+    price: 3500
+
+  nether_wart:
+    name: "&4Nether Wart Minion"
+    crop: NETHER_WART
+    soil: [SOUL_SAND]
+    till: false
+    harvest-time: 1.2
+    drops:
+      - item: NETHER_WART
+        amount: 1-3
+    color: "#8E1B2E"
+    price: 5000
+
+  sweet_berries:
+    name: "&cSweet Berry Minion"
+    crop: SWEET_BERRY_BUSH
+    soil: [GRASS_BLOCK, DIRT, PODZOL, COARSE_DIRT, FARMLAND]
+    till: false
+    harvest-time: 1.0
+    drops:
+      - item: SWEET_BERRIES
+        amount: 2-3
+    color: "#B8222E"
+    price: 3000
+
+# Shared by every type, in order. seconds: between harvests (times the type's harvest-time); storage: items it holds;
+# cost: what upgrading to this tier costs (same forms as price above); tool: the hoe it holds.
+tiers:
+  1:
+    seconds: 30
+    storage: 128
+    tool: WOODEN_HOE
+  2:
+    seconds: 27
+    storage: 192
+    cost: 2500
+    tool: WOODEN_HOE
+  3:
+    seconds: 24
+    storage: 256
+    cost: 5000
+    tool: STONE_HOE
+  4:
+    seconds: 21.5
+    storage: 384
+    cost: 10000
+    tool: STONE_HOE
+  5:
+    seconds: 19
+    storage: 512
+    cost: 20000
+    tool: IRON_HOE
+  6:
+    seconds: 17
+    storage: 640
+    cost: 35000
+    tool: IRON_HOE
+  7:
+    seconds: 15
+    storage: 768
+    cost: 60000
+    tool: GOLDEN_HOE
+  8:
+    seconds: 13
+    storage: 1024
+    cost: 100000
+    tool: DIAMOND_HOE
+  9:
+    seconds: 11.5
+    storage: 1280
+    cost: 160000
+    tool: DIAMOND_HOE
+  10:
+    seconds: 10
+    storage: 1600
+    cost: 250000
+    tool: NETHERITE_HOE

@@ -176,6 +176,28 @@
   of them every 20 s (time left). Announcements and reminders are BungeeCord chat components (`Chat`) that run
   `/polls view <id>` when clicked; their text comes from `messages().lines(...)`.
 
+## bbMinions
+- Yield is time-based and pure (`model/Production`, unit tested): `progress += elapsed / seconds` (fertilizer: the
+  boosted part of the stretch counts `1 + bonus%`), whole harvests roll the type's drops into `Storage`. Full = stop and
+  `progress = 0` (time spent full is lost) unless auto-sell sells it (at `rate`, into `earnings`). The same call runs
+  every second for loaded minions and once for a stretch away (`away=true`: capped at `away.max-hours`), so watching a
+  minion never changes its yield. `spots == 0` = no field = no farming; `-1` (never scanned) counts as fine.
+- Visuals never affect yield: `MinionView` is a small armour stand (owner's head, dyed leather, the tier's hoe), a
+  bbCore hologram and one `BlockDisplay` per usable field spot. All are non-persistent, spawned on chunk load (one tick
+  later), removed on unload; stray tagged ones are swept on `EntitiesLoadEvent` unless a live view owns them. A harvest
+  is shown by shrinking one crop and growing it back (display interpolation), particles, the crop's own break sound,
+  and tilling dirt/grass if the type farms on farmland. Displays mean nothing to break or dupe: only the soil is real.
+- Placement goes through `BlockPlaceEvent` (the item is a head) at HIGHEST/ignoreCancelled, so claim plugins decide
+  first; the head is always cancelled and the item taken by hand (not in creative). Fields can't overlap at the same
+  height (`Field.overlaps`); nothing can be placed in a minion's own block; farmland in fields doesn't fade, dry or get
+  trampled (`field.protect-farmland`).
+- Storage: `data/minions.db` (SQLite through bbCore's `SqlDatabase`, one thread): snapshots taken on the main thread,
+  dirty ones every `autosave-seconds`, all on shutdown. Pick up refuses when the storage plus the minion don't fit in
+  the inventory or unpaid auto-sell money can't be paid. A type removed from minions.yml leaves its minions saved
+  and dormant.
+- In this Bukkit version `Material#isBlock/isItem/isAir` need a server (registries): the file readers use
+  `model/Materials`, which skips those checks when there is no server (unit tests).
+
 ## Verification tooling (session)
 - Without the Spigot API, `javac` on the whole tree aborts on `switch` over unresolvable enums; check files one by
   one (`-implicit:none -sourcepath core:spawners`) to get body-level errors.

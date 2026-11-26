@@ -1,0 +1,121 @@
+package it.bamboo.minions.service;
+
+import it.bamboo.core.gui.GuiConfig;
+import it.bamboo.core.item.ItemBuilder;
+import it.bamboo.core.item.Skulls;
+import it.bamboo.core.text.Text;
+import it.bamboo.minions.BambooMinions;
+import it.bamboo.minions.Roman;
+import it.bamboo.minions.Words;
+import it.bamboo.minions.model.Field;
+import it.bamboo.minions.model.MinionType;
+import it.bamboo.minions.model.Tier;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The item that places a minion: a head (placing a block goes through every protection plugin) that carries the type,
+ * the tier and what the minion keeps when it is picked up again.
+ */
+public final class MinionItems {
+
+    /** What a minion item carries. {@code fuelMs}: fertilizer time left when it was picked up. */
+    public record Info(String type, int tier, boolean autoSell, int fuelBonus, long fuelMs, long harvests) {
+
+        public static Info fresh(String type, int tier) {
+            return new Info(type, tier, false, 0, 0, 0);
+        }
+    }
+
+    private final BambooMinions plugin;
+    private final NamespacedKey typeKey, tierKey, autoSellKey, fuelBonusKey, fuelMsKey, harvestsKey;
+
+    public MinionItems(BambooMinions plugin) {
+        this.plugin = plugin;
+        this.typeKey = new NamespacedKey(plugin, "minion-type");
+        this.tierKey = new NamespacedKey(plugin, "minion-tier");
+        this.autoSellKey = new NamespacedKey(plugin, "minion-auto-sell");
+        this.fuelBonusKey = new NamespacedKey(plugin, "minion-fuel-bonus");
+        this.fuelMsKey = new NamespacedKey(plugin, "minion-fuel-ms");
+        this.harvestsKey = new NamespacedKey(plugin, "minion-harvests");
+    }
+
+    /** @param skin whose face the item shows when the type has no head texture of its own (null = the default head) */
+    public ItemStack create(MinionType type, Info info, OfflinePlayer skin) {
+        GuiConfig g = plugin.gui();
+        Tier tier = plugin.catalog().tier(info.tier());
+        int side = Field.side(plugin.settings().radius());
+        List<String> extras = new ArrayList<>();
+        if (info.autoSell()) extras.add(g.string("item.auto-sell", "&a✔ Auto-sell"));
+        if (info.fuelMs() > 0 && info.fuelBonus() > 0) {
+            extras.add(Text.apply(g.string("item.fertilizer", "&a✔ Fertilizer: +{bonus}% for {time}"),
+                    "bonus", info.fuelBonus(), "time", Words.duration(info.fuelMs())));
+        }
+        if (info.harvests() > 0) {
+            extras.add(Text.apply(g.string("item.harvests", "&7Harvested &f{n} &7times"), "n", String.format("%,d", info.harvests())));
+        }
+        Object[] ph = {"name", type.name(), "tier", Roman.of(tier.level()), "crop", Words.name(type.crop()).toLowerCase(),
+                "side", side, "seconds", Words.seconds(type.seconds(tier)), "storage", String.format("%,d", tier.storage()),
+                "soil", Words.either(type.soil()), "extras", String.join("\n", extras)};
+        List<String> lore = new ArrayList<>();
+        for (String line : Text.applyLines(g.lines("item.lore", List.of(
+                "&7Farms {crop} on the {side}×{side} field around it.",
+                "",
+                "&7Tier &f{tier}&7: a harvest every &f{seconds}",
+                "&7Storage: &f{storage} &7items",
+                "{extras}",
+                "",
+                "&ePlace it in the middle of {soil}.")), ph)) {
+            if (!line.isEmpty() || (!lore.isEmpty() && !lore.get(lore.size() - 1).isEmpty())) lore.add(line); // no double gaps
+        }
+        while (!lore.isEmpty() && lore.get(lore.size() - 1).isEmpty()) lore.remove(lore.size() - 1);
+
+        ItemBuilder b = ItemBuilder.of(base(type, skin))
+                .name(Text.apply(g.string("item.name", "{name} &8[&f{tier}&8]"), ph))
+                .lore(lore)
+                .hideExtras();
+        return b.meta(meta -> write(meta.getPersistentDataContainer(), info)).build();
+    }
+
+    private static ItemStack base(MinionType type, OfflinePlayer skin) {
+        String head = type.head();
+        if (head.length() > 40) return Skulls.fromBase64(head);
+        ItemBuilder b = ItemBuilder.of(Material.PLAYER_HEAD);
+        if (skin != null) b.skullOwner(skin);
+        return b.build();
+    }
+
+    private void write(PersistentDataContainer pdc, Info info) {
+        pdc.set(typeKey, PersistentDataType.STRING, info.type());
+        pdc.set(tierKey, PersistentDataType.INTEGER, info.tier());
+        if (info.autoSell()) pdc.set(autoSellKey, PersistentDataType.BYTE, (byte) 1);
+        if (info.fuelMs() > 0 && info.fuelBonus() > 0) {
+            pdc.set(fuelBonusKey, PersistentDataType.INTEGER, info.fuelBonus());
+            pdc.set(fuelMsKey, PersistentDataType.LONG, info.fuelMs());
+        }
+        if (info.harvests() > 0) pdc.set(harvestsKey, PersistentDataType.LONG, info.harvests());
+    }
+
+    /** @return what the item carries, or null if it isn't a minion item */
+    public Info read(ItemStack item) {
+        if (item == null || item.getType() != Material.PLAYER_HEAD || !item.hasItemMeta()) return null;
+        ItemMeta meta = item.getItemMeta();
+        if (meta == null) return null;
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        String type = pdc.get(typeKey, PersistentDataType.STRING);
+        if (type == null) return null;
+        Integer tier = pdc.get(tierKey, PersistentDataType.INTEGER);
+        Integer bonus = pdc.get(fuelBonusKey, PersistentDataType.INTEGER);
+        Long fuel = pdc.get(fuelMsKey, PersistentDataType.LONG), harvests = pdc.get(harvestsKey, PersistentDataType.LONG);
+        return new Info(type, tier == null ? 1 : Math.max(1, tier), pdc.has(autoSellKey, PersistentDataType.BYTE),
+                bonus == null ? 0 : bonus, fuel == null ? 0 : fuel, harvests == null ? 0 : harvests);
+    }
+}

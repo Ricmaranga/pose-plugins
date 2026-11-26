@@ -1,0 +1,204 @@
+# bbMinions menus and texts. Every key has a built-in default: delete what you don't change, add any button you
+# want to change (slot, material, name, lore, glow). Colours: & codes and &#rrggbb.
+
+cost-line: "&8 • &f{cost}"
+
+# Above every minion. {name} {tier} {status} {owner}
+hologram:
+  lines:
+    - "{name} &8[&f{tier}&8]"
+    - "{status}"
+
+# {status} in the hologram, the menus and /minions.
+status:
+  working: "&a{stored}&7/{capacity}"
+  fertilized: "&a{stored}&7/{capacity} &d✿"
+  full: "&cStorage full!"
+  no-field: "&cNeeds {soil} around it"
+  unknown-type: "&cUnknown type"
+
+# The item that places a minion. {name} {tier} {crop} {side} {seconds} {storage} {soil} {extras}
+item:
+  name: "{name} &8[&f{tier}&8]"
+  lore:
+    - "&7Farms {crop} on the {side}×{side} field around it."
+    - ""
+    - "&7Tier &f{tier}&7: a harvest every &f{seconds}"
+    - "&7Storage: &f{storage} &7items"
+    - "{extras}"
+    - ""
+    - "&ePlace it in the middle of {soil}."
+  auto-sell: "&a✔ Auto-sell"
+  fertilizer: "&a✔ Fertilizer: +{bonus}% for {time}"
+  harvests: "&7Harvested &f{n} &7times"
+
+# ---------------------------------------------------------------- a minion (right-click it)
+
+minion:
+  title: "{name} &8[{tier}]"
+  filler: GRAY_STAINED_GLASS_PANE
+  info:
+    name: "{name} &8[&f{tier}&8]"
+    lore:
+      - "&7Owner: &f{owner}"
+      - "&7A harvest every &f{seconds}{fertilized}"
+      - "&7Next harvest in &f{next}"
+      - "&7Storage: &f{stored}&7/&f{capacity}"
+      - "&7Harvested &f{harvests} &7times"
+      - ""
+      - "{status}"
+    fertilized: " &d(+{bonus}%)"
+  storage:
+    count: "&7Stored: &f{count}"
+    worth: "&7Worth: &f{money}"
+    hint:
+      - "&eClick: take a stack"
+      - "&eShift-click: take all"
+    empty: "&7Nothing harvested yet"
+  bar: "&7Storage: &f{stored}&7/&f{capacity} &8({percent}%)"
+  collect:
+    slot: 28
+    material: HOPPER
+    name: "&a&lCollect all"
+    lore:
+      - "&7Puts &f{stored} &7items in your inventory."
+  sell:
+    slot: 30
+    material: GOLD_INGOT
+    name: "&6&lSell all"
+    lore:
+      - "&7Sells what has a price for &f{money}&7."
+  upgrade:
+    slot: 32
+    material: EXPERIENCE_BOTTLE
+    name: "&b&lUpgrade to tier {next}"
+    lore:
+      - "&7A harvest every &f{seconds} &8(now {now})"
+      - "&7Storage: &f{storage} &8(now {now-storage})"
+      - ""
+      - "&7Costs:"
+      - "{costs}"
+      - ""
+      - "&eClick to upgrade"
+    max: "&b&lTier {tier} &7(highest)"
+  fertilizer:
+    slot: 34
+    material: BONE_MEAL
+    name: "&d&lFertilizer"
+    lore:
+      - "&7Now: {state}"
+      - ""
+      - "&7Faster harvests for a while:"
+      - "{kinds}"
+      - ""
+      - "&eClick: use one from your inventory"
+      - "&eShift-click: use all you have"
+      - "&8Or right-click the minion holding it."
+    kind: "&8 • &f{item}&7: +{speed}% for {time}"
+    active: "&a+{bonus}% speed, {time} left"
+    inactive: "&7None"
+  auto-sell:
+    locked:
+      slot: 38
+      material: CHEST_MINECART
+      name: "&e&lAuto-sell &7(locked)"
+      lore:
+        - "&7Sells the storage by itself every"
+        - "&7time it fills up, at &f{rate}% &7of the price."
+        - "&7The money is paid to you."
+        - ""
+        - "&7Costs:"
+        - "{costs}"
+        - ""
+        - "&eClick to buy"
+    "on":
+      slot: 38
+      material: HOPPER_MINECART
+      name: "&a&lAuto-sell: on"
+      lore:
+        - "&7Sells the storage when it's full,"
+        - "&7at &f{rate}% &7of the price."
+        - ""
+        - "&eClick to turn it off"
+    "off":
+      slot: 38
+      material: MINECART
+      name: "&7&lAuto-sell: off"
+      lore:
+        - "&7The storage fills up and the minion"
+        - "&7waits for you."
+        - ""
+        - "&eClick to turn it on"
+  field:
+    slot: 40
+    name: "&2&lField"
+    lore:
+      - "&7Spots it can farm: &f{spots}&7/&f{size}"
+      - "&7It farms on &f{soil}&7, with air above,"
+      - "&7in the {side}×{side} square around it."
+      - "&7Fewer spots don't slow it down."
+  earnings:
+    slot: 42
+    material: EMERALD
+    name: "&a&lAuto-sell money"
+    lore:
+      - "&7Not paid yet: &f{money}"
+      - ""
+      - "&eClick to take it"
+  pickup:
+    slot: 44
+    material: BARRIER
+    name: "&c&lPick up"
+    lore:
+      - "&7Gives you the minion back, with"
+      - "&7its tier, upgrades and storage."
+  pickup-confirm:
+    title: "&8Pick up this minion?"
+    lore:
+      - "&7Its storage goes into your inventory."
+
+# ---------------------------------------------------------------- /minions
+
+list:
+  title: "&8Your minions"
+  title-other: "&8{player}'s minions"
+  filler: BLACK_STAINED_GLASS_PANE
+  empty: "&7No minions yet."
+  empty-lore:
+    - "&7Buy one in &f/minions shop&7."
+  minion:
+    name: "{name} &8[&f{tier}&8]"
+    lore:
+      - "&7At &f{world} {x}, {y}, {z}"
+      - "&7Storage: &f{stored}&7/&f{capacity}"
+      - "{status}"
+    earnings: "&7Auto-sell money: &f{money}"
+    # Admins only.
+    teleport:
+      - ""
+      - "&eClick to go there"
+
+# ---------------------------------------------------------------- /minions shop
+
+shop:
+  title: "&8Minion shop"
+  filler: BLACK_STAINED_GLASS_PANE
+  drop: "&8 • &f{amount} {item}{chance}"
+  type:
+    lore:
+      - "&7Farms {crop} on a {side}×{side} field"
+      - "&7of {soil}."
+      - ""
+      - "&7Each harvest gives:"
+      - "{drops}"
+      - "&7Tier I: a harvest every &f{seconds}"
+      - ""
+      - "&7Price:"
+      - "{costs}"
+      - ""
+      - "&eClick to buy"
+  confirm:
+    title: "&8Buy a {name}&8?"
+    lore:
+      - "&7Price:"
+      - "{costs}"

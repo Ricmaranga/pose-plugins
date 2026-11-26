@@ -20,6 +20,7 @@
         <module>bamboo-casino</module>
         <module>bamboo-stocks</module>
         <module>bamboo-polls</module>
+        <module>bamboo-minions</module>
     </modules>
 
     <properties>
