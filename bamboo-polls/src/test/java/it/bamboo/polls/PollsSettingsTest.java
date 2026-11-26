@@ -33,6 +33,10 @@ class PollsSettingsTest {
         assertFalse(s.rewardsByDefault());
         assertEquals(0, s.rewardAmount());
         assertTrue(s.rewardCommands().isEmpty());
+        assertTrue(s.remindOnJoin());
+        assertEquals(3, s.joinDelaySeconds());
+        assertTrue(s.joinTitle());
+        assertEquals(5, s.joinList());
     }
 
     @Test
@@ -46,7 +50,9 @@ class PollsSettingsTest {
                 "announce.hover-vote", "announce.hover-results", "remind.one", "remind.many", "editor.enter-question",
                 "editor.enter-option", "editor.enter-duration", "editor.enter-permission", "editor.invalid-duration",
                 "editor.hold-icon", "results.header", "results.line", "results.line-top", "results.hidden", "list.header",
-                "list.line", "list.empty", "voters.header", "voters.line", "voters.anonymous", "time.no-end")) {
+                "list.line", "list.empty", "voters.header", "voters.line", "voters.anonymous", "time.no-end",
+                "join.top", "join.one", "join.many", "join.poll", "join.poll-no-end", "join.more", "join.hint",
+                "join.bottom", "join.title", "join.subtitle-one", "join.subtitle-many")) {
             assertTrue(m.contains(key), "messages.yml is missing " + key);
         }
         assertEquals("LIME", resource("/gui.yml").getStringList("option-colors").get(0));

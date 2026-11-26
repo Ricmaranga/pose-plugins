@@ -4,6 +4,7 @@ import it.bamboo.core.BambooCore;
 import it.bamboo.core.economy.Currency;
 import it.bamboo.polls.BambooPolls;
 import it.bamboo.polls.Chat;
+import it.bamboo.polls.PollsSettings;
 import it.bamboo.polls.TimeText;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -12,6 +13,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -265,6 +267,35 @@ public final class PollService {
         Poll first = waiting.get(0);
         Chat.send(player, plugin.messages().lines(key, "count", waiting.size(), "id", first.id(), "question", first.question()),
                 waiting.size() == 1 ? "/polls view " + first.id() : "/polls", plugin.messages().get("announce.hover-vote"));
+    }
+
+    /**
+     * The announcement when a player joins with polls to vote in: a framed list in chat, each poll clickable (soonest
+     * to end first), a title on screen and a sound. Nothing when there are none.
+     */
+    public void welcome(Player player) {
+        List<Poll> waiting = new ArrayList<>(waitingFor(player));
+        if (waiting.isEmpty()) return;
+        waiting.sort(Comparator.comparingLong(p -> p.ends() > 0 ? p.ends() : Long.MAX_VALUE));
+        PollsSettings s = plugin.settings();
+        var msg = plugin.messages();
+        long now = System.currentTimeMillis();
+        int count = waiting.size(), shown = Math.min(count, s.joinList());
+        String hover = msg.get("announce.hover-vote");
+        Chat.send(player, msg.lines("join.top"), null, null);
+        Chat.send(player, msg.lines(count == 1 ? "join.one" : "join.many", "count", count),
+                count == 1 ? "/polls view " + waiting.get(0).id() : "/polls", hover);
+        for (Poll p : waiting.subList(0, shown)) {
+            Chat.send(player, msg.lines(p.ends() > 0 ? "join.poll" : "join.poll-no-end", "question", p.question(), "id", p.id(),
+                    "left", TimeText.format(p.timeLeft(now))), "/polls view " + p.id(), hover);
+        }
+        if (count > shown) Chat.send(player, msg.lines("join.more", "more", count - shown), "/polls", hover);
+        Chat.send(player, msg.lines("join.hint"), null, null);
+        Chat.send(player, msg.lines("join.bottom"), null, null);
+        if (s.joinTitle()) {
+            player.sendTitle(msg.get("join.title"), msg.get(count == 1 ? "join.subtitle-one" : "join.subtitle-many", "count", count), 10, 60, 20);
+        }
+        s.sound("join").play(player);
     }
 
     // ------------------------------------------------------------------ the clock

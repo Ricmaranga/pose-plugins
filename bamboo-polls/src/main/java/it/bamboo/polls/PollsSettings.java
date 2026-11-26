@@ -20,6 +20,9 @@ public final class PollsSettings {
     private final int endingSoonMinutes;
     private final boolean remindOnJoin;
     private final int remindEveryMinutes;
+    private final int joinDelaySeconds;
+    private final boolean joinTitle;
+    private final int joinList;
     private final boolean rewardsByDefault;
     private final String rewardCurrency;
     private final double rewardAmount;
@@ -38,6 +41,9 @@ public final class PollsSettings {
         endingSoonMinutes = clamp(log, "announce.ending-soon-minutes", c.getInt("announce.ending-soon-minutes", 10), 0, 10_080);
         remindOnJoin = c.getBoolean("remind.on-join", true);
         remindEveryMinutes = clamp(log, "remind.every-minutes", c.getInt("remind.every-minutes", 30), 0, 10_080);
+        joinDelaySeconds = clamp(log, "remind.join-delay-seconds", c.getInt("remind.join-delay-seconds", 3), 0, 60);
+        joinTitle = c.getBoolean("remind.join-title", true);
+        joinList = clamp(log, "remind.join-list", c.getInt("remind.join-list", 5), 1, 20);
         rewardsByDefault = c.getBoolean("rewards.default", false);
         rewardCurrency = c.getString("rewards.currency", "vault").trim().toLowerCase(Locale.ROOT);
         double amount = c.getDouble("rewards.amount", 0);
@@ -98,6 +104,21 @@ public final class PollsSettings {
 
     public int remindEveryMinutes() {
         return remindEveryMinutes;
+    }
+
+    /** Seconds after joining before the announcement, so it comes after the server's own join messages. */
+    public int joinDelaySeconds() {
+        return joinDelaySeconds;
+    }
+
+    /** Also a title on screen when joining with polls to vote in. */
+    public boolean joinTitle() {
+        return joinTitle;
+    }
+
+    /** Most polls listed in the join announcement (the rest: "and 3 more"). */
+    public int joinList() {
+        return joinList;
     }
 
     public boolean rewardsByDefault() {

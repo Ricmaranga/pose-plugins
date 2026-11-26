@@ -51,7 +51,21 @@ announce:
   hover-vote: "&eClick to open the poll"
   hover-results: "&eClick to see the results"
 
-# {count}, {question}, {id}
+# Joining with polls to vote in (remind.on-join). Every poll line can be clicked. {count} {question} {id} {left} {more}
+join:
+  top: "&8&m                                        "
+  one: "&d&lPOLLS &8» &fA poll is waiting for your vote:"
+  many: "&d&lPOLLS &8» &fYou have &e{count} &fpolls to vote in:"
+  poll: "&8 » &f{question} &8(&7ends in &f{left}&8)"
+  poll-no-end: "&8 » &f{question}"
+  more: "&8 » &7...and {more} more in &f/polls"
+  hint: "&e&lClick a poll to vote."
+  bottom: "&8&m                                        "
+  title: "&d&lPolls"
+  subtitle-one: "&fA poll is waiting for your vote"
+  subtitle-many: "&fYou have &e{count} &fpolls to vote in"
+
+# Every remind.every-minutes. {count}, {question}, {id}
 remind:
   one: "{prefix}&eA poll is waiting for your vote: &f{question} &e&lClick to vote"
   many: "{prefix}&e{count} polls are waiting for your vote. &e&lClick to see them"

@@ -26,9 +26,15 @@ announce:
   ending-soon-minutes: 10
 
 remind:
-  # Players who haven't voted in an open poll are reminded when they join...
+  # Players who haven't voted in an open poll are told when they join: a list of those polls in chat (click one to
+  # vote), a title on screen and a sound...
   on-join: true
-  # ...and every this many minutes while they are online. 0 = only on join.
+  # Seconds after joining, so it comes after the server's own join messages.
+  join-delay-seconds: 3
+  join-title: true
+  # Most polls listed (the rest: "and 3 more in /polls").
+  join-list: 5
+  # ...and reminded with one line every this many minutes while they are online. 0 = only on join.
   every-minutes: 30
 
 # A thank-you for voting, given once per poll (not again when a player changes their vote). Each poll can turn it on
@@ -47,5 +53,7 @@ sounds:
   vote: "entity.experience_orb.pickup 0.8 1.4"
   start: "block.note_block.bell 0.8 1.2"
   end: "ui.toast.challenge_complete 0.6 1.2"
+  # Joining with polls to vote in.
+  join: "block.note_block.chime 0.8 1.2"
   click: "block.stone_button.click_on 0.5 1.6"
   error: "entity.villager.no 0.6 1.0"

@@ -93,8 +93,8 @@ public final class BambooPolls extends BambooPlugin implements Listener {
         if (!settings.remindOnJoin()) return;
         Player p = event.getPlayer();
         tasks().later(() -> {
-            if (p.isOnline()) service.remind(p);
-        }, 60L);
+            if (p.isOnline()) service.welcome(p);
+        }, Math.max(1, settings.joinDelaySeconds() * 20L));
     }
 
     public PollsSettings settings() {

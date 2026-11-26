@@ -1481,7 +1481,7 @@ Data files, written by the plugin (edit them only with the server stopped):
 - `/polls` lists the open polls first (the ones waiting for your vote glow), then those that ended in the last 7 days, each with its leading options.
 - Click a poll to open it: one row per option, with a bar of 7 cells for its share of the voters, its percentage and votes, and a green marker on your own vote. Click an option to vote, and click another to change your vote (if the poll allows it). In a poll with several choices, each click ticks or unticks an option, up to the limit. In a poll where votes are final, you choose and then confirm. *Take my vote back* withdraws it.
 - Depending on the poll, the results show all the time, once you have voted, or only when it ends. Some polls show who voted what (in the tooltips); by default they are anonymous.
-- If you haven't voted, you are reminded when you join, every 30 minutes, and 10 minutes before a poll ends. Clicking a reminder opens the poll.
+- **When you join** with polls you haven't voted in, you get an announcement: a framed list of those polls in chat, soonest to end first, with the time left. Click a poll to vote. A title appears on screen and a chime plays. After that you get a one-line reminder every 30 minutes and 10 minutes before a poll ends. Clicking a reminder opens the poll.
 - Some polls give a reward for voting, once per poll.
 - `/polls vote <poll> <option>` votes from chat (`/polls vote 3 2` = option 2 of poll #3), and `/polls results <poll>` prints the results.
 
@@ -1535,21 +1535,24 @@ announce:
   end: true                     # the result
   ending-soon-minutes: 10       # remind those who haven't voted (0 = no)
 remind:
-  on-join: true
-  every-minutes: 30             # 0 = only on join
+  on-join: true                 # the join announcement: polls to vote in (clickable), a title and a sound
+  join-delay-seconds: 3         # after the server's own join messages
+  join-title: true
+  join-list: 5                  # most polls listed; the rest: "and 3 more in /polls"
+  every-minutes: 30             # a one-line reminder; 0 = only on join
 rewards:                        # once per poll and player; each poll turns them on or off
   default: false                # for new polls
   currency: vault               # any bbCore currency
   amount: 0
   commands: []                  # console commands: {player}, {uuid}, {poll}
-sounds: {vote: ..., start: ..., end: ..., click: ..., error: ...}
+sounds: {vote: ..., start: ..., end: ..., join: ..., click: ..., error: ...}
 ```
 
 ### 9.6 gui.yml, messages.yml and data files
 
 `gui.yml` sets the option colours (the bars and the default icons, in order), how wide questions are wrapped, the status texts, the list's icons for each kind of poll (waiting for your vote, open, ended, draft), the bar's empty and hidden cells, and the menus' titles and fillers. Every key has a built-in default.
 
-`messages.yml` (prefix `&8[&dPolls&8] &r`): the announcements (the start one is several lines), reminders, vote messages, the editor's chat prompts and the chat results.
+`messages.yml` (prefix `&8[&dPolls&8] &r`): the announcements (the start one is several lines), the join announcement (`join.*`, with its title), reminders, vote messages, the editor's chat prompts and the chat results.
 
 Data files, written by the plugin within a second of every change (edit them only with the server stopped):
 
