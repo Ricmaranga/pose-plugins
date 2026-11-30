@@ -33,7 +33,7 @@ public final class TrophyItemListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOW)
-    public void onClick(InventoryClickEvent event) {
+    void onClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
         if (top.getHolder() instanceof BambooGui<?>) return;
@@ -42,7 +42,7 @@ public final class TrophyItemListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
-    public void onDrag(InventoryDragEvent event) {
+    void onDrag(InventoryDragEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         Inventory top = event.getView().getTopInventory();
         if (top.getHolder() instanceof BambooGui<?> || top.getType() == InventoryType.CRAFTING) return;

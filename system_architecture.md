@@ -28,6 +28,15 @@
   `ReloadCommand` (every `/<plugin> reload`) and `/bbcore reload all` (bbCore, then `modules().all()`, each in its
   own try/catch, one chat line each) use it.
 - Disable order is reverse load order, so dependents disable before bbCore and can still use its writer thread.
+- Memory after `/reload` (measured on Paper 1.20.6 with heap histograms): Paper's `EventExecutor.eventExecutorMap` is a
+  static map from handler `Method` to an ASM-generated executor class, used when the listener class and the handler
+  are both public, and never cleared: each reload left a full copy of every plugin (classes, Metaspace, everything
+  the plugin instance reached). Handlers are package-private (Paper then uses `MethodHandleEventExecutor`, dropped
+  with the listener), guarded by `ListenerCheck` in every module's `ReloadSafetyTest`. bStats' scheduler thread also
+  held its plugin: `BambooCore` and `BambooPlugin` keep the `Metrics` and call `shutdown()` on disable. Result: 8
+  reloads leave at most the last old copy (Paper keeps that one for any plugin), heap and Metaspace flat; before,
+  each reload added ~6 MB heap and ~7 MB Metaspace for the Bamboo plugins alone. Idle footprint of all 8: ~7 MB heap,
+  ~3.5 MB Metaspace.
 - Anything two plugins need lives in bbCore (API 4): `BambooPlugin` owns `gui()` (gui.yml as a core `GuiConfig`),
   `reloadAll()` (config, messages, gui.yml, then the plugin's `onReload()`), the auto-reload `FileWatcher`
   (`setAutoReload`, stopped before `onBambooDisable`), `notifyAdmins` (`adminPermission()`) and `saveConfigAsync()`.

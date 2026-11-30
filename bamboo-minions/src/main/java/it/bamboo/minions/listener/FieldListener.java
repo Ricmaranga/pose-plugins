@@ -45,12 +45,12 @@ public final class FieldListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onFade(BlockFadeEvent e) {
+    void onFade(BlockFadeEvent e) {
         if (protectedFarmland(e.getBlock())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onDryOut(MoistureChangeEvent e) {
+    void onDryOut(MoistureChangeEvent e) {
         if (e.getNewState().getBlockData() instanceof Farmland now && e.getBlock().getBlockData() instanceof Farmland before
                 && now.getMoisture() < before.getMoisture() && protectedFarmland(e.getBlock())) {
             e.setCancelled(true);
@@ -58,20 +58,20 @@ public final class FieldListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onTrample(PlayerInteractEvent e) {
+    void onTrample(PlayerInteractEvent e) {
         if (e.getAction() == Action.PHYSICAL && e.getClickedBlock() != null && protectedFarmland(e.getClickedBlock())) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onMobTrample(EntityInteractEvent e) {
+    void onMobTrample(EntityInteractEvent e) {
         if (protectedFarmland(e.getBlock())) e.setCancelled(true);
     }
 
     /** Nothing in a minion's block, nor on its head. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBuildInside(BlockPlaceEvent e) {
+    void onBuildInside(BlockPlaceEvent e) {
         Block b = e.getBlockPlaced();
         if (plugin.registry().at(BlockPos.of(b)) != null || plugin.registry().at(BlockPos.of(b.getRelative(BlockFace.DOWN))) != null) {
             e.setCancelled(true);
@@ -80,23 +80,23 @@ public final class FieldListener implements Listener {
 
     /** The carpet a minion stands on (in its block) stays while the minion is there. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBreakUnderMinion(BlockBreakEvent e) {
+    void onBreakUnderMinion(BlockBreakEvent e) {
         if (plugin.registry().at(BlockPos.of(e.getBlock())) != null) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlaced(BlockPlaceEvent e) {
+    void onPlaced(BlockPlaceEvent e) {
         rescanLater(e.getBlockPlaced());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBroken(BlockBreakEvent e) {
+    void onBroken(BlockBreakEvent e) {
         rescanLater(e.getBlock());
     }
 
     /** Tilling with a hoe: the new farmland is planted at once (not at the next look, every 15 seconds). */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onHoe(PlayerInteractEvent e) {
+    void onHoe(PlayerInteractEvent e) {
         if (e.getAction() != Action.RIGHT_CLICK_BLOCK || e.getClickedBlock() == null || e.getItem() == null
                 || !e.getItem().getType().name().endsWith("_HOE") || e.useInteractedBlock() == Event.Result.DENY) {
             return;
@@ -106,12 +106,12 @@ public final class FieldListener implements Listener {
 
     /** Water poured or scooped near a field makes its farmland wet or dry. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPour(PlayerBucketEmptyEvent e) {
+    void onPour(PlayerBucketEmptyEvent e) {
         rescanAround(e.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onScoop(PlayerBucketFillEvent e) {
+    void onScoop(PlayerBucketFillEvent e) {
         rescanAround(e.getBlock());
     }
 

@@ -15,7 +15,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         plugin.players().release(event.getPlayer().getUniqueId());
     }
 }

@@ -21,7 +21,7 @@ public final class PlaceListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent e) {
+    void onPlace(BlockPlaceEvent e) {
         MinionItems.Info info = plugin.items().read(e.getItemInHand());
         if (info == null) return;
         e.setCancelled(true); // never the head block itself

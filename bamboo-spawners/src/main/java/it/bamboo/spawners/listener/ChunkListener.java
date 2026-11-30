@@ -25,7 +25,7 @@ public final class ChunkListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onLoad(ChunkLoadEvent e) {
+    void onLoad(ChunkLoadEvent e) {
         Collection<SpawnerData> list = plugin.registry().inChunk(ChunkPos.of(e.getChunk()));
         if (list.isEmpty()) return;
         Chunk chunk = e.getChunk();
@@ -39,7 +39,7 @@ public final class ChunkListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onUnload(ChunkUnloadEvent e) {
+    void onUnload(ChunkUnloadEvent e) {
         for (SpawnerData d : plugin.registry().inChunk(ChunkPos.of(e.getChunk()))) plugin.lifecycle().onUnloaded(d);
     }
 }

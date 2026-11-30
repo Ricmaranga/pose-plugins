@@ -24,7 +24,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
+    void onJoin(PlayerJoinEvent event) {
         if (!plugin.settings().joinReminder()) return;
         UUID id = event.getPlayer().getUniqueId();
         plugin.tasks().later(() -> {
@@ -38,7 +38,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         plugin.players().release(id);
         plugin.playtime().forget(id);

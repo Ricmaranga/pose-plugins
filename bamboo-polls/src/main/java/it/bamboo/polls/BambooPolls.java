@@ -89,7 +89,7 @@ public final class BambooPolls extends BambooPlugin implements Listener {
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
+    void onJoin(PlayerJoinEvent event) {
         if (!settings.remindOnJoin()) return;
         Player p = event.getPlayer();
         tasks().later(() -> {

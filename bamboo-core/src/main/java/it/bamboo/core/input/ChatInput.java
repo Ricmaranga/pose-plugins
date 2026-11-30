@@ -98,7 +98,7 @@ public final class ChatInput implements Listener {
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onChat(AsyncPlayerChatEvent event) {
+    void onChat(AsyncPlayerChatEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         Pending p = pending.remove(id);
         if (p == null) return;
@@ -131,13 +131,13 @@ public final class ChatInput implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         Pending p = pending.remove(event.getPlayer().getUniqueId());
         if (p != null && p.timeout != null) p.timeout.cancel();
     }
 
     @EventHandler
-    public void onPluginDisable(PluginDisableEvent event) {
+    void onPluginDisable(PluginDisableEvent event) {
         pending.entrySet().removeIf(e -> {
             if (e.getValue().owner.equals(event.getPlugin())) {
                 if (e.getValue().timeout != null) e.getValue().timeout.cancel();

@@ -34,7 +34,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
+    void onJoin(PlayerJoinEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         plugin.stats().load(id);
         plugin.tasks().later(() -> {
@@ -44,7 +44,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         plugin.sessions().quit(id);
         plugin.coinflips().quit(id);
@@ -53,7 +53,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEvent event) {
+    void onInteract(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) return;
         Block block = event.getClickedBlock();
         if (block == null || plugin.links().size() == 0) return;
@@ -70,7 +70,7 @@ public final class PlayerListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent event) {
+    void onBreak(BlockBreakEvent event) {
         if (plugin.links().size() == 0) return;
         String old = plugin.links().remove(BlockPos.of(event.getBlock()));
         if (old != null) plugin.messages().send(event.getPlayer(), "link.removed-by-break", "target", old);

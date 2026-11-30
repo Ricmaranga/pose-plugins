@@ -91,7 +91,7 @@ public final class BambooStocks extends BambooPlugin implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         portfolios.release(event.getPlayer().getUniqueId());
     }
 

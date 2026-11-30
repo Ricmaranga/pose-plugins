@@ -34,12 +34,12 @@ public final class ProtectionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onEntityExplode(EntityExplodeEvent e) {
+    void onEntityExplode(EntityExplodeEvent e) {
         handleExplosion(e.blockList());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBlockExplode(BlockExplodeEvent e) {
+    void onBlockExplode(BlockExplodeEvent e) {
         handleExplosion(e.blockList());
     }
 
@@ -78,14 +78,14 @@ public final class ProtectionListener implements Listener {
 
     /** Withers (and other block-changing mobs) must not delete a spawner with its storage. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onEntityChangeBlock(EntityChangeBlockEvent e) {
+    void onEntityChangeBlock(EntityChangeBlockEvent e) {
         if (e.getBlock().getType() == Material.SPAWNER && plugin.registry().get(e.getBlock()) != null) {
             e.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onSpawnerSpawn(SpawnerSpawnEvent e) {
+    void onSpawnerSpawn(SpawnerSpawnEvent e) {
         CreatureSpawner spawner = e.getSpawner();
         if (spawner == null) return;
         SpawnerData d = plugin.registry().get(spawner.getBlock());
@@ -99,14 +99,14 @@ public final class ProtectionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onInventoryOpen(InventoryOpenEvent e) {
+    void onInventoryOpen(InventoryOpenEvent e) {
         if (!(e.getPlayer() instanceof Player p)) return;
         if (!plugin.chestLinks().isLinking(p.getUniqueId())) return;
         plugin.chestLinks().handleOpen(p, e.getInventory());
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) {
+    void onQuit(PlayerQuitEvent e) {
         plugin.chestLinks().cancel(e.getPlayer().getUniqueId());
     }
 }

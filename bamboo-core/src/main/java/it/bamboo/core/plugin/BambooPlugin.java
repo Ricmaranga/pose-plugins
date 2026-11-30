@@ -35,6 +35,8 @@ public abstract class BambooPlugin extends JavaPlugin {
     private Messages messages;
     private GuiConfig gui;
     private Tasks tasks;
+    /** Our bStats, shut down on disable ({@link #stopMetrics}). */
+    private Metrics metrics;
     private FileWatcher fileWatcher;
     private boolean started;
     /** For bbCore's {@link StartupMessage}: how long onEnable took, and why the plugin didn't start (null if it did). */
@@ -142,7 +144,7 @@ public abstract class BambooPlugin extends JavaPlugin {
         if (bStatsId() > 0) {
             try {
                 // bStats reads its server-wide settings from plugins/bStats, next to the usual plugin folder.
-                PluginFolders.withStandardFolder(this, () -> new Metrics(this, bStatsId()));
+                PluginFolders.withStandardFolder(this, () -> metrics = new Metrics(this, bStatsId()));
             } catch (Throwable t) {
                 getLogger().fine("bStats could not start: " + t);
             }
@@ -164,10 +166,26 @@ public abstract class BambooPlugin extends JavaPlugin {
             getLogger().log(Level.SEVERE, "Error while disabling " + getName(), t);
         } finally {
             started = false;
+            stopMetrics();
             if (core != null) {
                 core.guis().closeAll(this);
                 core.modules().unregister(this);
             }
+        }
+    }
+
+    /**
+     * bStats runs its own thread, which holds on to this plugin: left running, it would keep the whole plugin (every
+     * class and everything it loaded) in memory after a {@code /reload}, once per reload.
+     */
+    private void stopMetrics() {
+        Metrics m = metrics;
+        metrics = null;
+        if (m == null) return;
+        try {
+            m.shutdown();
+        } catch (Throwable t) {
+            getLogger().fine("bStats could not stop: " + t);
         }
     }
 

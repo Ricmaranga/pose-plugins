@@ -197,7 +197,7 @@ public final class HologramService implements Listener {
     // ------------------------------------------------------------------ events
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onChunkLoad(ChunkLoadEvent event) {
+    void onChunkLoad(ChunkLoadEvent event) {
         Set<Hologram> set = byChunk.get(ChunkPos.of(event.getChunk()));
         if (set == null || set.isEmpty()) return;
         // Spawn one tick later: adding entities while the chunk is still being set up can be ignored by some servers.
@@ -209,7 +209,7 @@ public final class HologramService implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onChunkUnload(ChunkUnloadEvent event) {
+    void onChunkUnload(ChunkUnloadEvent event) {
         Set<Hologram> set = byChunk.get(ChunkPos.of(event.getChunk()));
         if (set == null) return;
         for (Hologram h : set) h.despawn();
@@ -217,7 +217,7 @@ public final class HologramService implements Listener {
 
     /** Defensive sweep: removes tagged displays that no live hologram owns (e.g. left by an older version). */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onEntitiesLoad(EntitiesLoadEvent event) {
+    void onEntitiesLoad(EntitiesLoadEvent event) {
         Set<UUID> live = new HashSet<>();
         Set<Hologram> set = byChunk.get(ChunkPos.of(event.getChunk()));
         if (set != null) for (Hologram h : set) if (h.isSpawned()) live.add(h.entity().getUniqueId());
@@ -231,12 +231,12 @@ public final class HologramService implements Listener {
 
     /** Who sees which hologram is forgotten when a player logs out: set it again for them. */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onJoin(PlayerJoinEvent event) {
+    void onJoin(PlayerJoinEvent event) {
         for (Hologram h : byId.values()) h.rejoined(event.getPlayer());
     }
 
     @EventHandler
-    public void onPluginDisable(PluginDisableEvent event) {
+    void onPluginDisable(PluginDisableEvent event) {
         removeAll(event.getPlugin());
     }
 }

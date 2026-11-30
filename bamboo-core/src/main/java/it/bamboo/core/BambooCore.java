@@ -49,6 +49,7 @@ public final class BambooCore extends JavaPlugin {
     private ChatInput chatInput;
     private CurrencyRegistry currencies;
     private Worth worth;
+    private Metrics metrics;
     private HologramService holograms;
     private ClientVersion clientVersion;
     private ModuleRegistry modules;
@@ -102,7 +103,7 @@ public final class BambooCore extends JavaPlugin {
 
         // bStats (bbCore's own id). Never let a metrics failure take bbCore, and every plugin needing it, down.
         try {
-            PluginFolders.withStandardFolder(this, () -> new Metrics(this, BSTATS_ID));
+            PluginFolders.withStandardFolder(this, () -> metrics = new Metrics(this, BSTATS_ID));
         } catch (Throwable t) {
             getLogger().fine("bStats could not start: " + t);
         }
@@ -110,6 +111,15 @@ public final class BambooCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // bStats' thread holds on to bbCore: left running, a /reload would keep this whole copy of bbCore in memory.
+        if (metrics != null) {
+            try {
+                metrics.shutdown();
+            } catch (Throwable t) {
+                getLogger().fine("bStats could not stop: " + t);
+            }
+            metrics = null;
+        }
         if (guiManager != null) guiManager.closeAll();
         if (holograms != null) holograms.removeAll();
         if (chatInput != null) chatInput.clear();

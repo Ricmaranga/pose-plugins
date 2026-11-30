@@ -114,7 +114,7 @@ public final class HologramLookTracker implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent event) {
+    void onQuit(PlayerQuitEvent event) {
         seen.remove(event.getPlayer().getUniqueId());
         for (SpawnerData d : shown) {
             OwnedHologram h = d.hologram();

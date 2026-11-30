@@ -45,7 +45,7 @@ public final class MinionListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onInteractAt(PlayerInteractAtEntityEvent e) {
+    void onInteractAt(PlayerInteractAtEntityEvent e) {
         if (!isMinion(e.getRightClicked())) return;
         e.setCancelled(true);
         if (e.getHand() != EquipmentSlot.HAND) return;
@@ -68,22 +68,22 @@ public final class MinionListener implements Listener {
 
     /** The plain interaction the client sends after the one above: nothing else may use it on a minion. */
     @EventHandler(priority = EventPriority.HIGH)
-    public void onInteract(PlayerInteractEntityEvent e) {
+    void onInteract(PlayerInteractEntityEvent e) {
         if (isMinion(e.getRightClicked())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onManipulate(PlayerArmorStandManipulateEvent e) {
+    void onManipulate(PlayerArmorStandManipulateEvent e) {
         if (isMinion(e.getRightClicked())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onDamage(EntityDamageEvent e) {
+    void onDamage(EntityDamageEvent e) {
         if (isMinion(e.getEntity())) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onJoin(PlayerJoinEvent e) {
+    void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         List<Minion> owned = plugin.registry().owned(p.getUniqueId());
         if (owned.isEmpty()) return;

@@ -58,7 +58,7 @@ public final class GuiListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
-    public void onClick(InventoryClickEvent e) {
+    void onClick(InventoryClickEvent e) {
         Inventory top = e.getView().getTopInventory();
         BambooGui<?> gui = guiOf(e.getWhoClicked(), top);
         if (gui == null) return;
@@ -84,7 +84,7 @@ public final class GuiListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void enforce(InventoryClickEvent e) {
+    void enforce(InventoryClickEvent e) {
         Inventory top = e.getView().getTopInventory();
         BambooGui<?> gui = guiOf(e.getWhoClicked(), top);
         if (gui == null) return;
@@ -94,7 +94,7 @@ public final class GuiListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.NORMAL)
-    public void onDrag(InventoryDragEvent e) {
+    void onDrag(InventoryDragEvent e) {
         Inventory top = e.getView().getTopInventory();
         BambooGui<?> gui = guiOf(e.getWhoClicked(), top);
         if (gui == null) return;
@@ -109,7 +109,7 @@ public final class GuiListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onClose(InventoryCloseEvent e) {
+    void onClose(InventoryCloseEvent e) {
         if (!(e.getPlayer() instanceof Player p)) return;
         BambooGui<?> gui = manager.get(p);
         if (gui == null || gui.getInventory() != e.getInventory()) return;
@@ -122,13 +122,13 @@ public final class GuiListener implements Listener {
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent e) {
+    void onQuit(PlayerQuitEvent e) {
         manager.forget(e.getPlayer().getUniqueId());
     }
 
     /** Closes a plugin's GUIs before it is gone; otherwise a GUI open during /reload would lose its protection. */
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPluginDisable(PluginDisableEvent e) {
+    void onPluginDisable(PluginDisableEvent e) {
         manager.closeAll(e.getPlugin());
     }
 }

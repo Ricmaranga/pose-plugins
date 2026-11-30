@@ -30,7 +30,7 @@ public final class ChunkListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onLoad(ChunkLoadEvent e) {
+    void onLoad(ChunkLoadEvent e) {
         Collection<Minion> here = plugin.registry().inChunk(ChunkPos.of(e.getChunk()));
         if (here.isEmpty()) return;
         Chunk chunk = e.getChunk();
@@ -42,13 +42,13 @@ public final class ChunkListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onUnload(ChunkUnloadEvent e) {
+    void onUnload(ChunkUnloadEvent e) {
         for (Minion m : plugin.registry().inChunk(ChunkPos.of(e.getChunk()))) plugin.service().deactivate(m);
     }
 
     /** Leftovers of a crash or an old version: minion entities are never saved, so any found loading are stray. */
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onEntitiesLoad(EntitiesLoadEvent e) {
+    void onEntitiesLoad(EntitiesLoadEvent e) {
         for (Entity entity : e.getEntities()) {
             if ((entity instanceof ArmorStand || entity instanceof BlockDisplay)
                     && entity.getPersistentDataContainer().has(plugin.minionKey(), PersistentDataType.STRING)

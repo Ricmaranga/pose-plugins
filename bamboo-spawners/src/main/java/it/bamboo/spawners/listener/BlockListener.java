@@ -53,7 +53,7 @@ public final class BlockListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onPlaceCheck(BlockPlaceEvent e) {
+    void onPlaceCheck(BlockPlaceEvent e) {
         SpawnerItems.Info info = managedItem(e);
         if (info == null) return;
         Player p = e.getPlayer();
@@ -81,7 +81,7 @@ public final class BlockListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent e) {
+    void onPlace(BlockPlaceEvent e) {
         SpawnerItems.Info info = managedItem(e);
         if (info == null || !plugin.settings().isAllowed(info.type())) return;
         Player p = e.getPlayer();
@@ -98,7 +98,7 @@ public final class BlockListener implements Listener {
     // ------------------------------------------------------------------ breaking
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent e) {
+    void onBreak(BlockBreakEvent e) {
         Block block = e.getBlock();
         if (block.getType() != Material.SPAWNER) return;
         Player p = e.getPlayer();

@@ -89,8 +89,14 @@ public final class StartupMessage implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onServerLoad(ServerLoadEvent event) {
+    void onServerLoad(ServerLoadEvent event) {
         show();
+        if (event.getType() == ServerLoadEvent.LoadType.RELOAD && core.isEnabled()) {
+            // Measured: plugins with public event handlers (EssentialsX, Vault...) leave a whole copy behind each time.
+            core.getLogger().warning("The server was started by /reload. Many plugins stay in memory after one, one more "
+                    + "copy each time until a restart. For config changes use /bbcore reload all; for new plugin jars, "
+                    + "restart the server.");
+        }
     }
 
     private void show() {

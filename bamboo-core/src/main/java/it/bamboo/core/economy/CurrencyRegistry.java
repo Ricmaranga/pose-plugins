@@ -196,7 +196,7 @@ public final class CurrencyRegistry implements Listener {
     // ------------------------------------------------------------ lifecycle hooks
 
     @EventHandler
-    public void onPluginDisable(PluginDisableEvent event) {
+    void onPluginDisable(PluginDisableEvent event) {
         externalOwners.entrySet().removeIf(e -> {
             if (e.getValue().equals(event.getPlugin())) {
                 external.remove(e.getKey());
@@ -210,7 +210,7 @@ public final class CurrencyRegistry implements Listener {
     }
 
     @EventHandler
-    public void onPluginEnable(PluginEnableEvent event) {
+    void onPluginEnable(PluginEnableEvent event) {
         // PlayerPoints installed or reloaded at runtime: pick it up without a server restart.
         if ("PlayerPoints".equals(event.getPlugin().getName())) {
             if (builtIns.get("playerpoints") instanceof PlayerPointsCurrency pp) pp.reset();
@@ -219,12 +219,12 @@ public final class CurrencyRegistry implements Listener {
     }
 
     @EventHandler
-    public void onServiceRegister(ServiceRegisterEvent event) {
+    void onServiceRegister(ServiceRegisterEvent event) {
         invalidateVaultIfEconomy(event.getProvider().getService().getName());
     }
 
     @EventHandler
-    public void onServiceUnregister(ServiceUnregisterEvent event) {
+    void onServiceUnregister(ServiceUnregisterEvent event) {
         invalidateVaultIfEconomy(event.getProvider().getService().getName());
     }
 
