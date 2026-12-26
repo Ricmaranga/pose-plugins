@@ -1,5 +1,7 @@
 # Bamboo plugins
 
+**MOSTLY VIBECODED**
+
 A family of Minecraft server plugins for **Spigot / Paper 1.20.6+** (Java 21), built on one shared library plugin.
 
 | Plugin | Jar | Version | What it does | bStats |
